@@ -78,23 +78,15 @@ TIMEOUT-SECS (default 15) seconds."
       (accept-process-output nil 0.1))
     result))
 
-(defun skg-test-herald-of (metadata &optional timeout-secs)
+(defun skg-test-herald-of (metadata)
   "The herald the server's herald script draws for METADATA, a
-headline's metadata, by the current buffer's scheme, with no context:
-a display string, or nil for none. Waits for it, up to TIMEOUT-SECS
-\(default 30) seconds, the server building the script first."
-  (heralds-from-metadata metadata)
-  (skg-test-wait-for
-   (lambda () (not (eq (gethash (list heralds-scheme metadata nil)
-                                heralds--rendered 'absent)
-                       'absent)))
-   (or timeout-secs 30))
-  (heralds-from-metadata metadata))
+headline's metadata, by the current buffer's scheme, as a headline of
+no view: a display string, or nil for none."
+  (car (heralds-draw-metadata (list metadata))))
 
 (defun skg-test-wait-for-heralds (&optional timeout-secs)
-  "Wait until no herald of the current buffer is pending: the server's
-herald script has answered for every headline drawn
-\(`heralds-apply-to-line'). Returns non-nil, or nil after TIMEOUT-SECS
+  "Wait until no herald of the current buffer is pending: the server
+has sent the view's heralds (`heralds--receive-view-heralds'). Returns non-nil, or nil after TIMEOUT-SECS
 \(default 30) seconds."
   (let ((buffer (current-buffer)))
     (skg-test-wait-for

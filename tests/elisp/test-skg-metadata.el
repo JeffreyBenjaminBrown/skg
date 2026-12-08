@@ -236,6 +236,7 @@ its one '(view repoBoundary)', its herald naming the new skgrepo."
                (lambda (_current-skgrepo)
                  "private")))
       (skg-request-repo))
+    (heralds-flush-edits) ;; as Emacs does once idle
     (let* ((metadata-start (save-excursion
                              (goto-char (point-min))
                              (search-forward "(skg")

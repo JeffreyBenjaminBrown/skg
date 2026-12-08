@@ -478,7 +478,8 @@ pub fn mk_test_tcp_stream_pair ()
 pub fn empty_views_state () -> ViewsState {
   ViewsState {
     open_views     : OpenViews::new (),
-    graph_straddle : None, }}
+    graph_straddle : None,
+    heralds        : Default::default (), }}
 
 /// Bundle a test's existing handles into a 'SkgEnv'.
 pub fn skg_env_from_parts (

@@ -72,6 +72,7 @@ pub mod git_ops;
 pub mod graph_straddle;
 pub mod herald_conformance;
 pub mod herald_descriptions;
+pub mod herald_questions;
 pub mod herald_schemes;
 pub mod herald_tokens;
 pub mod heralds;

@@ -59,6 +59,17 @@ impl SaveAffectedIds {
       raw_touched, }
   }
 
+  /// Every ID the save touched, and its full neighborhood before and
+  /// after the save: what a herald must have read to change
+  /// ('serve/view_heralds.rs').
+  pub(crate) fn all_ids (
+    &self,
+  ) -> impl Iterator<Item = ID> + '_ {
+    self . raw_touched . iter ()
+      . chain ( self . neighborhood . before . iter () )
+      . chain ( self . neighborhood . after . iter () )
+      . cloned () }
+
   /// The identity under which 'gnid' is touched or in the full
   /// neighborhood, if it is.
   pub(crate) fn matching_identity (

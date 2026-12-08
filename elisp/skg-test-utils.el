@@ -4,10 +4,13 @@
 ;;;
 ;;; Test-only; the client never loads it. Most tests in tests/elisp/
 ;;; load it first, which puts elisp/ and its subdirectories on the
-;;; load path. 'skg-test-install-herald-script' draws the heralds by the
-;;; herald script in heralds/, built with GHC and run as the server runs
-;;; it, with the skgrepo labels of tests/shared/; 'find-skg-content-buffer'
-;;; finds an open content view.
+;;; load path. 'skg-test-install-herald-script' stands in for the
+;;; server's heralds: it draws each line's metadata by the herald script
+;;; in heralds/, built with GHC and run as the server runs it, with the
+;;; skgrepo labels of tests/shared/, every question about the graph
+;;; answered nil, a line's parent read from the headline levels
+;;; ('skg-test-draw-heralds'); 'find-skg-content-buffer' finds an open
+;;; content view.
 ;;;
 ;;; For unit tests in tests/elisp/, load this file first to set up
 ;;; load-path:
@@ -74,22 +77,88 @@ changed is quick), and return the program."
         (print-escape-nonascii nil))
     (prin1-to-string form)))
 
-(defun skg-test--herald-script-render (scheme headlines callback)
-  "The tests' `heralds-renderer': HEADLINES drawn by SCHEME at once,
-asking the herald script as the server does."
-  (let ((answer (skg-test--herald-script-ask
-                 (skg-test--herald-script-line
-                  `(render ,scheme ,@headlines)))))
-    (funcall callback (if (eq (car-safe answer) 'heralds)
-                          (cdr answer)
-                        answer))))
+;;; FORM printed on one line is what the script reads; its answers
+;;; are read back. The tests stand in for the server: they draw a
+;;; buffer's heralds from its text (`skg-test-draw-heralds'), as the
+;;; server draws them from the view, and the metadata editor's hints
+;;; (`skg-test--draw-metadata'). The script's questions about the
+;;; graph are answered with nothing.
+
+(defun skg-test--herald-script-render (form)
+  "The herald script's answer to the render FORM, each question it
+asks first answered with nil."
+  (let ((answer (skg-test--herald-script-ask (skg-test--herald-script-line form))))
+    (while (eq (car-safe answer) 'ask)
+      (setq answer (skg-test--herald-script-ask
+                    (skg-test--herald-script-line
+                     `(answers ,@(mapcar (lambda (question) (list (car question) nil))
+                                         (cdr answer)))))))
+    answer))
+
+(defun skg-test--draw-metadata (scheme metadata)
+  "The tests' `heralds-metadata-drawer': METADATA, a list of metadata
+strings, drawn by SCHEME, each as a headline of no view."
+  (let* ((ids (mapcar #'number-to-string (number-sequence 1 (length metadata))))
+         (answer (skg-test--herald-script-render
+                  `(render ,scheme
+                           (outline ,@(cl-mapcar (lambda (id m) (list id nil m)) ids metadata))
+                           (draw ,@ids)))))
+    (if (eq (car-safe answer) 'heralds)
+        (mapcar #'cadr (cdr answer))
+      answer)))
+
+(defun skg-test-draw-heralds ()
+  "Draw the current buffer's heralds as the server draws a view's: the
+first '(skg ...)' metadata of each line, a headline's under the nearest
+headline with metadata above it, another line's as a headline of no
+parent, drawn by the buffer's `heralds-scheme' and installed whole
+\(`heralds-install')."
+  (let ((rows nil) (stack nil) (n 0))
+    (save-excursion
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let* ((level (and (looking-at "\\(\\*+\\) ") (length (match-string 1))))
+               (metadata (save-excursion
+                           (and (search-forward "(skg" (line-end-position) t)
+                                (skg--metadata-on-line (- (point) 4))))))
+          (when level
+            (while (and stack (>= (car (car stack)) level)) (pop stack)))
+          (when metadata
+            (let ((id (number-to-string (setq n (1+ n)))))
+              (push (list id (and level (cdr (car stack)))
+                          (buffer-substring-no-properties (nth 0 metadata) (nth 1 metadata)))
+                    rows)
+              (when level (push (cons level id) stack)))))
+        (forward-line 1)))
+    (setq rows (nreverse rows))
+    (let ((answer (skg-test--herald-script-render
+                   `(render ,heralds-scheme (outline ,@rows)
+                            (draw ,@(mapcar #'car rows))))))
+      (unless (eq (car-safe answer) 'heralds)
+        (error "The herald script did not draw: %S" answer))
+      (heralds-install
+       (current-buffer)
+       (cl-mapcar (lambda (row drawn) (cons (nth 2 row) (cadr drawn)))
+                  rows (cdr answer))
+       t))))
+
+(defun skg-test--draw-heralds-on-turning-on ()
+  "On `heralds-minor-mode-hook': draw the buffer's heralds when the mode
+turns on, as the server sends a view's after drawing it."
+  (when heralds-minor-mode (skg-test-draw-heralds)))
+
+(defun skg-test-herald-of-metadata (metadata)
+  "The herald of METADATA, a string, drawn as a headline of no view by
+this buffer's scheme: a display string, or nil for none."
+  (car (heralds-draw-metadata (list metadata))))
 
 (defun skg-test-install-herald-script ()
   "Draw the heralds by the herald script, built from heralds/ and run
-as the server runs it (`server/herald_schemes.rs'), its answers at
-once, with the skgrepo label table of
-tests/shared/herald-skgrepo-labels.sexp, which the shared rendering
-cases assume. Starts the script the first time."
+as the server runs it (`server/herald_schemes.rs'), with the skgrepo
+label table of tests/shared/herald-skgrepo-labels.sexp, which the
+shared rendering cases assume: a buffer's whenever its
+`heralds-minor-mode' turns on, and on `skg-test-draw-heralds'. Starts
+the script the first time."
   (require 'heralds-minor-mode)
   (let ((labels (with-temp-buffer
                   (insert-file-contents
@@ -117,9 +186,8 @@ cases assume. Starts the script the first time."
                              ,labels)))))
         (unless (eq (car-safe answer) 'schemes)
           (error "The herald script refused its tables: %S" answer)))))
-  (setq heralds-renderer #'skg-test--herald-script-render
-        heralds-render-at-once t)
-  (heralds-forget-rendered))
+  (setq heralds-metadata-drawer #'skg-test--draw-metadata)
+  (add-hook 'heralds-minor-mode-hook #'skg-test--draw-heralds-on-turning-on))
 
 (defun find-skg-content-buffer ()
   "Find a skg content view buffer that's not a search buffer."

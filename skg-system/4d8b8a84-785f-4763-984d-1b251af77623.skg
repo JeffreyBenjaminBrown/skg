@@ -11,9 +11,8 @@ body: |2-
   rendered text rides in the metadata. Three heralds need what one
   headline's metadata cannot say, so it is supplied before the lens
   or in its place: by the Neovim client, and for the Emacs client by
-  the default herald scheme (below), the client sending what the
-  headlines around a headline say as its context
-  (=pendingDetachment=, =(folderChange processed|unprocessed)=):
+  the default herald scheme (below), which reads the headlines around
+  a headline in the view the server holds:
   - =(repoBoundary (home LABEL))=: the atom
     =repoBoundary= in =(view ...)= is replaced with this form, LABEL looked up in
     the label table by the headline's =nodeRepo= (the =nodeRepo= itself
@@ -29,7 +28,7 @@ body: |2-
     INTERC, so the parts make one token, each in its own style. A
     headline naming no =nodeRepo= keeps the bare atom, which renders
     "⌂".
-  - =pendingDetachment=: the client adds this atom to a headline that
+  - =pendingDetachment=: the Neovim client adds this atom to a headline that
     carries =noClaim=, is warranted by the graph (no =noWarrant=, no
     =ghostWarrant=, no =(rel removed)=), and stands under an editable
     parent: a node that is not write-protected, or a folder that is not
@@ -45,7 +44,7 @@ body: |2-
     'shared/herald-styles.json'.
   The conformance test counts =pendingDetachment= among the atoms the
   metadata may hold ('client_computed_atoms' in 'server/herald_conformance.rs'),
-  so that the rule table may render it. The code is 'heraldsByTable'
-  in 'heralds/Skg/Herald/Default.hs', with the context from
-  'heralds--context-at-point' in 'elisp/heralds-minor-mode.el', and
-  'sexp_for_lens' in 'nvim/lua/skg/heralds.lua'.
+  so that the rule table may render it. The code is 'pendingDetachment'
+  and 'folderChange' in 'heralds/Skg/Herald/View.hs', drawn by
+  'heralds/Skg/Herald/Default.hs', and 'sexp_for_lens' in
+  'nvim/lua/skg/heralds.lua'.

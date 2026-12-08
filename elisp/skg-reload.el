@@ -30,12 +30,11 @@
      skg-config-file-path
      skg-config-dir
      skg-linkstack
-     heralds-renderer
-     heralds-render-at-once )
+     heralds-metadata-drawer )
   "Variables whose values `skg-reload' carries across the unload: from
 `skg-state', the settings `skg-client-init' made and the linkstack;
-from `heralds-minor-mode', what draws the heralds, which a user or a
-test may have set. See `skg-reload'.")
+from `heralds-minor-mode', what draws the heralds of metadata no view
+holds, which a test may have set. See `skg-reload'.")
 
 (defun skg-reload ()
   "Unload *almost* all skg features and reload from disk.

@@ -6,19 +6,21 @@
 -- one, else its ancestor flags; every other glyph shows its floor,
 -- except the slash, which shows the side's tier.
 module Skg.Herald.Relationships
-  ( relationshipHeralds
+  ( relationshipText
+  , relationText
+  , propertyCountsText
   ) where
 
 import Data.List (intercalate, nub, sort, (\\))
-import Data.Maybe (fromMaybe, isJust, mapMaybe)
+import Data.Maybe (isJust, mapMaybe)
 import Skg.Herald.Sexp
 import Skg.Herald.Styled
 import Skg.Herald.Tables
 
 -- | The relations in display order, then the property counts, each a
 -- token, separated by spaces; Nothing when there is none.
-relationshipHeralds :: Tables -> Sexp -> Maybe Styled
-relationshipHeralds t sexp
+relationshipText :: Tables -> Sexp -> Maybe Styled
+relationshipText t sexp
   | not (isJust rels || isJust props) = Nothing
   | null tokens = Nothing
   | otherwise = Just (intercalate (plain " ") tokens)
@@ -26,21 +28,33 @@ relationshipHeralds t sexp
     view = firstChildLabeled "view" sexp
     rels = view >>= firstChildLabeled "rels"
     props = view >>= firstChildLabeled "props"
+    tokens = mapMaybe (relationText t sexp) (relationsInDisplayOrder t)
+             ++ propertyCountsText t sexp
+
+-- | One relation's herald, as "2/5C3": Nothing when the metadata says
+-- nothing of it.
+relationText :: Tables -> Sexp -> String -> Maybe Styled
+relationText t sexp rel =
+  if isJust form || (rel == "follows" && inPlaceOf)
+  then relToken t rel form birth writeProtected inPlaceOf
+  else Nothing
+  where
+    view = firstChildLabeled "view" sexp
+    form = view >>= firstChildLabeled "rels" >>= firstChildLabeled rel
     birth = maybe [] children (view >>= firstChildLabeled "birth")
     writeProtected = hasAtom "writeProtected" sexp
     inPlaceOf = isJust (firstChildLabeled "inPlaceOf" sexp)
-    tokens = mapMaybe relationToken (relationsInDisplayOrder t) ++ propertyCounts
-    relationToken rel =
-      let form = rels >>= firstChildLabeled rel
-      in if isJust form || (rel == "follows" && inPlaceOf)
-         then relToken t rel form birth writeProtected inPlaceOf
-         else Nothing
-    propertyCounts =
-      [ styled (relationshipStyle t "property_counts") (letter ++ show k)
-      | (key, letter) <- [("aliases", "A"), ("extraIds", "I"), ("flags", "F")]
-      , Just form <- [props >>= firstChildLabeled key]
-      , (value : _) <- [children form]
-      , Just k <- [atomInteger value] ]
+
+-- | The property counts: "A2" aliases, "I1" extra IDs, "F3" flags.
+propertyCountsText :: Tables -> Sexp -> [Styled]
+propertyCountsText t sexp =
+  [ styled (relationshipStyle t "property_counts") (letter ++ show k)
+  | (key, letter) <- [("aliases", "A"), ("extraIds", "I"), ("flags", "F")]
+  , Just form <- [props >>= firstChildLabeled key]
+  , (value : _) <- [children form]
+  , Just k <- [atomInteger value] ]
+  where
+    props = firstChildLabeled "view" sexp >>= firstChildLabeled "props"
 
 relToken :: Tables -> String -> Maybe Sexp -> [Sexp] -> Bool -> Bool -> Maybe Styled
 relToken t rel form birth writeProtected inPlaceOf

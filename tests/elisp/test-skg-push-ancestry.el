@@ -189,7 +189,7 @@ heralds draw as the edge's herald."
       (should (skg--node-write-protected-p sexp))
       (should (string-match-p (regexp-quote (nth 2 case))
                               (substring-no-properties
-                               (heralds-from-metadata text)))))))
+                               (skg-test-herald-of-metadata text)))))))
 
 (ert-deftest test-skg-linkstack-tree-text-is-a-chain-of-links ()
   (should (equal (skg--linkstack-tree-text test-skg-push-ancestry-tree "c, edited")

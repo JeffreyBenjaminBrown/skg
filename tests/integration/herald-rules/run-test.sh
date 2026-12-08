@@ -6,7 +6,9 @@
 # - Has the client fetch the herald rules (Neovim: the rule table,
 #   which it draws by; Emacs: the skgrepo labels served beside it) and
 #   draw heralds (Emacs: by the server's herald script, through the
-#   "render heralds" and "herald schemes" requests)
+#   "draw metadata" and "herald schemes" requests, and the heralds the
+#   server sends of a view, by the default scheme and by one that asks
+#   about the graph)
 # - Tests that a node's ☮ and its repo boundary's label "⌂:m" show
 
 set -e  # Exit on any error

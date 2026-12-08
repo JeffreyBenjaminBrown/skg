@@ -4,27 +4,91 @@
 -- buffer unless the user picks another (see 'docs/heralds.org',
 -- "Herald schemes").
 --
+-- A scheme is a function from a headline ('Viewnode') to its herald
+-- ('Herald'), in 'Query', so that it may ask about the graph:
+--
+-- > {-# LANGUAGE OverloadedStrings #-}
 -- > import Skg.Herald
--- > main = runSchemes [ ("default", defaultScheme)
--- >                   , ("relationships only", \t h -> relationshipHeralds t (headlineMetadata h)) ]
+-- >
+-- > main = runSchemes
+-- >   [ ("default", defaultScheme)
+-- >   , ("containers", \v -> case node v of
+-- >       Nothing -> pure none
+-- >       Just n -> do
+-- >         cs <- containers n
+-- >         mine <- filterM isMine cs
+-- >         pure (count mine <> "/" <> count cs <> letter "C")) ]
 module Skg.Herald
-  ( module Skg.Herald.Default
-  , module Skg.Herald.Lens
-  , module Skg.Herald.Protocol
-  , module Skg.Herald.Relationships
-  , module Skg.Herald.Rule
-  , module Skg.Herald.Scheme
-  , module Skg.Herald.Sexp
-  , module Skg.Herald.Styled
-  , module Skg.Herald.Tables
+  ( -- * Schemes
+    Scheme
+  , runSchemes
+    -- * The view ('Skg.Herald.View')
+  , Viewnode
+  , vnid
+  , metadata
+  , parent
+  , children
+  , kind
+  , node
+  , has
+  , fact
+  , ancestors
+  , ancestorNodes
+  , root
+  , siblings
+  , depth
+  , isFolder
+  , pendingDetachment
+  , FolderChange (..)
+  , folderChange
+    -- * The graph ('Skg.Herald.Query')
+  , Node (..)
+  , Query
+  , containers
+  , content
+  , mentions
+  , mentioners
+  , hides
+  , hiders
+  , follows
+  , followers
+  , mirrors
+  , linksTo
+  , skgrepo
+  , isMine
+  , title
+  , aliases
+  , extraIds
+  , flags
+  , hasBody
+  , anyM
+  , allM
+  , filterM
+    -- * Heralds ('Skg.Herald.Text')
+  , Herald
+  , none
+  , styled
+  , styledAs
+  , letter
+  , count
+  , spaced
+  , restyled
+    -- * The default's pieces ('Skg.Herald.Default')
+  , defaultScheme
+  , defaultHerald
+  , relationshipHeralds
+  , relationHerald
+  , propertyCounts
+  , homeRepo
+    -- * Metadata
+  , Sexp (..)
   ) where
 
+import Control.Monad (filterM)
 import Skg.Herald.Default
-import Skg.Herald.Lens
 import Skg.Herald.Protocol
-import Skg.Herald.Relationships
-import Skg.Herald.Rule
+import Skg.Herald.Query
 import Skg.Herald.Scheme
-import Skg.Herald.Sexp
-import Skg.Herald.Styled
-import Skg.Herald.Tables
+import Skg.Herald.Sexp (Sexp (..))
+import Skg.Herald.Text
+import Skg.Herald.View

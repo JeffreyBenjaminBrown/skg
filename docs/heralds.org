@@ -411,11 +411,13 @@ one of its elements is one of the KINDs. A =(diff ...)= needs it: on
 a node or a ghost it has two diff objects (=∃+=, =~+=), on an unknown
 viewnode or a restricted viewnode one relationship (=~+=), and on a property or
 a change viewnode one
-object (=+=). The lens engines ('heralds/Skg/Herald/Lens.hs', which
-the herald schemes draw with, and 'nvim/lua/skg/sexpr/lens.lua')
-apply the table; 'heralds/Skg/Herald/Rule.hs' gives the grammar of
-the directives, and the Rust conformance tests check that each WHEN
-names only kind atoms and carries no style.
+object (=+=). The Neovim client's lens engine
+('nvim/lua/skg/sexpr/lens.lua') applies the table; 'server/heralds.rs'
+gives the grammar of the directives, and the Rust conformance tests
+check that each WHEN names only kind atoms and carries no style. The
+default herald scheme does not read the table: it is written by hand
+('heralds/Skg/Herald/Default.hs'), and the shared cases
+('tests/shared/herald-rendering-cases.txt') hold the two equal.
 ** What the server serves, and what the clients add
 The server serves two tables over the "herald rules" endpoint
 ('docs/api-and-formats.org', "Herald rules"): the rule table, and,
@@ -427,9 +429,8 @@ name, and =foreign= for one the user does not own. (A third part,
 rendered text rides in the metadata. Three heralds need what one
 headline's metadata cannot say, so it is supplied before the lens
 or in its place: by the Neovim client, and for the Emacs client by
-the default herald scheme (below), the client sending what the
-headlines around a headline say as its context
-(=pendingDetachment=, =(folderChange processed|unprocessed)=):
+the default herald scheme (below), which reads the headlines around
+a headline in the view the server holds:
 - =(repoBoundary (home LABEL))=: the atom
   =repoBoundary= in =(view ...)= is replaced with this form, LABEL looked up in
   the label table by the headline's =nodeRepo= (the =nodeRepo= itself
@@ -445,7 +446,7 @@ headlines around a headline say as its context
   INTERC, so the parts make one token, each in its own style. A
   headline naming no =nodeRepo= keeps the bare atom, which renders
   "⌂".
-- =pendingDetachment=: the client adds this atom to a headline that
+- =pendingDetachment=: the Neovim client adds this atom to a headline that
   carries =noClaim=, is warranted by the graph (no =noWarrant=, no
   =ghostWarrant=, no =(rel removed)=), and stands under an editable
   parent: a node that is not write-protected, or a folder that is not
@@ -461,21 +462,20 @@ headlines around a headline say as its context
   'shared/herald-styles.json'.
 The conformance test counts =pendingDetachment= among the atoms the
 metadata may hold ('client_computed_atoms' in 'server/herald_conformance.rs'),
-so that the rule table may render it. The code is 'heraldsByTable'
-in 'heralds/Skg/Herald/Default.hs', with the context from
-'heralds--context-at-point' in 'elisp/heralds-minor-mode.el', and
-'sexp_for_lens' in 'nvim/lua/skg/heralds.lua'.
+so that the rule table may render it. The code is 'pendingDetachment'
+and 'folderChange' in 'heralds/Skg/Herald/View.hs', drawn by
+'heralds/Skg/Herald/Default.hs', and 'sexp_for_lens' in
+'nvim/lua/skg/heralds.lua'.
 ** Herald schemes
-Emacs draws a view's heralds by a herald scheme: a function from a
-headline's metadata, and what the headlines around it say of it, to
-its herald. The schemes are written in Haskell, in one script the
-server builds with GHC and runs ('server/herald_schemes.rs'); the
-client asks it for the heralds of the headlines it shows ("Render
-heralds" in 'docs/api-and-formats.org') and keeps what it answers.
-Everything in this document is the scheme named "default", which
-draws a buffer unless the user picks another. The Neovim client
-draws by the rule table the server serves instead (above), which
-the default scheme holds equal.
+Emacs shows a view's heralds as a herald scheme draws them. A scheme
+is a Haskell function from a headline to its herald; the schemes live
+in one script, which the server builds with GHC and runs
+('server/herald_schemes.rs'). The server draws the heralds of each open
+view and sends them to Emacs whenever they change ("View heralds" in
+'docs/api-and-formats.org'). Everything in this document is the scheme
+named "default", which draws a buffer unless the user picks another.
+The Neovim client draws by the rule table the server serves instead
+(above); both are held to 'tests/shared/herald-rendering-cases.txt'.
 
 =C-c v H= ('skg-heralds-cycle-scheme') draws the current buffer by
 the script's next scheme, and 'skg-heralds-choose-scheme' by one
@@ -491,33 +491,81 @@ root). The server builds it into =CONFIG.running/.heralds-build/=,
 with the library 'heralds/Skg/Herald/' on its search path, and the
 script's own folder, so a script can keep helper modules beside it.
 It needs =ghc= on the PATH (or =$SKG_GHC=). Its =main= is
-=runSchemes= applied to the schemes by name:
+=runSchemes= applied to the schemes by name. This one draws, before
+the default heralds, how many of a node's containers the user owns,
+of how many, and how many of its content link to one of the three
+nearest nodes above it in the view, and how many do not:
 
 #+begin_src haskell
+{-# LANGUAGE OverloadedStrings #-}
 import Skg.Herald
 
 main :: IO ()
 main = runSchemes
   [ ("default", defaultScheme)
-  , ("relationships", \tables headline ->
-      relationshipHeralds tables (headlineMetadata headline)) ]
+  , ("ownership", \v -> case node v of
+      Nothing -> pure (defaultHerald v)
+      Just n -> do
+        cs <- containers n
+        mine <- filterM isMine cs
+        kids <- content n
+        let near = take 3 (ancestorNodes v)
+        linking <- filterM (\k -> anyM (linksTo k) near) kids
+        let others = filter (`notElem` linking) kids
+        pure (spaced [ count mine <> "/" <> count cs <> letter "C"
+                       <> count linking <> "/" <> count others
+                     , defaultHerald v ])) ]
 #+end_src
 
-A scheme ('Skg.Herald.Scheme') takes the tables of =shared/= and the
-config's skgrepo labels ('Skg.Herald.Tables'), and a =Headline=: its
-metadata as an s-expression ('Skg.Herald.Sexp') and its =Context=,
-whether it is a pending detachment and whether it is a changed
-folder (below). It answers =Nothing= for a headline drawn as its
-metadata, or styled text ('Skg.Herald.Styled'), each character in a
-style of 'shared/herald-styles.json' or plain. The library offers
-what the default is made of: the rule language, a rule table and
-the engine that applies it ('Skg.Herald.Rule', 'Skg.Herald.Lens';
-"How the rule table reads a headline", above), the default table
-('defaultTable'), 'heraldsByTable', which draws by any table as the
-default does, and the relationship heralds ('relationshipHeralds').
-So a scheme may be a changed table, a function written anew, or
-one that edits what another draws: the script's "monochrome" draws
-the default in one style.
+A scheme takes a headline, a =Viewnode=, and gives its =Herald=, in
+=Query=, so that it may ask about the graph. 'heralds/Skg/Herald.hs'
+lists the whole vocabulary:
+- The view, as the server last drew it ('Skg.Herald.View'): a
+  headline's =metadata= (its =(skg ...)=, an s-expression), its =kind=
+  ("node", "alias", "containerFolder", ...), the =node= it shows, if
+  any, =has= (whether its metadata holds an atom), =fact= (a part of
+  its metadata, by path), its =parent=, =children=, =ancestors=,
+  =ancestorNodes=, =siblings=, =root= and =depth=, and what the next
+  save would do to it: =pendingDetachment= and =folderChange=.
+- The graph, as the last save left it and the view's skgrepo
+  restriction shows it ('Skg.Herald.Query'): a node's =containers=,
+  =content=, =mentions=, =mentioners=, =hides=, =hiders=, =follows=,
+  =followers= and =mirrors=; =linksTo=; its =skgrepo=, =isMine=,
+  =title=, =aliases=, =extraIds=, =flags= and =hasBody=. Each asks
+  the server.
+- Heralds ('Skg.Herald.Text'): a string literal is one; =<>= joins
+  two; =spaced= joins a list with spaces, leaving out the empty ones;
+  =count= is a list's length; =styled= draws text in a style of
+  'shared/herald-styles.json', by name, =styledAs= in the style of a
+  kind of herald, and =letter= in a relationship letter's; =restyled=
+  draws a herald all in one style; =none= shows the metadata.
+- The default's pieces ('Skg.Herald.Default'): =defaultHerald=,
+  =relationshipHeralds= ("2/5C3 M1 A2"), =relationHerald= (one
+  relation's), =propertyCounts= and =homeRepo=.
+
+Questions that do not depend on each other's answers are asked
+together: =filterM=, =traverse=, =anyM= and =<*>= ask all of theirs
+at once, and the server asks the questions of every headline it draws
+in one batch, so a view costs a few round trips however many headlines
+it has. A headline that asks more than 1000 questions is cut off, and
+drawn as "⋯" in the style =stop=; one whose scheme fails shows its
+metadata, and the failure is in the server's log.
+
+The server remembers, of each headline's herald, which nodes it asked
+about. After a save it draws again only the heralds that asked about a
+node the save touched, or one in their neighborhood before or after
+the save (the nodes the save could have changed the answers about).
+It draws a view again whole
+when the view itself changed, or its scheme, or the graph changed some
+other way.
+
+While the user edits, a headline whose metadata changed shows its
+metadata; once Emacs is idle, the server draws the edited metadata in
+place of the old, with the headlines around it as last saved ("draw
+edited"), and the headline shows that herald until the save. The
+metadata editor's hints are heralds of metadata no view holds ("draw
+metadata"), and so is every herald of a buffer that shows no view, as
+the linkstack does.
 ** Link annotations
 The current buffer can display a suffix after each literal
 ='[[id:ID][LABEL]]'= link with the target's home skgrepo abbreviation.

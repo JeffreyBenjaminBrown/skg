@@ -32,7 +32,7 @@
 (require 'skg-view-new-empty)
 (require 'skg-request-file-path)
 (require 'skg-request-herald-rules)
-(require 'skg-request-render-heralds)
+(require 'skg-request-view-heralds)
 (require 'skg-request-investigate-unknown-node)
 (require 'skg-request-delete-references-to-absent-node)
 (require 'skg-request-describe-heralds)
@@ -157,6 +157,9 @@ Refuses before `skg-client-init' has given it a port."
     ;; older server's table shows raw forms, such as "⌂:(home LABEL)".
     ;; Its reply comes before that of any view this connection asks for.
     (skg-request-herald-rules)
+    ;; The server draws the heralds, and sends this connection its
+    ;; views' heralds once asked to.
+    (skg-request-heralds-on skg-rust-tcp-proc)
     (skg-link-annotations-invalidate-all) )
   skg-rust-tcp-proc)
 

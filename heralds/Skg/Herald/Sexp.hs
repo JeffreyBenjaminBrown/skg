@@ -21,7 +21,7 @@ data Sexp
   = Atom String
   | Str String
   | List [Sexp]
-  deriving (Eq, Show)
+  deriving (Eq, Ord, Show)
 
 -- | The one s-expression in the text, or why it is none.
 parseSexp :: String -> Either String Sexp

@@ -52,8 +52,8 @@
 ;;;
 ;;; Drawing metadata:
 ;;; - 'heralds-minor-mode.el': draw headline metadata as heralds.
-;;; - 'skg-request-render-heralds.el': ask the server's herald script
-;;;   for heralds; choose and cycle herald schemes.
+;;; - 'skg-request-view-heralds.el': ask the server for its views'
+;;;   heralds; choose and cycle herald schemes.
 ;;; - 'skg-request-herald-rules.el': fetch the skgrepo labels.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
 ;;; - 'skg-follow-dedup.el': cover what a flock-folder member restates.

@@ -5,8 +5,8 @@
 //! its own. Each client requests these once per connection and
 //! caches them. The Neovim client hands the rules to its lens engine;
 //! the Emacs client draws by the herald schemes
-//! ('server/herald_schemes.rs', 'render_heralds.rs'), whose default
-//! holds the same table, and reads the labels and the shared files.
+//! ('server/herald_schemes.rs', 'serve/view_heralds.rs'), whose default
+//! draws the same heralds, and reads the labels and the shared files.
 //!
 //! Response: (("response-type" "herald-rules") (content "RULES")
 //!            (skgrepoLabels ("REPO" "LABEL")...)

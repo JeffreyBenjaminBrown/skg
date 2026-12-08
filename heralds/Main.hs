@@ -1,8 +1,9 @@
+{-# LANGUAGE OverloadedStrings #-}
 -- | The herald schemes skg draws headlines with, unless the config's
 -- 'herald_schemes' names another script. Copy this file to make your
--- own: each scheme is a function from the tables and a headline to its
--- herald ('Skg.Herald.Scheme'), and "default" draws a buffer until you
--- pick another with 'skg-heralds-cycle-scheme'.
+-- own (the vocabulary is in 'Skg/Herald.hs'): each scheme is a
+-- function from a headline to its herald, and "default" draws a buffer
+-- until you pick another with 'skg-heralds-cycle-scheme'.
 module Main (main) where
 
 import Skg.Herald
@@ -10,10 +11,27 @@ import Skg.Herald
 main :: IO ()
 main = runSchemes
   [ ("default", defaultScheme)
+
     -- Only the relationship heralds and the property counts: "2/5M3 A2".
-  , ("relationships", \tables headline ->
-      relationshipHeralds tables (headlineMetadata headline))
-    -- The default rules, each herald in one style: what the rules
-    -- emit, without telling one kind of glyph from another by color.
-  , ("monochrome", \tables headline ->
-      map (\(c, _) -> (c, Just "normal")) <$> defaultScheme tables headline) ]
+  , ("relationships", \v -> pure (relationshipHeralds v))
+
+    -- The default heralds, each in one style: what they say, without
+    -- telling one kind from another by color.
+  , ("monochrome", \v -> pure (restyled "normal" (defaultHerald v)))
+
+    -- Before the default heralds, "MINE/ALL C NEAR/FAR": of the node's
+    -- containers, how many are the user's, of how many; of its
+    -- content, how many link to one of the three nearest nodes above
+    -- it in the view, and how many do not.
+  , ("ownership", \v -> case node v of
+      Nothing -> pure (defaultHerald v)
+      Just n -> do
+        cs <- containers n
+        mine <- filterM isMine cs
+        kids <- content n
+        let near = take 3 (ancestorNodes v)
+        linking <- filterM (\k -> anyM (linksTo k) near) kids
+        let others = filter (`notElem` linking) kids
+        pure (spaced [ count mine <> "/" <> count cs <> letter "C"
+                       <> count linking <> "/" <> count others
+                     , defaultHerald v ])) ]

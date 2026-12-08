@@ -132,8 +132,8 @@ def distinct_generations (generations):
 # Every herald, as the clients render a headline's metadata, styles
 # dropped. The server serves the rule table ('herald rules'), which
 # the lens below applies to the metadata; it mirrors
-# 'nvim/lua/skg/sexpr/lens.lua' and 'heralds/Skg/Herald/Lens.hs';
-# 'heralds/Skg/Herald/Rule.hs' gives the rule grammar. The rule table only positions the relationship heralds,
+# 'nvim/lua/skg/sexpr/lens.lua';
+# 'server/heralds.rs' gives the rule grammar. The rule table only positions the relationship heralds,
 # with a sentinel that 'relationship_heralds_text' fills. Three
 # heralds need what one headline's metadata cannot say, which a
 # client supplies from the headlines around it and the label table
@@ -337,7 +337,7 @@ def lens_rule_header (rule):
     when-body   ::= WHEN label... [child...]
     simple-body ::= label [ABUT] [child...]
     child       ::= "literal" | IT | rule
-  The notation is explained in 'heralds/Skg/Herald/Rule.hs'. A simple body is 'non_leaf' when a child is a list, else 'any_leaf'
+  The notation is explained in 'server/heralds.rs'. A simple body is 'non_leaf' when a child is a list, else 'any_leaf'
   when its label is ANY, else 'atomic_leaf'."""
   index = 0
   if is_symbol_named ( rule [index], "WHEN" ):

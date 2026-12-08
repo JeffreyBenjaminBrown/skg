@@ -7,19 +7,16 @@
 //! which fetches the table over the "herald rules" endpoint at connect
 //! time and hands it, unchanged, to its engine. The Emacs client draws
 //! by the herald schemes ('server/herald_schemes.rs'), whose default
-//! holds the same table ('defaultTable' in
-//! 'heralds/Skg/Herald/Default.hs', with its own engine,
-//! 'heralds/Skg/Herald/Lens.hs'); the test
-//! 'the_default_table_is_the_served_one' holds the two equal, so a
-//! change here is made there too. Rust never
+//! ('heralds/Skg/Herald/Default.hs') draws the same heralds in plain
+//! Haskell; both are held to 'tests/shared/herald-rendering-cases.txt',
+//! so a change here is made there too. Rust never
 //! interprets labels, and takes each rule's style by name from
 //! 'shared/herald-styles.json'; the conformance test in
 //! 'tests/unit/heralds.rs' guarantees that the table and the metadata
 //! vocabulary the server emits stay in sync ('herald_conformance.rs'
 //! lists that vocabulary and checks the styles file).
 //!
-//! GRAMMAR (mirrored one-to-one by 'HeraldRule'; full display
-//! semantics are documented in 'heralds/Skg/Herald/Rule.hs'):
+//! GRAMMAR (mirrored one-to-one by 'HeraldRule'; the semantics follow it):
 //!   rule        ::= when-body | [style] (interc-body | simple-body)
 //!   interc-body ::= INTERC sep [label] [child...]
 //!   when-body   ::= WHEN label... [child...]
@@ -34,6 +31,23 @@
 //! "[x...]" is any number of them; parentheses group. A rule is a list
 //! of what its body says, in that order:
 //! (MESSAGE INTERC "; " otherChanges (contentOrder "...") ...).
+//!
+//! SEMANTICS. A rule matches a part of a headline's metadata by the
+//! labels on the way to it, and emits tokens of styled text; the
+//! table's order is the order the tokens are shown in. A simple rule
+//! whose children hold no rule is a leaf: it emits its literals,
+//! joined by ":", once per atom 'label' among the children of the list
+//! it is applied to (with the label ANY, once per child, IT standing
+//! for that child, or once in all when it has no IT). A simple rule
+//! with nested rules applies them to each child list labeled 'label',
+//! its literals a prefix to each token they emit. An INTERC rule makes
+//! one token of its children's outputs, joined by 'sep'. ABUT joins a
+//! token to the one before it with no space; other tokens are
+//! separated by one, and a token's structural colons (those the
+//! joining put beside a character that is not alphanumeric) are
+//! removed. A rule's style is named by a key of 'node_heralds' in
+//! 'shared/herald-styles.json', and holds for the rules nested in it
+//! that name none.
 //! The special label ANY matches any leaf; IT echoes
 //! the matched value(s). A WHEN rule applies its children to the
 //! object it stands in when that object holds an element labeled
@@ -437,7 +451,7 @@ pub const RELS_SPANS_SENTINEL : &str = "__RELS_SPANS__";
 /// "skg". Rule order is presentation order, independent of the raw
 /// metadata order.
 ///
-/// A few patterns (full engine semantics in 'heralds/Skg/Herald/Rule.hs'):
+/// A few patterns (full engine semantics in this file's header):
 ///
 ///   * Simple leaves -- e.g. the aliasFolder rule matches the bare atom
 ///     'aliasFolder' and emits the literal "aliases" as a message. Children

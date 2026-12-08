@@ -16,7 +16,8 @@
 
 (ert-deftest test-skg-a-new-connection-asks-for-the-server-warnings ()
   "The request goes out once, when the connection is made, and the
-herald rule table's after it."
+herald rule table's after it, and then the request for the views'
+heralds."
   (let* ((server (make-network-process
                   :name "test-skg-warnings-server" :server t
                   :host "127.0.0.1" :service t))
@@ -32,7 +33,8 @@ herald rule table's after it."
           (skg-tcp-connect-to-rust) ; already connected: sends nothing
           (should (equal (reverse sent)
                          '("((request . \"server warnings\"))\n"
-                           "((request . \"herald rules\"))\n")))
+                           "((request . \"herald rules\"))\n"
+                           "((request . \"heralds on\") (on . \"true\"))\n")))
           (should (assoc 'server-warnings skg-response-handler-map))
           (should (assoc 'herald-rules skg-response-handler-map)))
       (when (process-live-p skg-rust-tcp-proc)

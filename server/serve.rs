@@ -18,6 +18,7 @@ pub mod handlers;
 pub mod protocol;
 pub mod rerender_stream;
 pub mod util;
+pub mod view_heralds;
 
 use crate::graph_straddle::types::GraphStraddle;
 use crate::serve::handlers::close_view::handle_close_view_request;
@@ -30,7 +31,6 @@ use crate::serve::handlers::import_md_and_org::{
   PendingImport, handle_import_md_and_org_request};
 use crate::serve::handlers::get_file_path::handle_get_file_path_request_with_skgrepo_set;
 use crate::serve::handlers::herald_rules::handle_herald_rules_request;
-use crate::serve::handlers::render_heralds::{handle_herald_schemes_request, handle_render_heralds_request};
 use crate::serve::handlers::investigate_unknown_node::handle_investigate_unknown_node_request;
 use crate::serve::handlers::repo_files_reloaded::deliver_repo_change_notices;
 use crate::serve::handlers::repos::handle_repos_request;
@@ -55,6 +55,9 @@ use crate::serve::handlers::titles_by_gnids::handle_titles_by_gnids_request_with
 use crate::serve::handlers::diff_view::handle_diffView_request;
 use crate::serve::handlers::link_statuses::handle_link_statuses_request;
 use crate::serve::protocol::{RequestType, TcpToClient};
+use crate::serve::view_heralds::{
+  HeraldsState, handle_draw_edited_request, handle_draw_metadata_request, handle_herald_schemes_request, handle_heralds_on_request,
+  handle_set_herald_scheme_request, send_changed_view_heralds};
 use crate::serve::util::{ request_type_from_request, send_response_with_length_prefix, tag_sexp_response, tag_text_response};
 use crate::types::env::{RuntimeGeneration, SkgEnv};
 use crate::skgrepo_sets::SkgrepoRestriction;
@@ -78,6 +81,8 @@ pub struct ViewsState {
   // Built when a diff-view buffer is requested, and brought up
   // to date by 'current_graph_straddle_in_slot'.
   pub graph_straddle    : Option<Arc<GraphStraddle>>,
+  // The heralds of the open views, as last sent ('serve/view_heralds.rs').
+  pub heralds           : HeraldsState,
   // If Emacs crashes or the TCP connection drops without sending close-view messages, OpenViews is still freed, because ViewsState is owned by handle_emacs and dropped when the connection loop exits (n == 0). There's no leak.
 }
 
@@ -110,7 +115,8 @@ fn handle_emacs (
   let mut views_state : ViewsState =
     ViewsState {
       open_views        : OpenViews::new (),
-      graph_straddle    : None, };
+      graph_straddle    : None,
+      heralds           : HeraldsState::default (), };
   let mut skgrepo_restriction : SkgrepoRestriction =
     SkgrepoRestriction::default_from_config (
       &runtime . config )
@@ -144,6 +150,9 @@ fn handle_emacs (
         dispatch_request (
           &request_header, &mut reader, &mut stream, &mut env,
           &mut views_state, &mut skgrepo_restriction, &mut pending_import );
+        if request_may_change_heralds (&request_header) {
+          send_changed_view_heralds (
+            &mut stream, &env, &mut views_state, &skgrepo_restriction ); }
         request_header . clear(); }
       Err (ref e)
         if e . kind () == std::io::ErrorKind::WouldBlock
@@ -157,10 +166,28 @@ fn handle_emacs (
               skgrepo_restriction . under_config (&runtime . config);
             deliver_repo_change_notices (
               &mut stream, &mut repo_change_notices,
-              &mut views_state, &skgrepo_restriction ); }},
+              &mut views_state, &skgrepo_restriction );
+            send_changed_view_heralds (
+              &mut stream, &env, &mut views_state, &skgrepo_restriction ); }},
       Err (_) => break, // real error
     }}
   tracing::info!(peer = %peer, "Emacs disconnected"); }
+
+/// Whether a request may change a view or the graph, so that the
+/// heralds of the open views may need drawing again: not one that
+/// only reads, such as a title completion, asked at each keystroke.
+fn request_may_change_heralds (
+  request_header : &str,
+) -> bool {
+  ! matches! ( request_type_from_request (request_header),
+    Ok ( RequestType::CompleteTitle | RequestType::TitlesByIds
+       | RequestType::LinkStatuses | RequestType::VerifyConnection
+       | RequestType::DescribeHeralds | RequestType::HeraldRules
+       | RequestType::HeraldSchemes | RequestType::DrawMetadata
+       | RequestType::DrawEdited
+       | RequestType::ServerWarnings
+       | RequestType::GetFilePath | RequestType::Repos
+       | RequestType::FlagState | RequestType::RelRepoInfo )) }
 
 /// Answer one request with the handler its type names.
 fn dispatch_request (
@@ -270,10 +297,16 @@ fn dispatch_request (
         skgrepo_restriction ),
     Ok (RequestType::HeraldRules) =>
       handle_herald_rules_request ( stream, &runtime . config ),
-    Ok (RequestType::RenderHeralds) =>
-      handle_render_heralds_request (
-        stream, request_header, &runtime . config,
-        &env . runtime . herald_schemes ),
+    Ok (RequestType::HeraldsOn) =>
+      handle_heralds_on_request ( stream, request_header, views_state ),
+    Ok (RequestType::SetHeraldScheme) =>
+      handle_set_herald_scheme_request ( stream, request_header, views_state ),
+    Ok (RequestType::DrawEdited) =>
+      handle_draw_edited_request (
+        stream, request_header, env, views_state, skgrepo_restriction ),
+    Ok (RequestType::DrawMetadata) =>
+      handle_draw_metadata_request (
+        stream, request_header, env, skgrepo_restriction ),
     Ok (RequestType::HeraldSchemes) =>
       handle_herald_schemes_request (
         stream, &runtime . config, &env . runtime . herald_schemes ),

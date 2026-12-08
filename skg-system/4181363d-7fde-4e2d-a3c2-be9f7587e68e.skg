@@ -6,13 +6,14 @@ body: |2-
       =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...)
       (sharedData ("NAME" "TEXT")...))=.
       =RULES_SEXP= is the herald rule table -- one sexp, rooted at =(skg ...)=,
-      in the grammar the lens engines interpret ('heralds/Skg/Herald/Rule.hs',
+      in the grammar the lens engine interprets ('server/heralds.rs',
       'nvim/lua/skg/sexpr/lens.lua'). Inside it, strings are always
       double-quoted and match atoms are bare symbols; the distinction
       is load-bearing for the lens engine. The Neovim client draws by
-      it; the Emacs client draws by the server's herald script ("Render
-      heralds", below), whose default scheme holds the same table, and
-      reads only the labels and the shared files of this reply.
+      it; the Emacs client shows the heralds the server's herald script
+      draws ("View heralds", below), whose default scheme draws as the
+      table does, and reads only the labels and the shared files of
+      this reply.
       =skgrepoLabels= names each configured skgrepo with its skgrepo label
       (its =abbreviation=, or else its name), followed by =foreign= when
       the user does not own it. A client renders a node's =repoBoundary=
@@ -39,8 +40,8 @@ body: |2-
       a rebuild of the session-lifetime stores. In Neovim, when a reply
       changes either table, the heralds of every open view are redrawn,
       and if the fetch fails, its herald display disables after bounded
-      retries; there is no client-side fallback table. Emacs forgets the
-      heralds its script drew and redraws the open views, since the new
+      retries; there is no client-side fallback table. Emacs asks the
+      server for its views' heralds again ("heralds on"), since a new
       server's script may draw otherwise. A fetch sends nothing while
       an earlier one awaits its reply. The user-facing legend is
       [[id:ef1f3f60-2e51-4584-8e5d-7dd6f6214cd2][heralds.org]].

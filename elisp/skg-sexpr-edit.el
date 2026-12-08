@@ -160,11 +160,11 @@ again, so they show the values as they stand."
 colored as the buffer's herald scheme draws it, inside (uncolored)
 parentheses, after the rest of the title. Implemented as overlays, so
 the hints never become buffer text -- applying reads titles, and a
-herald baked into a title would corrupt the sexp. A hint the scheme
-has not drawn yet is asked for, and the hints are drawn again when it
-comes. Each change to the buffer's text redraws them
+herald baked into a title would corrupt the sexp. The server draws
+them all in one request (`heralds-draw-metadata'). Each change to the
+buffer's text redraws them
 \('skg-sexp-edit--redraw-heralds-if-text-changed')."
-  (progn
+  (let (( hints nil )) ;; (POSITION . METADATA), last first
     (save-excursion
       (goto-char (point-min))
       (let (( path nil ) ;; ((level . title) ...), outermost first
@@ -178,14 +178,17 @@ comes. Each change to the buffer's text redraws them
                                           (>= (car entry) level))
                                         path)
                           (list (cons level title))))
-            (let (( herald (skg-sexp-edit--herald-for-label-path
-                            (mapcar #'cdr path) kind-atoms) ))
-              (when herald
-                (let (( ov (make-overlay (line-end-position)
-                                         (line-end-position)) ))
-                  (overlay-put ov 'after-string
-                               (concat " (" herald ")"))
-                  (overlay-put ov 'skg-sexp-edit-herald t))))))))))
+            (push (cons (line-end-position)
+                        (skg-sexp-edit--metadata-for-label-path
+                         (mapcar #'cdr path) kind-atoms))
+                  hints)))))
+    (setq hints (nreverse hints))
+    (cl-loop for hint in hints
+             for herald in (heralds-draw-metadata (mapcar #'cdr hints))
+             when (and herald (not (string-empty-p herald)))
+             do (let (( ov (make-overlay (car hint) (car hint)) ))
+                  (overlay-put ov 'after-string (concat " (" herald ")"))
+                  (overlay-put ov 'skg-sexp-edit-herald t)))))
 
 (defun skg-sexp-edit--kind-atoms-in-buffer ()
   "The kind atoms (symbols) the metadata view in the current buffer
@@ -202,26 +205,19 @@ only beside its atom, so each hint's object carries them."
             (push (intern title) atoms))))
       (nreverse atoms))))
 
-(defun skg-sexp-edit--herald-for-label-path (labels &optional kind-atoms)
-  "The herald display string for the metadata-view headline whose
-label path from the buffer's root is LABELS (title strings, outermost
-first), or nil when that path produces none or it is not drawn yet.
-Builds a minimal object sexp along the path, with KIND-ATOMS beside it
-at the top level, and draws it as a headline with that metadata,
-by the buffer's herald scheme (`heralds-herald-for'), so the hint
-matches what the content view would show. One not drawn yet is asked
-for, and the hints drawn again when it comes."
-  (when labels
-    (let* (( path-object (skg-sexp-edit--nest-label-path labels) )
-           ( object (append (list (car path-object))
-                            (cl-remove-if
-                             (lambda (atom) (memq atom (cdr path-object)))
-                             kind-atoms)
-                            (cdr path-object)) )
-           ( text (heralds-herald-for (prin1-to-string object) nil
-                                      #'skg-sexp-edit--redraw-heralds) ))
-      (when (and (stringp text) (not (string-empty-p text)))
-        text))))
+(defun skg-sexp-edit--metadata-for-label-path (labels &optional kind-atoms)
+  "The metadata, a string, whose herald is the hint of the
+metadata-view headline whose label path from the buffer's root is
+LABELS (title strings, outermost first): a minimal object sexp along
+the path, with KIND-ATOMS beside it at the top level, so the hint
+matches what the content view would show."
+  (let* (( path-object (skg-sexp-edit--nest-label-path labels) )
+         ( object (append (list (car path-object))
+                          (cl-remove-if
+                           (lambda (atom) (memq atom (cdr path-object)))
+                           kind-atoms)
+                          (cdr path-object)) ))
+    (prin1-to-string object)))
 
 (defun skg-sexp-edit--nest-label-path (labels)
   "Nest LABELS (title strings, outermost first) into an object sexp:

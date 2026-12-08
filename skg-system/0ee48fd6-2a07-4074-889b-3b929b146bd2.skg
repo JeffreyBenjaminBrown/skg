@@ -1,31 +1,54 @@
-title: Render heralds
+title: View heralds
 pid: 0ee48fd6-2a07-4074-889b-3b929b146bd2
 body: |2-
-    - Request: ((request . "render heralds") (scheme . "NAME")
-      (headlines ("METADATA" CONTEXT...) ...))
-    - Response: LP response-type "rendered-heralds" with
-      =((scheme "NAME") (heralds HERALD...))=, one HERALD per headline:
-      =nil= for one drawn as its metadata, or its runs of text,
-      =(("TEXT" STYLE)...)=, STYLE a style of 'shared/herald-styles.json'
-      or =nil= for plain text. Or =((scheme "NAME") (error "MESSAGE"))=:
-      the script could not be built, or has no scheme NAME, or did not
-      answer.
-    - METADATA is a headline's =(skg ...)= as the client's buffer holds
-      it; each CONTEXT is what the headlines around it say, which its
-      metadata cannot: =pendingDetachment=, or =(folderChange processed)=
-      or =(folderChange unprocessed)= ('docs/heralds.org', "What the
-      server serves, and what the clients add").
-    - The server hands the headlines to its herald script
-      ('server/herald_schemes.rs'; 'docs/heralds.org', "Herald schemes")
-      and the answer back as it came. The script reads one s-expression
-      a line and answers each with one ('heralds/Skg/Herald/Protocol.hs'):
-      first =(init (sharedData ...) (skgrepoLabels ...))=, the tables a
-      scheme draws with, whenever the labels change; then
-      =(render "SCHEME" ("METADATA" CONTEXT...)...)=, answered
-      =(heralds HERALD...)=. A script that dies, or takes more than 20
-      seconds, is stopped, and started again at the next request; what
-      it writes to its standard error is logged.
-    - The Emacs client asks for the heralds of every headline a command
-      wants in one request, keeps the answers by scheme, metadata and
-      context ('heralds-minor-mode.el'), and asks again on a new
-      connection, which may reach a server with another script.
+  - The server draws the heralds of a connection's open views with its
+    herald script ('server/herald_schemes.rs'; 'docs/heralds.org',
+    "Herald schemes") and sends them unprompted, after any request that
+    may change them, to a client that asked for them:
+    - Request: ((request . "heralds on") (on . "true"|"false"))
+    - Response: LP response-type "heralds-on" with =((on t|nil))=. The
+      Emacs client asks on every new connection.
+  - The heralds come as an LP message of response-type "view-heralds":
+    =((view "ID") (scheme "NAME") (complete t|nil) (heralds ("VNID"
+    HERALD)...))=, HERALD =nil= for a headline drawn as its metadata,
+    or its runs of text, =(("TEXT" STYLE)...)=, STYLE a style of
+    'shared/herald-styles.json' or =nil= for plain text. With
+    =(complete t)= they are every headline's, and replace what the
+    client had; with =(complete nil)= they replace only the headlines
+    named. Or =((view "ID") (scheme "NAME") (error "MESSAGE"))=: the
+    script could not be built, or has no scheme NAME, or did not
+    answer.
+  - A view is drawn again whole when its outline (each headline's place
+    and metadata), its scheme or the skgrepo restriction changed, or
+    the graph changed other than by this connection's saves; after such
+    a save, only the headlines whose heralds asked about a node the save
+    touched or its neighborhood ('server/serve/view_heralds.rs').
+  - Request: ((request . "set herald scheme") (view . "ID") (scheme . "NAME"))
+  - Response: LP response-type "herald-scheme-set" with
+    =((view "ID") (scheme "NAME"))=; the view's heralds, drawn whole by
+    the scheme, follow.
+  - Request: ((request . "draw edited") (view . "ID")
+    (headlines ("VNID" "METADATA")...))
+  - Response: a view-heralds message, =(complete nil)=, of those
+    headlines and their parents, drawn as if each named headline had
+    METADATA, its =(skg ...)= as the client's buffer holds it. Emacs
+    asks for the headlines the user edited, once it is idle.
+  - Request: ((request . "draw metadata") (scheme . "NAME")
+    (metadata "METADATA"...))
+  - Response: LP response-type "drawn-metadata" with
+    =((heralds HERALD...))=, one per METADATA, each drawn as a headline
+    of no view, with no parent; or =((error "MESSAGE"))=. The metadata
+    editor's hints, and buffers that show no view (the linkstack).
+  - The script reads one s-expression a line and answers each with one
+    ('heralds/Skg/Herald/Protocol.hs'): first =(init (sharedData ...)
+    (skgrepoLabels ...))=, the tables a scheme draws with, whenever the
+    labels change; then =(render "SCHEME" (outline ("VNID" "PARENT"|nil
+    "METADATA")...) (draw "VNID"...))=, the view's headlines in order
+    and those to draw. It answers =(ask (QID QUESTION)...)=, questions
+    about the graph, each =(NAME "GNID" ...)=, which the server answers
+    =(answers (QID ANSWER)...)= ('server/herald_questions.rs'), as many
+    rounds as it asks; and at last =(heralds ("VNID" HERALD (reads
+    "GNID"...))...)=, each herald with the nodes it asked about. A
+    script that dies, or takes more than 20 seconds, is stopped, and
+    started again at the next request; what it writes to its standard
+    error is logged.

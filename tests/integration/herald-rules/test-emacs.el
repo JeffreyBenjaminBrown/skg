@@ -1,12 +1,57 @@
 ;;; Integration test for the heralds a server draws: the herald-rules
 ;;; fetch, which brings the skgrepo labels and the server's 'shared/'
-;;; files, and the "render heralds" and "herald schemes" requests,
-;;; answered by the herald script the server builds and runs
-;;; ('server/herald_schemes.rs').
+;;; files; the heralds of metadata drawn alone ("draw metadata"); the
+;;; heralds of a view, which the server sends unprompted
+;;; ('server/serve/view_heralds.rs'); and a scheme that asks about the
+;;; graph, drawn after "set herald scheme". The herald script the
+;;; server builds and runs ('server/herald_schemes.rs') draws them all.
 
 ;; Load the project elisp configuration
 (load-file "../../../elisp/skg-init.el")
 (load-file "../test-wait.el")
+
+(defun integration-test--herald-on-line (title)
+  "The herald drawn over the metadata of the headline titled TITLE."
+  (save-excursion
+    (goto-char (point-min))
+    (unless (re-search-forward (concat "^\\*+ (skg .*) " (regexp-quote title) "$") nil t)
+      (skg-test-fail "no headline titled %s in:\n%s" title (buffer-string)))
+    (beginning-of-line)
+    (search-forward "(skg")
+    (let ((ov (seq-find (lambda (ov) (overlay-get ov 'display))
+                        (overlays-at (match-beginning 0)))))
+      (and ov (substring-no-properties (overlay-get ov 'display))))))
+
+(defun integration-test-heralds-of-a-view ()
+  "The server sends a view's heralds once it draws the view; after
+\"set herald scheme\" it sends them drawn by the new scheme, which
+asks about the graph: 'test' contains 'a', which 'c' contains too, and
+'a' contains 'b', whose title links to 'test'."
+  (skg-request-single-root-content-view-from-id "test")
+  (let ((buffer (skg-test-wait-for-buffer "*Integration Test Node*" 15)))
+    (unless buffer (skg-test-fail "no view of the root"))
+    (skg-test-wait-for-response 15)
+    (with-current-buffer buffer
+      (unless (skg-test-wait-for-heralds 60)
+        (skg-test-fail "the server sent no heralds for the view"))
+      (let ((root (integration-test--herald-on-line "Integration Test Node")))
+        (unless (and root (string-match-p "C1" root))
+          (skg-test-fail "the root's herald is %S" root)))
+      (skg-heralds-use-scheme "ownership")
+      (unless (skg-test-wait-for
+               (lambda () (let ((a (integration-test--herald-on-line "A")))
+                            (and a (string-prefix-p "2/2C" a))))
+               30)
+        (skg-test-fail "the scheme \"ownership\" drew %S over A"
+                       (integration-test--herald-on-line "A")))
+      (let ((expected '(("Integration Test Node" . "0/0C0/1")
+                        ("A" . "2/2C1/0")
+                        ("B, which links to [[id:test][the root]]" . "1/1C0/0"))))
+        (dolist (entry expected)
+          (let ((herald (integration-test--herald-on-line (car entry))))
+            (unless (and herald (string-prefix-p (cdr entry) herald))
+              (skg-test-fail "the scheme \"ownership\" drew %S over %s, not %s..."
+                             herald (car entry) (cdr entry)))))))))
 
 (defun integration-test-herald-rules ()
   "Fetch the labels, then have the server's script draw heralds."
@@ -36,11 +81,12 @@
                    "(skg node (gnid 1) (editRequest delete) (view (rels (contains (out 3)))))")))
       (unless (equal herald "C3")
         (skg-test-fail "the scheme \"relationships\" drew %S" herald))))
+  (integration-test-heralds-of-a-view)
   (message "PASS: Integration test successful!")
   (kill-emacs 0))
 
 ;; Set a timeout in case things hang
-(skg-test-arm-timeout 60)
+(skg-test-arm-timeout 180)
 
 ;; Run the test
 (integration-test-herald-rules)

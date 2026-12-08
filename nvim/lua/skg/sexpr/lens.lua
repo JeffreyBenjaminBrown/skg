@@ -5,8 +5,8 @@
 -- (skg.sexpr_edit). Entry point: 'transform_sexp_flat'. The rule
 -- table comes from the server (skg.herald_rules); mapping a token's
 -- styles to highlight groups is skg.heralds'.
--- Its Haskell twin, which draws the Emacs client's heralds, is
--- heralds/Skg/Herald/Lens.hs.
+-- The Emacs client's heralds are drawn by the herald schemes
+-- (heralds/Skg/Herald/Default.hs), held to the same shared cases.
 --
 -- TOKENS. The elisp engine (since removed) emitted propertized strings: an 'skg-style'
 -- text property on character ranges, and an 'skg-abut' property on a
@@ -26,7 +26,7 @@
 -- herald rule table needs it because a headline's parts stand beside
 -- its kind atom, and a part such as '(diff ...)' reads differently by
 -- kind. Its full semantics are in the module header of
--- 'heralds/Skg/Herald/Rule.hs';
+-- 'server/heralds.rs';
 -- 'docs/heralds.org' says how the table uses it, and the Rust
 -- conformance tests check that each WHEN names only kind atoms and
 -- carries no style.
@@ -123,7 +123,7 @@ end
 ---  when-body   ::= WHEN label... [child...]
 ---  simple-body ::= label [ABUT] [child...]
 ---  child       ::= "literal" | IT | rule
----The notation is explained in 'heralds/Skg/Herald/Rule.hs'.
+---The notation is explained in 'server/heralds.rs'.
 ---A WHEN body's labels are the symbols after WHEN, up to the first
 ---list or string; its kind is 'when' (see 'apply_when').
 ---Classification for simple bodies: 'non_leaf' if any child is a

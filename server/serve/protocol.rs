@@ -19,7 +19,10 @@ pub enum RequestType {
   GetFilePath,
   HeraldRules,
   DescribeHeralds,
-  RenderHeralds,
+  HeraldsOn,
+  SetHeraldScheme,
+  DrawMetadata,
+  DrawEdited,
   HeraldSchemes,
   RebuildSessionLifetimeStores,
   RerenderAllViews,
@@ -63,7 +66,10 @@ impl RequestType {
       "get file path"            => Ok (RequestType::GetFilePath),
       "herald rules"             => Ok (RequestType::HeraldRules),
       "describe heralds"         => Ok (RequestType::DescribeHeralds),
-      "render heralds"           => Ok (RequestType::RenderHeralds),
+      "heralds on"               => Ok (RequestType::HeraldsOn),
+      "set herald scheme"        => Ok (RequestType::SetHeraldScheme),
+      "draw metadata"            => Ok (RequestType::DrawMetadata),
+      "draw edited"              => Ok (RequestType::DrawEdited),
       "herald schemes"           => Ok (RequestType::HeraldSchemes),
       "rebuild session-lifetime stores"              => Ok (RequestType::RebuildSessionLifetimeStores),
       "rerender all views"       => Ok (RequestType::RerenderAllViews),
@@ -117,7 +123,10 @@ pub enum TcpToClient {
   GetFilePath,
   HeraldRules,
   DescribeHeralds, // The sentences describing one headline's heralds, '(lines "..." ...)', or '(error "...")'.
-  RenderedHeralds, // The heralds a scheme of the herald script drew, '(scheme "NAME") (heralds HERALD...)', or '(scheme "NAME") (error "...")' ('server/herald_schemes.rs').
+  ViewHeralds, // Unprompted: a view's heralds that changed, '(view "ID") (scheme "NAME") (complete t|nil) (heralds ("VNID" HERALD)...)', or '(view "ID") (scheme "NAME") (error "...")' ('server/serve/view_heralds.rs').
+  HeraldsOn, // Whether the server now sends the connection its views' heralds, '(on t|nil)'.
+  HeraldSchemeSet, // The scheme a view is drawn with now, '(view "ID") (scheme "NAME")'.
+  DrawnMetadata, // The heralds of metadata drawn as headlines of no view, '(heralds HERALD...)', or '(error "...")'.
   HeraldSchemes, // The herald script's schemes, '(schemes "NAME"...)', or '(error "...")'.
   VerifyConnection,
   Shutdown,
@@ -179,7 +188,10 @@ impl TcpToClient {
       TcpToClient::GetFilePath      => "get-file-path",
       TcpToClient::HeraldRules      => "herald-rules",
       TcpToClient::DescribeHeralds  => "describe-heralds",
-      TcpToClient::RenderedHeralds  => "rendered-heralds",
+      TcpToClient::ViewHeralds      => "view-heralds",
+      TcpToClient::HeraldsOn        => "heralds-on",
+      TcpToClient::HeraldSchemeSet  => "herald-scheme-set",
+      TcpToClient::DrawnMetadata    => "drawn-metadata",
       TcpToClient::HeraldSchemes    => "herald-schemes",
       TcpToClient::VerifyConnection => "verify-connection",
       TcpToClient::Shutdown         => "shutdown",

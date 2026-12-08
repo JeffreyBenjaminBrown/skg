@@ -557,6 +557,8 @@ pub async fn update_from_and_rerender_buffer_with_approvals_or_preview (
   // Rerender reads the newly swapped-in graph but performs no authoritative
   // mutation, so it must not lengthen the writer critical section.
   drop (mutation_guard);
+  views_state . heralds . note_save (
+    runtime . generation, swapped_in . generation, affected_gnids . all_ids () );
 
   { let _span : tracing::span::EnteredSpan = tracing::info_span!(
       "coherence_debug_assert" ). entered();

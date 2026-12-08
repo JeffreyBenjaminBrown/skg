@@ -9,14 +9,12 @@
 ;;; files, which it compares with this Emacs's, warning when they
 ;;; differ ('skg-shared-warn-of-differences'). The rule table itself
 ;;; is the Neovim client's: Emacs draws its heralds by the server's
-;;; herald script ('skg-request-render-heralds.el'). 'skg-request-herald-rules'
+;;; herald script ('skg-request-view-heralds.el'). 'skg-request-herald-rules'
 ;;; sends the request and installs the reply when it lands;
 ;;; 'skg-herald-rules-ensure' sends it, a bounded number of times,
 ;;; until a reply is installed. Each new connection sends the request
-;;; ('skg-tcp-connect-to-rust'), so a restarted or rebuilt server,
-;;; whose script may draw otherwise, has the heralds drawn before it
-;;; forgotten ('heralds-forget-rendered') and the open buffers redrawn
-;;; ('skg--redraw-heralds-everywhere'). 'skg-client-init' calls
+;;; ('skg-tcp-connect-to-rust'), so the labels are a restarted or
+;;; rebuilt server's. 'skg-client-init' calls
 ;;; 'skg-herald-rules-ensure', so the labels are the current server's
 ;;; when it returns; a rebuild of the session-lifetime stores
 ;;; re-fetches with 'skg-request-herald-rules'.
@@ -48,13 +46,9 @@ server is installed. `skg-client-init' clears it before it asks.")
 (defun skg-request-herald-rules ()
   "Send a herald-rules request and install the reply asynchronously.
 A one-shot handler installs the skgrepo label table
-\(`heralds-install-skgrepo-labels'), warns if the server's 'shared/'
-files differ from this Emacs's, and forgets the heralds drawn so far
-\(`heralds-forget-rendered'), since a new connection may reach a
-server whose herald script draws otherwise; when some were drawn, or
-the labels changed, the heralds of every open buffer are redrawn
-\(`skg--redraw-heralds-everywhere'). A malformed reply leaves the
-caches untouched and logs why.
+\(`heralds-install-skgrepo-labels') and warns if the server's 'shared/'
+files differ from this Emacs's. A malformed reply leaves the label
+table untouched and logs why.
 
 This is the low-level fetch, sent on each new connection
 \(`skg-tcp-connect-to-rust') and per-attempt by
@@ -76,16 +70,8 @@ should go through `skg-herald-rules-ensure'."
              (let* ((response (read payload))
                     (labels (assoc 'skgrepoLabels response)))
                (skg-shared-warn-of-differences (assoc 'sharedData response))
-               (let ((before (list heralds--skgrepo-labels
-                                   heralds--foreign-skgrepos))
-                     (had-heralds (> (hash-table-count heralds--rendered) 0)))
-		 (heralds-install-skgrepo-labels labels)
-                 (heralds-forget-rendered)
-                 (setq skg-herald-rules-received t)
-		 (when (or had-heralds
-                           (not (equal before (list heralds--skgrepo-labels
-                                                    heralds--foreign-skgrepos))))
-                   (skg--redraw-heralds-everywhere))))
+               (heralds-install-skgrepo-labels labels)
+               (setq skg-herald-rules-received t))
            (error
             (message
              "Heralds: could not read the herald rules reply from the server: %S"
@@ -123,16 +109,5 @@ rather than being retried, so the caller can report it."
                         (< (float-time) deadline))
               (accept-process-output skg-rust-tcp-proc 0.05))))
         skg-herald-rules-received)))
-
-(defun skg--redraw-heralds-everywhere ()
-  "Redraw the heralds of every buffer whose `heralds-minor-mode' is on,
-asking the server's herald script anew."
-  (dolist (buffer (buffer-list))
-    (with-current-buffer buffer
-      (when (bound-and-true-p heralds-minor-mode)
-        ;; `heralds-apply-to-buffer' draws on a buffer without herald
-        ;; overlays, as turning the mode on leaves it; so clear first.
-        (heralds-clear-overlays)
-        (heralds-apply-to-buffer)))))
 
 (provide 'skg-request-herald-rules)

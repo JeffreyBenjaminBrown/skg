@@ -225,10 +225,12 @@ so the patch declines before any edit."
                                (overlays-at (match-beginning 0)))))
       (and overlay (substring-no-properties (overlay-get overlay 'display))))))
 
-(ert-deftest test-skg-redraw-delta-re-heralds-a-noClaim-child ()
+(ert-deftest test-skg-redraw-delta-shows-the-heralds-the-server-sends ()
   "A 'noClaim' child shows a pending detachment only under an editable
-parent. When the patch makes its parent editable, the child, whose line
-no change hook touches, is re-heralded."
+parent. When the patch makes its parent editable, the child's line is
+not rewritten; its herald changes with the heralds the server sends
+after the save, which a folder's herald, reading its members, does
+too."
   (skg-test-install-herald-script)
   (let ((child "** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) noClaim) c\n"))
     (test-skg-redraw-delta--in-view
@@ -241,31 +243,9 @@ no change hook touches, is re-heralded."
                (concat "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r))) p\n"
                        child)
                '(p)))
+      (skg-test-draw-heralds) ;; what the server sends
       (should (equal (test-skg-redraw-delta--herald-display-on-line-containing
                       "(vnid c)")
                      "detach")))))
-
-(ert-deftest test-skg-redraw-delta-re-heralds-the-folder-above ()
-  "A folder's herald reads its members. When the patch makes its one
-changed member processed, the folder's herald shows it processed too."
-  (skg-test-install-herald-script)
-  (let ((root-and-folder
-         (concat "* (skg (vnid r) node (gnid r) (skgRepos (nodeRepo r))) r\n"
-                 "** (skg (vnid f) containerFolder)\n"))
-        (member "*** (skg (vnid d) node (gnid d) (skgRepos (nodeRepo r)) noClaim writeProtected (diff (rel removed) (leaves 1 rel))) d\n")
-        (changed "☮ its other containers changed (other files)"))
-    (test-skg-redraw-delta--in-view (concat root-and-folder member)
-      (heralds-minor-mode 1)
-      (should (equal (test-skg-redraw-delta--herald-display-on-line-containing
-                      "(vnid f)")
-                     changed))
-      (should (skg--patch-buffer-with-delta
-               (concat root-and-folder
-                       (replace-regexp-in-string
-                        "(leaves 1 rel)" "(leaves 1 rel) (processed rel)" member))
-               '(d)))
-      (should (equal (test-skg-redraw-delta--herald-display-on-line-containing
-                      "(vnid f)")
-                     (concat changed "✓"))))))
 
 (provide 'test-skg-redraw-delta)

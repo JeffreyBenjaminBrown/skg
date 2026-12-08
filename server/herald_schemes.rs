@@ -3,15 +3,18 @@
 //! 'herald_schemes' names another) built on the library in
 //! 'heralds/Skg/Herald/'. The server builds the script with GHC into
 //! 'CONFIG.running/.heralds-build/', runs it, and relays the clients'
-//! render requests to it ('server/serve/handlers/render_heralds.rs').
+//! the heralds of each open view to it ('server/serve/view_heralds.rs').
 //!
 //! The script reads one s-expression a line on its standard input and
 //! answers each with one line ('heralds/Skg/Herald/Protocol.hs'):
 //!
 //!   (init (sharedData ("NAME" "TEXT")...) (skgrepoLabels ...)) -> (schemes "NAME"...)
 //!   (schemes)                                                  -> (schemes "NAME"...)
-//!   (render "SCHEME" ("METADATA" CONTEXT...)...)               -> (heralds HERALD...)
+//!   (render "SCHEME" (outline ...) (draw ...))                 -> (heralds ...)
 //!
+//! A render may first get '(ask (QID QUESTION)...)', questions about
+//! the graph, which the server answers with '(answers (QID ANSWER)...)'
+//! ('server/herald_questions.rs') until the script gives the heralds.
 //! Any of them may instead get '(error "WHY")'. Before the first
 //! request, and whenever the skgrepo labels change, the server sends
 //! 'init'. A script that dies, or takes longer than
@@ -112,15 +115,18 @@ impl HeraldSchemes {
 
   /// The script's answer to RENDER_LINE, '(heralds ...)' or '(error
   /// ...)', after INIT_LINE ('init_line') if the script has not seen it.
+  /// Each '(ask ...)' the script sends first is answered with what
+  /// ANSWER makes of it.
   pub fn render (
     &self,
     init_line   : &str,
     render_line : &str,
+    answer      : &mut dyn FnMut (&str) -> String,
   ) -> Result<String, String> {
     let mut state : MutexGuard<ScriptState> = lock (&self . state);
     if state . built . is_none () {
       state . built = Some ( build (&self . source, &self . build_dir) ); }
-    self . ask (&mut state, init_line, render_line) }
+    self . ask (&mut state, init_line, render_line, answer) }
 
   /// The script's schemes, '(schemes "NAME"...)', or '(error ...)'.
   /// The script is built again first, so that one the user changed is
@@ -138,16 +144,18 @@ impl HeraldSchemes {
       _ => true, };
     if changed { state . running = None; }
     state . built = Some (rebuilt);
-    self . ask (&mut state, init_line, "(schemes)") }
+    self . ask (&mut state, init_line, "(schemes)", &mut |_| "(answers)" . to_string () ) }
 
   /// LINE's answer, starting the script if it is not running and
-  /// sending INIT_LINE first if it has not seen it. A script that
+  /// sending INIT_LINE first if it has not seen it, and answering each
+  /// '(ask ...)' the script sends before it with ANSWER. A script that
   /// fails to answer is stopped, and the request tried once more.
   fn ask (
     &self,
     state     : &mut ScriptState,
     init_line : &str,
     line      : &str,
+    answer    : &mut dyn FnMut (&str) -> String,
   ) -> Result<String, String> {
     let program : PathBuf = match &state . built {
       Some (Ok (built)) => built . program . clone (),
@@ -161,14 +169,17 @@ impl HeraldSchemes {
       if ! alive {
         state . running = Some ( start (&program) ? ); }
       let running : &mut RunningScript = state . running . as_mut () . unwrap ();
-      let answer : Result<String, String> = ( || {
+      let result : Result<String, String> = ( || {
         if running . init . as_deref () != Some (init_line) {
           let reply : String = exchange (running, init_line) ?;
           if ! reply . starts_with ("(schemes") {
             return Err ( format! ("the herald script refused its tables: {}", reply )); }
           running . init = Some ( init_line . to_string () ); }
-        exchange (running, line) } ) ();
-      match answer {
+        let mut reply : String = exchange (running, line) ?;
+        while reply . starts_with ("(ask") {
+          reply = exchange (running, &answer (&reply)) ?; }
+        Ok (reply) } ) ();
+      match result {
         Ok (reply) => return Ok (reply),
         Err (why) => {
           tracing::warn! ("herald script {}: {}", self . source . display (), why);

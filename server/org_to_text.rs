@@ -101,6 +101,53 @@ fn render_view_roots_to_string <'a> (
       & render_node_subtree_to_org ( child, 1 )? ); }
   Ok (result) }
 
+/// A headline of a view as a herald scheme reads it
+/// ('heralds/Skg/Herald/View.hs'): its viewnode ID, its parent's, and
+/// its metadata as the client's buffer shows it, '(skg ...)'.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct OutlineRow {
+  pub vnid     : String,
+  pub parent   : Option<String>,
+  pub metadata : String,
+}
+
+/// The headlines of VIEWFOREST in buffer order, each with the metadata
+/// 'viewforest_to_string' gives it. A headline without a viewnode ID
+/// is left out, and its children hang from its nearest ancestor that
+/// has one.
+pub fn viewforest_outline <R> (
+  viewforest : &R,
+) -> Result < Vec<OutlineRow>, Box<dyn Error> >
+where R : ViewForestRenderRoots + ?Sized {
+  fn walk (
+    node_ref : NodeRef < Viewnode >,
+    parent   : Option<&str>,
+    rows     : &mut Vec<OutlineRow>,
+  ) -> Result < (), Box<dyn Error> > {
+    let claims_are_read : bool =
+      node_ref . parent () . is_some_and ( |parent|
+        parent_reads_claims ( node_ref . tree (), parent . id () ));
+    let in_a_flock_folder : bool =
+      node_ref . parent () . is_some_and ( |parent| matches! (
+        parent . value () . kind, ViewnodeKind::Folder (Folder::Follows) ));
+    let vnid : Option<String> =
+      node_ref . value () . viewnode_id . as_ref () . map ( |id| id . 0 . clone () );
+    if let Some (vnid) = &vnid {
+      let metadata_str : String = viewnode_to_string_where_it_stands (
+        node_ref . value (), claims_are_read, in_a_flock_folder ) ?;
+      rows . push ( OutlineRow {
+        vnid     : vnid . clone (),
+        parent   : parent . map ( str::to_string ),
+        metadata : format! ("(skg {})", metadata_str), } ); }
+    let parent_of_children : Option<&str> = vnid . as_deref () . or (parent);
+    for child in node_ref . children () {
+      walk ( child, parent_of_children, rows ) ?; }
+    Ok (( )) }
+  let mut rows : Vec<OutlineRow> = Vec::new ();
+  for root in viewforest . render_roots () ? {
+    walk ( root, None, &mut rows ) ?; }
+  Ok (rows) }
+
 /// Renders an Viewnode as org-mode formatted text.
 /// Not recursive -- just stars, metadata, title, and maybe a body.
 /// Standing alone, it is read as standing where its claim is read,
