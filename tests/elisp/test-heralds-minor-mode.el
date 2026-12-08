@@ -562,11 +562,23 @@ that replaced it."
                         (editRequest delete (merge b) restoreRel restoreNode stripAttribution
                                      (relRepo priv) (flag noSearchMatching true)
                                      (flag noSearchMatching false) (unprocessed node)
-                                     (processed node))))
+                                     (processed node rel) (processed))))
                  '("request:delete" "request:merge:b" "request:restore membership"
                    "request:restore node" "request:strip attribution" "request:~priv"
                    "request:no search matching" "request:search matching"
-                   "request:unprocessed:node"))))
+                   "request:unprocessed:node" "request:processed:node"
+                   "request:processed:rel" "request:processed"))))
+
+(ert-deftest test-heralds-a-processed-request-shows-at-once ()
+  "Marking a change processed shows its request at once, after the
+herald the headline had, until the server draws it anew."
+  (test-heralds--in-a-view '("* (skg (vnid 1) node (gnid a) (diff (rel added) (leaves 1 rel))) a")
+    (test-heralds--send '((view "v") (complete t) (heralds ("1" (("~+" nonstandard))))))
+    (let ((heralds-edit-drawer #'ignore))
+      (goto-char (point-min))
+      (search-forward "(gnid a)")
+      (insert " (editRequest (processed rel))")
+      (should (equal (test-heralds--displays) '("~+ request:processed:rel"))))))
 
 (ert-deftest test-heralds-a-failure-shows-the-metadata-and-says-why-once ()
   "When the script cannot draw (it failed to build, say), each headline

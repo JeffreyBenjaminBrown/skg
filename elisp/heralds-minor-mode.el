@@ -125,22 +125,32 @@ the user changed keeps it, with its requests made current
 (defun heralds--request-texts (sexp)
   "The text of each request in SEXP's '(editRequest ...)', SEXP a
 headline's metadata, as the default scheme draws it: \"request:delete\",
-\"request:~REPO\", ..."
-  (mapcar
+\"request:~REPO\", \"request:processed:node\", ... A request to mark
+changes processed or unprocessed is one text for each object it names."
+  (mapcan
    (lambda (part)
      (pcase part
-       ('delete "request:delete")
-       ('restoreRel "request:restore membership")
-       ('restoreNode "request:restore node")
-       ('stripAttribution "request:strip attribution")
-       (`(merge ,id) (format "request:merge:%s" id))
-       (`(relRepo ,repo) (format "request:~%s" repo))
-       (`(flag noSearchMatching true) "request:no search matching")
-       (`(flag noSearchMatching false) "request:search matching")
-       ((pred consp) (concat "request:" (mapconcat (lambda (x) (format "%s" x)) part ":")))
-       (_ (format "request:%s" part))))
-   (seq-remove (lambda (part) (eq (car-safe part) 'processed))
-               (cdr (assq 'editRequest (cdr-safe sexp))))))
+       (`(,(and kind (or 'processed 'unprocessed)) . ,objects)
+        (if objects
+            (mapcar (lambda (object) (format "request:%s:%s" kind object)) objects)
+          (list (format "request:%s" kind))))
+       (_ (list (heralds--request-text part)))))
+   (cdr (assq 'editRequest (cdr-safe sexp)))))
+
+(defun heralds--request-text (part)
+  "The text of PART, one request of an '(editRequest ...)' other than
+to mark changes processed or unprocessed (`heralds--request-texts')."
+  (pcase part
+    ('delete "request:delete")
+    ('restoreRel "request:restore membership")
+    ('restoreNode "request:restore node")
+    ('stripAttribution "request:strip attribution")
+    (`(merge ,id) (format "request:merge:%s" id))
+    (`(relRepo ,repo) (format "request:~%s" repo))
+    (`(flag noSearchMatching true) "request:no search matching")
+    (`(flag noSearchMatching false) "request:search matching")
+    ((pred consp) (concat "request:" (mapconcat (lambda (x) (format "%s" x)) part ":")))
+    (_ (format "request:%s" part))))
 
 (defun heralds--without-text (display text)
   "DISPLAY, a herald's display string, without its first TEXT and the
