@@ -2,6 +2,14 @@
 Behaviour-preserving refactors only; see the brief's rules. Two
 things to know before any change here follow.
 ** A new file must be registered with 'skg-reload'
+OUT OF DATE since 2026-12-08 (commit 4bddd331a): a new file needs no
+registering. 'skg--reload-unloaded-features' is gone; each reload reads
+the features to unload from 'load-history'
+('skg--reload-loaded-client-features'), so the test checks that list,
+and a session older than a new file reloads it too. Still true: new
+functions must not go in the kept files ('skg-log', 'skg-buffer',
+'skg-keymaps-and-aliases'). The old text follows.
+
 'skg-reload' unloads every feature in 'skg--reload-unloaded-features'
 ('elisp/skg-reload.el'), and 'tests/elisp/test-skg-reload.el' fails
 if a provided feature is in neither that list nor
