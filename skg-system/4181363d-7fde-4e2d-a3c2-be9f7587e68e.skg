@@ -3,7 +3,8 @@ pid: 4181363d-7fde-4e2d-a3c2-be9f7587e68e
 body: |2-
     - Request: ((request . "herald rules"))
     - Response: LP response-type "herald-rules" with
-      =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...))=.
+      =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...)
+      (sharedData ("NAME" "TEXT")...))=.
       =RULES_SEXP= is the herald rule table -- one sexp, rooted at =(skg ...)=,
       in the grammar =elisp/skg-sexpr/skg-lens.el= interprets. Inside it,
       strings are always double-quoted and match atoms are bare symbols;
@@ -15,6 +16,14 @@ body: |2-
       =nodeRepo= itself when the table lacks it), so no rendered text
       rides in the metadata, and styles a foreign skgrepo's label
       =foreignSkgrepo= ('docs/heralds.org').
+      =sharedData= holds each file of =shared/= (the tables the server
+      and both clients read) with its text as the server was built
+      with it ('server/shared_data.rs'). The Emacs client compares it
+      with the text it read of each when it loaded, and warns, naming
+      the files, when any differs: a client loaded before a change to
+      =shared/= draws by the old tables (it dropped a renamed relation
+      from every herald, saying nothing), until it reloads or the
+      server is rebuilt.
     - The table in =server/heralds.rs= supplies non-relationship labels,
       colors and placement. Both clients render the semantic =(rels ...)=,
       =(props ...)= and =(birth ...)= facts of =(view ...)= themselves,

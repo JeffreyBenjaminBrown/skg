@@ -52,7 +52,8 @@
 //! - 'obsidian': Obsidian vaults, both ways.
 //!
 //! Small and shared: 'view_snapshots' (what each view last held, kept
-//! beside the logs), 'body_view_escape', 'sexp_string', 'consts',
+//! beside the logs), 'shared_data' (the files of 'shared/' as built
+//! in), 'body_view_escape', 'sexp_string', 'consts',
 //! 'util'; for tests only, 'test_utils' and 'metadata_canon'.
 
 pub mod telescope;
@@ -85,6 +86,7 @@ pub mod rerender_pass;
 pub mod save;
 pub mod serve;
 pub mod sexp_string;
+pub mod shared_data;
 pub mod skgrepo_sets;
 pub mod subcommands;
 pub mod test_utils;

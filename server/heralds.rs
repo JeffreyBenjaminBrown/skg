@@ -56,12 +56,11 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::OnceLock;
 
-/// 'shared/herald-styles.json', embedded at compile time. Its
-/// 'node_heralds' table gives the style of each styled atom in the rule
-/// table below; the clients define each style's look from its 'styles'.
-/// See docs/heralds.org.
-const HERALD_STYLES_JSON : &str =
-  include_str! ("../shared/herald-styles.json");
+// 'shared/herald-styles.json' ('HERALD_STYLES_JSON'): its
+// 'node_heralds' table gives the style of each styled atom in the rule
+// table below; the clients define each style's look from its 'styles'.
+// See docs/heralds.org.
+use crate::shared_data::HERALD_STYLES_JSON;
 
 static HERALD_STYLES : OnceLock<Value> = OnceLock::new ();
 
@@ -535,7 +534,7 @@ pub fn herald_rule_table () -> HeraldRule {
       write_protected_leaves (Folder::Container . repr_in_client (),
             "These also contain it."),
       write_protected_leaves (Folder::Mentioner . repr_in_client (),
-            "These link to it."),
+            "These mention it."),
       write_protected_leaves (Folder::AcquiredBy . repr_in_client (),
             "it was acquired by"),
       write_protected_leaves (Folder::Acquired . repr_in_client (),

@@ -574,6 +574,47 @@ buffers' heralds when it changes a table, and not otherwise."
       (should (equal heralds--skgrepo-labels '(("pub" . "PUB"))))
       (should (= redraws 2)))))
 
+(ert-deftest test-heralds-a-reply-warns-when-the-shared-files-differ ()
+  "The herald-rules reply carries the server's 'shared/' files. When
+one differs from what this Emacs loaded, the reply warns, naming it:
+an Emacs older than its server once dropped the renamed relation
+\"mentions\" from every herald, saying nothing. Matching files warn of
+nothing."
+  (let* ((rules heralds--transform-rules)
+         (same (cons 'sharedData
+                     (mapcar (lambda (entry) (list (car entry) (cdr entry)))
+                             skg-shared--loaded-texts)))
+         (newer (cons 'sharedData
+                      (mapcar (lambda (entry)
+                                (list (car entry)
+                                      (if (equal (car entry) "relations.json")
+                                          (concat (cdr entry) " ")
+                                        (cdr entry))))
+                              skg-shared--loaded-texts)))
+         (heralds--transform-rules nil)
+         (heralds--skgrepo-labels nil)
+         (heralds--foreign-skgrepos nil)
+         (skg-response-handler-map nil)
+         (skg-lp--pending-count 0)
+         (warnings nil))
+    (should (assoc "relations.json" skg-shared--loaded-texts))
+    (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'fake))
+              ((symbol-function 'skg-send-request-line) #'ignore)
+              ((symbol-function 'skg--redraw-heralds-everywhere) #'ignore)
+              ((symbol-function 'display-warning)
+               (lambda (_type message &rest _) (push message warnings))))
+      (dolist (shared (list same newer))
+        (skg-request-herald-rules)
+        (funcall (cadr (assoc 'herald-rules skg-response-handler-map))
+                 nil (prin1-to-string
+                      `((response-type herald-rules)
+                        (content ,(prin1-to-string rules))
+                        (skgrepoLabels)
+                        ,shared)))))
+    (should (= (length warnings) 1))
+    (should (string-match-p "'relations.json'" (car warnings)))
+    (should-not (string-match-p "herald-styles" (car warnings)))))
+
 (ert-deftest test-heralds-redrawing-everywhere-uses-the-new-labels ()
   (let ((heralds--skgrepo-labels '(("pub" . "public")))
         (heralds--foreign-skgrepos nil))

@@ -35,10 +35,7 @@ use sexp::{Atom, Sexp};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-/// 'shared/relations.json', for the relations' letters and display
-/// order.
-const RELATIONS_JSON : &str =
-  include_str! ("../shared/relations.json");
+use crate::shared_data::RELATIONS_JSON;
 
 /// The herald styles ('shared/herald-styles.json'), one that asks the
 /// reader more attention first. A sentence sorts by its herald's style.
@@ -329,8 +326,8 @@ pub fn folder_sentence (
       "☮ These also contain it.: the other notes that contain the note above, \
        each with its own containers under it, so nesting here reads upward.",
     Folder::Mentioner =>
-      "☮ These link to it.: the notes whose text links to the note above; a \
-       link lives in the linking note's text.",
+      "☮ These mention it.: the notes whose text mentions (links to) the \
+       note above; a mention lives in the mentioning note's text.",
     Folder::AcquiredBy =>
       "☮ it was acquired by: in the diff view, under a ghost: the note that \
        acquired it by a nodeMerge. Nothing in it is saved.",

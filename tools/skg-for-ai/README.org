@@ -75,7 +75,7 @@ three notes mention it, all substantive (3/M); its home skgrepo is
   search matching', say). 'Kĥ': it stands in the place of a note
   joined to it by follows; its parent contains that note, not this one.
 A headline whose handle holds a sentence is a folder. 'These also
-contain it.' and 'These link to it.' list notes, each with its own
+contain it.' and 'These mention it.' list notes, each with its own
 containers under it, so there nesting reads upward. In 'Its mirrors
 are these.', 'bK' marks a note the folder's note
 follows, 'Kb' one that follows it. A member there whose title is the

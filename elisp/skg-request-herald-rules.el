@@ -6,7 +6,9 @@
 ;;; the server, and the skgrepo label table it serves beside it. The
 ;;; table lives only in Rust (server/heralds.rs); Emacs caches it in
 ;;; 'heralds--transform-rules' for the session, and the labels in
-;;; 'heralds--skgrepo-labels' (both in 'heralds-minor-mode.el').
+;;; 'heralds--skgrepo-labels' (both in 'heralds-minor-mode.el'). It
+;;; also compares the server's copies of the 'shared/' files with this
+;;; Emacs's, warning when they differ ('skg-shared-warn-of-differences').
 ;;; 'skg-request-herald-rules' sends the request and installs the
 ;;; reply when it lands; 'skg-herald-rules-ensure' sends it, a bounded
 ;;; number of times, until a table is installed. Each new connection
@@ -30,6 +32,7 @@
 
 (require 'heralds-minor-mode)
 (require 'skg-length-prefix)
+(require 'skg-shared)
 (require 'skg-state)
 
 (defconst skg-herald-rules-max-attempts 3
@@ -68,6 +71,7 @@ callers that need the table should go through `skg-herald-rules-ensure'."
                     (content (cadr (assoc 'content response)))
                     (labels (assoc 'skgrepoLabels response))
                     (rules (car (read-from-string content))))
+               (skg-shared-warn-of-differences (assoc 'sharedData response))
                (let ((before (list heralds--transform-rules
                                    heralds--skgrepo-labels
                                    heralds--foreign-skgrepos)))

@@ -420,7 +420,9 @@ The server serves two tables over the "herald rules" endpoint
 ('docs/api-and-formats.org', "Herald rules"): the rule table, and,
 beside it, the skgrepo label table =(skgrepoLabels ("REPO" "LABEL"
 [foreign])...)=, each configured skgrepo's =abbreviation=, or else its
-name, and =foreign= for one the user does not own. No
+name, and =foreign= for one the user does not own. (A third part,
+=(sharedData ...)=, lets a client check that it read the same
+=shared/= tables as the server.) No
 rendered text rides in the metadata. Three heralds need what one
 headline's metadata cannot say, so each client supplies it, before
 the lens or in its place:

@@ -11,7 +11,7 @@
 # Links 0, distinct targets 0, resolved 0, unresolved 0.
 # Server errors 0, warnings 0.
 * Second child, a follower ⟨0a 1C 1/M K1 H2 ⌂:main⟩
-** ⟨0l ☮ These link to it.⟩
+** ⟨0l ☮ These mention it.⟩
 *** The fixture root ⟨0m ☮B 1C2b M2b⟩
 **** Above the root ⟨0n ☮ Ca⟩
 ** ⟨0b ☮ These also contain it.⟩

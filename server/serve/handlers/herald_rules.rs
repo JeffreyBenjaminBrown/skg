@@ -1,16 +1,20 @@
 //! PURPOSE: Serve the herald rule table (see server/heralds.rs) and,
 //! beside it, the skgrepo label table the clients render a
-//! 'repoBoundary' with. Each client requests both once per connection,
+//! 'repoBoundary' with, and the files of 'shared/' as this server was
+//! built with them ('shared_data_sexp'), which a client compares with
+//! its own. Each client requests these once per connection,
 //! caches them, and hands the rules to its lens engine; the table
 //! itself lives only in Rust.
 //!
 //! Response: (("response-type" "herald-rules") (content "RULES")
-//!            (skgrepoLabels ("REPO" "LABEL")...))
+//!            (skgrepoLabels ("REPO" "LABEL")...)
+//!            (sharedData ("NAME" "TEXT")...))
 
 use crate::heralds::{herald_rules_sexp, skgrepo_labels_sexp};
 use crate::serve::protocol::TcpToClient;
 use crate::serve::util::{send_response_with_length_prefix, tag_sexp_response};
 use crate::sexp_string::quote_sexp_string;
+use crate::shared_data::shared_data_sexp;
 use crate::types::config::SkgConfig;
 
 use std::net::TcpStream;
@@ -28,6 +32,7 @@ pub fn herald_rules_response (
 ) -> String {
   tag_sexp_response (
     TcpToClient::HeraldRules,
-    & format! ( "((content {}) {})",
+    & format! ( "((content {}) {} {})",
                 quote_sexp_string ( &herald_rules_sexp () ),
-                skgrepo_labels_sexp (config) )) }
+                skgrepo_labels_sexp (config),
+                shared_data_sexp () )) }
