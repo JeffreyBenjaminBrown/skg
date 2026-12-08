@@ -241,7 +241,7 @@ def check_extending_the_diff_view (context):
     folder, "*** First child, renamed ⟨0d aC2⟩\n"
     "A body line that stays unnumbered.\n"
     "**** Contained twice ⟨0f ☮ 2aC⟩\n"
-    "**** A grandchild, retitled ⟨0g M⟩\n"
+    "**** A grandchild, retitled ⟨0g Δ⟩\n"
     "***** A new grandchild ⟨0h old title⟩\n" )
   for line_number in [ 7, 10 ]:
     require_equal ( f"the write-protection of line {line_number}",
@@ -249,8 +249,8 @@ def check_extending_the_diff_view (context):
                     False )
   grandchild_id = UUID_PATTERN . search ( diff_full_line (folder, 10) ) . group (0)
   edit_compact (
-    folder, [ ( "**** A grandchild, retitled ⟨0g M⟩",
-                "**** A grandchild, retitled twice ⟨0g M⟩" ) ],
+    folder, [ ( "**** A grandchild, retitled ⟨0g Δ⟩",
+                "**** A grandchild, retitled twice ⟨0g Δ⟩" ) ],
     DIFF_BASE_NAME )
   require_save_succeeds (folder)
   require_equal ( "the grandchild's title",
@@ -263,8 +263,8 @@ def check_marking_a_subtree_processed (context):
   them, asking first. 'processed rel subtree', where no relationship
   there changed, names nothing, and is refused, as the clients refuse it."""
   folder = run_diff (context, "subtree-processed")
-  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 M⟩",
-                             "** The fixture root, retitled ⟨0b aC2 M2 M processed "
+  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 Δ⟩",
+                             "** The fixture root, retitled ⟨0b aC2 M2 Δ processed "
                              "rel subtree⟩" ) ], DIFF_BASE_NAME )
   require_output (
     run_tool ([ "save", sidecar_of_diff (folder), "--yes" ]),
@@ -272,7 +272,7 @@ def check_marking_a_subtree_processed (context):
     "Error: ⟨0b⟩ on line 16 of the compact view carries 'processed rel', but "
     "its relationship to its viewparent has no change to mark here.\n",
     expected_returncode = 1, ignoring_view_ids = True )
-  edit_compact ( folder, [ ( "M processed rel subtree⟩", "M processed both subtree⟩" ) ],
+  edit_compact ( folder, [ ( "Δ processed rel subtree⟩", "Δ processed both subtree⟩" ) ],
                  DIFF_BASE_NAME )
   require_output (
     run_tool ([ "save", sidecar_of_diff (folder), "--yes" ]),
@@ -284,8 +284,8 @@ def check_marking_a_subtree_processed (context):
     saved_line (0) + "Processed: Commit ready. All 2 of 2 changed nodes are processed.\n" +
     diff_written_paths (folder),
     ignoring_view_ids = True )
-  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 M✓⟩",
-                             "** The fixture root, retitled ⟨0b aC2 M2 M✓ "
+  edit_compact ( folder, [ ( "** The fixture root, retitled ⟨0b aC2 M2 Δ✓⟩",
+                             "** The fixture root, retitled ⟨0b aC2 M2 Δ✓ "
                              "unprocessed both subtree⟩" ) ], DIFF_BASE_NAME )
   require_output (
     run_tool ([ "save", sidecar_of_diff (folder), "--yes" ]),
@@ -405,7 +405,7 @@ EXPECTED_DIFF_COMPACT = (
   "to [[id:fred-note-id][Fred's note]]⟦→ Fred's note ⌂:fred⟧ in the "
   "foreign repo,\n"
   "and to [[id:missing-id][a node nobody wrote]]⟦not held here⟧.\n"
-  "*** First child, renamed ⟨0f aC1 M⟩\n"
+  "*** First child, renamed ⟨0f aC1 Δ⟩\n"
   "A body line that stays unnumbered.\n"
   "**** First child ⟨0g old title⟩\n"
   "**** ⟨0h its content changed⟩\n"

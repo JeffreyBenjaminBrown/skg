@@ -11,7 +11,7 @@ body: |2-
   folder of changes, a changeset marker) shows ✓ when all of its changes are. A node that
   existed at HEAD and has changes of its own (its text, home skgrepo,
   aliases, extra IDs, flags, other changes such as a reordered list)
-  shows M ("modified"), and M✓ once those are
+  shows Δ ("modified"), and Δ✓ once those are
   marked (<localleader>mnp); a node whose only change is which children it contains
   shows no M, its children's ~ showing those changes.
 
@@ -54,7 +54,7 @@ body: |2-
   its relationship to the headline above it, b both), then which way (p
   processed, u unprocessed); the Emacs keys are C-c m and the same
   letters. A headline shows two things that can change: its node (∃+
-  new, ∃- deleted, M modified) and its relationship to the headline above
+  new, ∃- deleted, Δ modified) and its relationship to the headline above
   it (~+, ~-). On a modified node, n marks the changes of the node
   itself: its text, home skgrepo, aliases, extra IDs, flags and other changes, not the
   containment of its children, which each child's own ~ shows and r

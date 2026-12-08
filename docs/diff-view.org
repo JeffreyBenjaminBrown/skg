@@ -362,7 +362,7 @@ stands its relRepo move, first.
 
 A node was added when only the after-graph has it, and removed when
 only the before-graph does ('GraphStraddle::node_existence'); its
-other properties changed ("modified", herald M) when both graphs have
+other properties changed ("modified", herald Δ) when both graphs have
 it and it records at least one leaf
 ('GraphStraddle::node_properties_changed') that neither its own 'rel'
 nor a headline under it shows: the tail of the refresh clears '(properties changed)' where
@@ -398,7 +398,7 @@ skgrepo restriction; where that keeps out the follow chain, the
 unreachable-text placeholder.
 *** content
 Content has no folder. The members are the node's children, each
-tagged ∃+ / ∃- for its node's existence, M for its other properties
+tagged ∃+ / ∃- for its node's existence, Δ for its other properties
 and ~+ / ~- for its relationship's existence; a removed member stands
 where the interleaved diff of the two lists puts it (below). The
 content changeset marker, "its content changed", gathers the
@@ -427,7 +427,7 @@ node's headline under its parent already carries that containment
 change ('changed_partner_folder_kinds' in
 'server/diff_view/changes.rs'). A folder holds the partners in either
 graph, each tagged as a content member is: its node's existence and
-other properties, so a modified member shows ☮ M, and 'node' with
+other properties, so a modified member shows ☮ Δ, and 'node' with
 'rel' there marks its file, and the existence of its relationship to
 the folder's viewparent, of the folder's kind. The compound partner
 folders ("It contains these, but c hides them", "a hides these, which
@@ -775,7 +775,7 @@ changed in a way the diff view does not show ("Stage and commit"); a
 commit of everything takes it. The diff view draws no such change:
 the check reads each changed file from Git, which a commit does once,
 and the diff view, refreshed after every save, would do at each.
-A headline's ✓ after ∃ or M says that
+A headline's ✓ after ∃ or Δ says that
 the leaves 'node' names there are marked, and after ~ that the one
 'rel' names is ("What a request names").
 ** Change facts on the wire
@@ -810,7 +810,7 @@ is display-only, and the clients read it instead of keeping tables of
 headline kinds.
 ** What a request names
 A mark marks what its headline shows. A headline shows two things
-that can change: its node, whose glyph is ∃ or M, and its
+that can change: its node, whose glyph is ∃ or Δ, and its
 relationship to its viewparent, whose glyph is ~. 'node' names the
 first and 'rel' the second ('leaves_named_at' in
 'server/diff_view/processed_requests.rs'). So 'rel' names the

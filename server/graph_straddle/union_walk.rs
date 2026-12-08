@@ -63,7 +63,7 @@ impl GraphStraddle {
     || self . after . nodes . contains_key (pid) }
 
   /// Whether the node's other properties changed, as the diff view
-  /// shows it ('(properties changed)', herald M): both graphs have it
+  /// shows it ('(properties changed)', herald Δ): both graphs have it
   /// and it records at least one change-forest leaf
   /// ('ChangeLeaves::leaves_under'). Every site that tags an
   /// occurrence in content position, a folder member or a

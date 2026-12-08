@@ -294,7 +294,7 @@ fn other_changes_rule (
 
 /// The diff view's '(diff ...)' form on a vognode: its node's
 /// existence ('(node added)', '(node removed)') as ∃+ ∃-, its other
-/// properties ('(properties changed)') as M, and the existence of its
+/// properties ('(properties changed)') as Δ, and the existence of its
 /// relationship to its viewparent ('(rel added)', '(rel removed)') as
 /// ~+ ~-, each followed by a ✓ when '(processed ...)' names that diff
 /// object ('node' for ∃ or M, which never stand together), then the
@@ -310,7 +310,7 @@ fn change_fact_rules_for_two_objects (
         leaf_styled_as ("existence", "added",   "∃+"),
         leaf_styled_as ("removedExistence", "removed", "∃-") ]),
       rule ("properties", vec! [
-        leaf_styled_as ("properties", "changed", "M") ]),
+        leaf_styled_as ("properties", "changed", "Δ") ]),
       rule ("processed", vec! [ leaf_abut_styled_as ("processed", "node", "✓") ]),
       rule ("rel", vec! [
         leaf_styled_as ("existence", "added",   "~+"),

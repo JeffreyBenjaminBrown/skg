@@ -3150,11 +3150,11 @@ is written =(rel added)= or =(rel removed)=: the member's existence
 in its list. A removed alias or ID (below) carries =(rel removed)=.
 **** =(properties changed)= -- the node's other properties
 The node is in both graphs and its file records a change that =node=
-names on this headline ("modified", herald =M=): one no headline under
+names on this headline ("modified", herald =Δ=): one no headline under
 it, nor its own =rel=, shows (below), on a member, a removed member, a folder member or a
 root. So a node whose only changes are its relationships to members
 shown under it, or its own relationship to its viewparent, carries no
-=M= there. Never beside =(node added)= or =(node removed)=, and never
+=Δ= there. Never beside =(node added)= or =(node removed)=, and never
 on a ghost.
 **** =(leaves N OBJECT...)= -- on every viewnode that names leaves
 It gives the OBJECTs that name some leaf there: =node= and/or =rel= on
@@ -3265,7 +3265,7 @@ request that names no current change is dropped, with the warning =A
 processed request names no current change; it was dropped.=, naming its
 headline as a subheadline. See "Save buffer" above.
 **** A mark names what its headline shows, on a write-protected occurrence too
-=node= on a modified node marks what its =M= stands for, and =rel=
+=node= on a modified node marks what its =Δ= stands for, and =rel=
 what its =~= does; neither marks its children's containment, which
 each child's =rel= marks. Where no member is drawn under it, as on a
 folder member, =node= and =rel= together mark its file. Requests work

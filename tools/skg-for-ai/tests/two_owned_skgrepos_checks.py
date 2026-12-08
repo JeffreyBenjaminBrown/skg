@@ -370,7 +370,7 @@ def check_marking_like_moves_processed (context):
   not the move of the node above them."""
   folder = os . path . join ( context [ "scratch" ], "review", "like-moves" )
   require_tool_run ([ "diff", "--out-dir", folder ])
-  require_in_diff_compact ( folder, "* A private branch ⟨0a C1 ⌂:main M⟩\n"
+  require_in_diff_compact ( folder, "* A private branch ⟨0a C1 ⌂:main Δ⟩\n"
                                     "** ⟨0b ⌂ -private +main⟩\n" )
   edit_compact ( folder, [ ( "** ⟨0b ⌂ -private +main⟩",
                              "** ⟨0b ⌂ -private +main processed node subtree⟩" ) ],
@@ -384,7 +384,7 @@ def check_marking_like_moves_processed (context):
     diff_written_paths (folder),
     ignoring_view_ids = True )
   require_in_diff_compact ( folder, "** ⟨0b ⌂ -private +main✓⟩\n" )
-  require_in_diff_compact ( folder, "** Its private leaf ⟨0d M✓⟩\n"
+  require_in_diff_compact ( folder, "** Its private leaf ⟨0d Δ✓⟩\n"
                                     "*** ⟨0e ⌂ -private +main✓⟩\n" )
   require_in_diff_compact ( folder, "***** ⟨0u ⌂ -private +main⟩\n" )
 

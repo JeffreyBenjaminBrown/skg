@@ -272,7 +272,7 @@ fn keys_in_forest (
 /// '(processed ...)' names the objects of its '(leaves ...)' that are
 /// processed; any other processed viewnode has a single object, and writes it bare,
 /// '(processed)'. The '(leaves ...)' fact is 'leaves_fact_at'.
-/// A modified node's 'M' ('(properties changed)') stands for what
+/// A modified node's 'Δ' ('(properties changed)') stands for what
 /// 'node' names there ('leaves_named_at'), and so is not drawn where
 /// its 'rel' and the headlines under it show every change it records.
 pub fn set_processed_facts_in_viewforest (

@@ -648,7 +648,7 @@ headline without '⌂' speaks in the same voice as the node above it.
 A headline of the diff view that shows a change carries, after the
 skgrepo boundary, the change facts the clients show ('docs/heralds.org',
 "Diff heralds"). On a node or a ghost (a deleted node, shown as HEAD
-has it, 'ᗣ☮'): '∃+' a new node, '∃-' a deleted one, 'M' a modified one
+has it, 'ᗣ☮'): '∃+' a new node, '∃-' a deleted one, 'Δ' a modified one
 (its title, body, properties or lists changed), then '~+' a new
 membership in its parent (in a partner folder, its relationship of
 the folder's kind to the folder's parent), '~-' a removed one. On an
@@ -2092,7 +2092,7 @@ change unmarks it. Marking is a save: write words in a handle, and
 'processed' or 'unprocessed' says which way, and one of 'node', 'rel'
 and 'both' what, as 'C-c m', then 'n', 'r' or 'b', then 'p' or 'u'
 does. A headline shows two things that can change: its node ('∃+',
-'∃-', 'M') and its relationship to its viewparent ('~+', '~-').
+'∃-', 'Δ') and its relationship to its viewparent ('~+', '~-').
 'node' names the first (a new or deleted node's existence; a modified
 node's text, home skgrepo, aliases, extra IDs and flags), 'rel' the
 second, 'both' both; each among what the headline's change facts

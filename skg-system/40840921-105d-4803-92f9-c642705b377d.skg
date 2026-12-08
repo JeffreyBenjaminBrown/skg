@@ -24,7 +24,7 @@ body: |2-
   change ('changed_partner_folder_kinds' in
   'server/diff_view/changes.rs'). A folder holds the partners in either
   graph, each tagged as a content member is: its node's existence and
-  other properties, so a modified member shows ☮ M, and 'node' with
+  other properties, so a modified member shows ☮ Δ, and 'node' with
   'rel' there marks its file, and the existence of its relationship to
   the folder's viewparent, of the folder's kind. The compound partner
   folders ("It contains these, but c hides them", "a hides these, which

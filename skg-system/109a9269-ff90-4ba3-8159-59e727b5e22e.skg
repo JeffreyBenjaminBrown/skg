@@ -2,7 +2,7 @@ title: What a request names
 pid: 109a9269-ff90-4ba3-8159-59e727b5e22e
 body: |2-
   A mark marks what its headline shows. A headline shows two things
-  that can change: its node, whose glyph is ∃ or M, and its
+  that can change: its node, whose glyph is ∃ or Δ, and its
   relationship to its viewparent, whose glyph is ~. 'node' names the
   first and 'rel' the second ('leaves_named_at' in
   'server/diff_view/processed_requests.rs'). So 'rel' names the

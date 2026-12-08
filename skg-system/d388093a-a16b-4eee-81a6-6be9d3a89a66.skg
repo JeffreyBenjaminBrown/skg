@@ -22,6 +22,6 @@ body: |2-
   commit of everything takes it. The diff view draws no such change:
   the check reads each changed file from Git, which a commit does once,
   and the diff view, refreshed after every save, would do at each.
-  A headline's ✓ after ∃ or M says that
+  A headline's ✓ after ∃ or Δ says that
   the leaves 'node' names there are marked, and after ~ that the one
   'rel' names is ("What a request names").

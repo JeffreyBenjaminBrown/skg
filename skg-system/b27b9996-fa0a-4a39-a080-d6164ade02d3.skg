@@ -35,7 +35,7 @@ body: |2-
 
   A node was added when only the after-graph has it, and removed when
   only the before-graph does ('GraphStraddle::node_existence'); its
-  other properties changed ("modified", herald M) when both graphs have
+  other properties changed ("modified", herald Δ) when both graphs have
   it and it records at least one leaf
   ('GraphStraddle::node_properties_changed') that neither its own 'rel'
   nor a headline under it shows: the tail of the refresh clears '(properties changed)' where

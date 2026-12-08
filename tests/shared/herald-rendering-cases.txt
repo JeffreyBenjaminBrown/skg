@@ -351,15 +351,15 @@
 ---- styles: nonstandard*2 go*1 -*1 nonstandard*2
 ==== diff view: a modified node
 (skg node (gnid x) (diff (properties changed) (leaves 2 node)))
----- text: M
+---- text: Δ
 ---- styles: nonstandard*1
 ==== diff view: a modified node in a new relationship, its node object processed
 (skg node (gnid x) (diff (rel added) (properties changed) (leaves 3 node rel) (processed node)))
----- text: M✓ ~+
+---- text: Δ✓ ~+
 ---- styles: nonstandard*1 go*1 -*1 nonstandard*2
 ==== diff view: a modified folder member, its node object processed
 (skg node (gnid x) writeProtected (diff (properties changed) (leaves 1 node) (processed node)))
----- text: ☮ M✓
+---- text: ☮ Δ✓
 ---- styles: crucial*1 -*1 nonstandard*1 go*1
 ==== diff view: each ✓ follows its own object, whatever the raw order of the parts
 (skg node (gnid x) (diff (processed rel node) (node added) (rel removed)))

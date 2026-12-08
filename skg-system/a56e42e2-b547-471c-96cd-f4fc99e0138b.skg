@@ -4,17 +4,17 @@ body: |2-
   In the diff view (see the glossary's "Terms a user meets in the
   diff view"), the heralds show the three kinds of change: a vognode's =∃+=
   or =∃-= says that HEAD lacks it or the worktree does (its node's
-  existence), its =M= ("modified") that both have it and its file
+  existence), its =Δ= ("modified") that both have it and its file
   records a change (its other properties), and =~+= or =~-= that HEAD
-  or the worktree lacks its relationship to its viewparent. =M= stands
+  or the worktree lacks its relationship to its viewparent. =Δ= stands
   where =∃= stands: a node is new, deleted or modified, never two of
   those. A folder member shows them as a content member does, so a
-  modified write-protected member reads =☮ M=; its =~+= or =~-= is its
+  modified write-protected member reads =☮ Δ=; its =~+= or =~-= is its
   relationship, of the folder's kind, to the folder's viewparent. On an alias, ID or
   flag member, which has one diff object, the same change facts read =+= and
   =-=, and the one object of an unknown viewnode or a restricted viewnode reads =~+= or =~-=. A =✓= after a diff object's change facts says its
   changes are marked processed, so =∃+✓ ~+= is a new node, approved,
-  in a new relationship that is not; =M✓= is a modified node whose
+  in a new relationship that is not; =Δ✓= is a modified node whose
   changes that neither its =~= nor a headline under it shows are marked
   (what =node= names there, 'docs/diff-view.org', "What a request names"). A processed aggregate (a
   folder or changeset marker) shows a =✓= when everything under it is processed. =request:processed= and
@@ -23,11 +23,11 @@ body: |2-
 
   These heralds render the headline's one =(diff ...)= form (see
   'docs/api-and-formats.org', "Metadata of the diff view"): =∃+= and =∃-=
-  come from its =(node added)= and =(node removed)= parts, =M= from
+  come from its =(node added)= and =(node removed)= parts, =Δ= from
   =(properties changed)=, =~+= and =~-= from =(rel added)= and =(rel
   removed)= (the style keys 'existence' and 'properties' in
   'shared/herald-styles.json'), each =✓= from its =(processed ...)= part
-  (=M='s, like =∃='s, from =node= there), and the pending processed request from the
+  (=Δ='s, like =∃='s, from =node= there), and the pending processed request from the
   =(processed ...)= or =(unprocessed ...)= in the headline's =(editRequest ...)=;
   its =(leaves ...)= part shows nothing. The rules match the processed part once
   per diff object, so a =✓= follows its own object whatever the raw
