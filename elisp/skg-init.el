@@ -113,8 +113,8 @@
 ;;;
 ;;; Not loaded: 'abandoned/' (dead code kept as reference) and
 ;;; 'experim/' (scratch). 'PITFALLs.org' holds the client's traps.
-;;; A new file must join 'skg--reload-unloaded-features'
-;;; ('skg-reload.el'), or 'tests/elisp/test-skg-reload.el' fails.
+;;; 'skg-reload' unloads whatever the session loaded from here
+;;; ('skg--reload-loaded-client-features'), so a new file needs no list.
 ;;;
 ;;; Code:
 

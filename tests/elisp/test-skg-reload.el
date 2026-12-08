@@ -69,8 +69,13 @@ signals."
         (should (equal skg-linkstack '(("id1" "title 1"))))))))
 
 (ert-deftest test-skg-reload-unloads-every-client-feature ()
-  "`skg-reload' must unload every feature the client's files provide,
-but for those it keeps on purpose.
+  "`skg-reload' must unload every feature the client's files provide
+that the session loaded, but for those it keeps on purpose. It reads
+them from `load-history' (`skg--reload-loaded-client-features'), so a
+file added after the session first loaded `skg-reload.el' is unloaded
+too: when they came from a list in that file, a session's old list
+missed the new 'skg-title-completion', which kept its old commands, and
+C-c f RET found no `skg-find-fast'.
 
 Regression guard: `skg-redraw-delta' was missing from the unload list,
 so a reload kept the definitions it was first loaded with, requiring
@@ -94,11 +99,16 @@ folder, say) left the buffer as it was, saying nothing."
                   "^(provide '\\([a-zA-Z0-9-]+\\))" nil t)
             (push (intern (match-string 1)) provided)))))
     (should (memq 'skg-redraw-delta provided))
-    (should (equal
-             (cl-remove-if (lambda (feature)
-                             (or (memq feature skg--reload-unloaded-features)
-                                 (memq feature skg--reload-kept-features)))
-                           provided)
-             nil))))
+    (let ((unloaded (skg--reload-loaded-client-features elisp-dir)))
+      (should (memq 'skg-redraw-delta unloaded))
+      (should (memq 'skg-title-completion unloaded))
+      (should-not (cl-intersection unloaded skg--reload-kept-features))
+      (should (equal
+               (cl-remove-if (lambda (feature)
+                               (or (not (featurep feature))
+                                   (memq feature unloaded)
+                                   (memq feature skg--reload-kept-features)))
+                             provided)
+               nil)))))
 
 (provide 'test-skg-reload)

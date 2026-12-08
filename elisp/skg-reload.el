@@ -6,7 +6,8 @@
 ;;; to pick up code changes without restarting Emacs. Nothing in the
 ;;; client requires this file; load it with 'load-file' first (as
 ;;; docs/setup.org does). It closes the connection first
-;;; ('skg-connection-end'), unloads 'skg--reload-unloaded-features',
+;;; ('skg-connection-end'), unloads every feature the session loaded
+;;; from the client's folder ('skg--reload-loaded-client-features'),
 ;;; then loads 'skg-init.el' again ('skg--reload-modules').
 ;;;
 ;;; It carries across the reload what would otherwise be lost: the
@@ -118,101 +119,34 @@ the old one open beside the one it makes on its next request."
               heralds--foreign-skgrepos foreign-skgrepos))))
   (message "skg: all modules reloaded"))
 
-;; When you add a feature here: 'skg-reload' never re-reads this file,
-;; so an Emacs session that loaded it before the feature was added
-;; keeps the older list. Its first reload loads the new file, but no
-;; later one unloads it, so later edits to that file are not picked
-;; up. Such a session needs this file loaded again ('load-file') or a
-;; restart.
-(defconst skg--reload-unloaded-features
-  '( skg-client
-     skg-compare-sexpr
-     skg-config
-     skg-picker
-     skg-id-search
-     skg-linkstack
-     skg-push-ancestry
-     skg-length-prefix
-     skg-lens
-     skg-lock-buffers
-     skg-metadata
-     skg-detach-attach
-     skg-request-repo
-     skg-change-facts
-     skg-restore-requests
-     skg-modify-graph
-     skg-view-new-empty
-     skg-org-fold
-     skg-redraw-delta
-     skg-recovery
-     skg-request-file-path
-     skg-request-herald-rules
-     skg-request-investigate-unknown-node
-     skg-request-delete-references-to-absent-node
-     skg-request-describe-heralds
-     skg-request-relRepo-info
-     skg-request-flag-state
-     skg-request-export-org
-     skg-request-import-md-and-org
-     skg-request-diff-view
-     skg-processed
-     skg-diff-view-motions
-     skg-request-rebuild-session-lifetime-stores
-     skg-request-rerender-all-views
-     skg-request-save
-     skg-redraw-whole-view
-     skg-save-confirmations
-     skg-messages
-     skg-request-server-warnings
-     skg-repo-files-reloaded
-     skg-request-single-root-content-view
-     skg-request-repo-sets
-     skg-request-perspective
-     skg-request-follow-empty
-     skg-request-extend-diff-view
-     skg-request-stage-and-commit
-     skg-request-mark-reply-swaths
-     skg-request-strip-body-whitespace
-     skg-request-text-search
-     skg-define
-     skg-request-verify-connection
-     skg-search-make-link
-     skg-title-completion
-     skg-request-views
-     skg-sexpr-dsl-for-edits
-     skg-sexpr-cycling
-     skg-sexpr-edit
-     skg-sexpr-org-bijection
-     skg-sexpr-search
-     skg-shared
-     skg-metadata-fields
-     skg-state
-     skg-test-utils
-     skg-readable-ids
-     skg-link-annotations
-     skg-file-minor-mode
-     skg-zippy-mode
-     skg-iterate
-     skg-view-ancestry
-     skg-follow-dedup
-     skg-overlays
-     heralds-relationships
-     heralds-minor-mode )
-  "The features `skg--reload-modules' unloads, so that requiring them
-again loads the files on disk. A feature left out stays as it was first
-loaded: requiring it is a no-op, so its old definitions outlive every
-reload, and a function that moved into its file since is void (this is
-how `skg-redraw-delta' kept whole redraws of saved buffers from
-happening). Every feature the client's files provide is here, but for
-those `skg-reload' reloads by hand or keeps on purpose,
-`skg--reload-kept-features'.")
-
 (defconst skg--reload-kept-features
   '( skg-buffer               ; reloaded by `load-file'; see `skg-reload'
      skg-keymaps-and-aliases  ; reloaded by `load-file'; see `skg-reload'
      skg-reload               ; the code running the reload
      skg-log )                ; keeps the user's log settings
   "The client features `skg--reload-modules' does not unload.")
+
+;; The features to unload are read from 'load-history' at each reload,
+;; not listed here: a list in this file would be the one the session
+;; first loaded, and so miss any file added since. A file it missed
+;; stayed loaded, its old definitions outliving every reload, and a
+;; key bound to a command renamed since found nothing.
+(defun skg--reload-loaded-client-features (elisp-dir)
+  "The features that files under ELISP-DIR provided in this session,
+as `load-history' records them, but for `skg--reload-kept-features'.
+Requiring one again after it is unloaded loads the file on disk; a
+feature left loaded is a no-op to require, so its old definitions
+outlive the reload."
+  (let (( root (file-name-as-directory (file-truename elisp-dir)) )
+        ( features nil ))
+    (dolist (entry load-history)
+      (when (and (stringp (car entry))
+                 (string-prefix-p root (file-truename (car entry))))
+        (dolist (item (cdr entry))
+          (when (and (consp item) (eq (car item) 'provide)
+                     (not (memq (cdr item) skg--reload-kept-features)))
+            (push (cdr item) features)))))
+    (delete-dups (nreverse features))))
 
 (defun skg--reload-modules (elisp-dir)
   "Unload every skg feature and reload the client from ELISP-DIR.
@@ -221,7 +155,7 @@ herald-table preservation in `skg-reload' can be exercised without
 actually unloading the world.  See `skg-reload' for why
 `skg-buffer' and `skg-keymaps-and-aliases' are reloaded by hand
 rather than via `unload-feature'."
-  (dolist (feat skg--reload-unloaded-features)
+  (dolist (feat (skg--reload-loaded-client-features elisp-dir))
     (when (featurep feat)
       (unload-feature feat t)))
   (load-file (expand-file-name "skg-keymaps-and-aliases.el" elisp-dir))
