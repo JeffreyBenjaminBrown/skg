@@ -40,6 +40,33 @@ RUST_REGEXES=(
   # end of this script.
 )
 
+# Haskell regexes (the herald schemes, heralds/), as etags has no
+# Haskell support. In double quotes, since a Haskell name may hold a
+# prime ('). They tag:
+# - a module;
+# - a type ('data', 'newtype', 'type') or class (after any context);
+# - a top-level function or value, by its type signature, so one tag
+#   per function, not one per equation (every top-level definition in
+#   heralds/ has a signature; one without is not tagged);
+# - a record field, at the start of a line after '{' or ',';
+# - a constructor: the first after a type's '=', the last of a type
+#   declared on one line, and any opening a line after '=' or '|'. That
+#   last is followed by nothing, an argument type, or a comment, so a
+#   pattern guard ('| Just x <- ...', a variable next) is not tagged.
+HS_ID="[A-Za-z0-9_']*"
+HASKELL_REGEXES=(
+  --regex="/^module[ \t]+\([A-Z][A-Za-z0-9_.']*\)/\1/"
+  --regex="/^data[ \t]+\(family[ \t]+\)?\([A-Z]${HS_ID}\)/\2/"
+  --regex="/^newtype[ \t]+\([A-Z]${HS_ID}\)/\1/"
+  --regex="/^type[ \t]+\(family[ \t]+\)?\([A-Z]${HS_ID}\)/\2/"
+  --regex="/^class[ \t]+\(.*=>[ \t]*\)?\([A-Z]${HS_ID}\)/\2/"
+  --regex="/^\([a-z_]${HS_ID}\)[ \t]*::/\1/"
+  --regex="/^[ \t]+[{,][ \t]*\([a-z_]${HS_ID}\)[ \t]*::/\1/"
+  --regex="/^\(data\|newtype\)[ \t]+[A-Z][^=]*=[ \t]*\([A-Z]${HS_ID}\)/\2/"
+  --regex="/^data[ \t][^=]*=.*|[ \t]*\([A-Z]${HS_ID}\)/\1/"
+  --regex="/^[ \t]+[=|][ \t]*\([A-Z]${HS_ID}\)\([ \t]*$\|[ \t]+[-A-Z[({!]\)/\1/"
+)
+
 # Directory names to skip wherever they appear in the tree.
 PRUNE_DIRS=(
   .cache
@@ -76,6 +103,11 @@ find . '(' -type d '(' "${PRUNE_NAMES[@]}" ')' -prune ')' -o \
 find . '(' -type d '(' "${PRUNE_NAMES[@]}" ')' -prune ')' -o \
        -type f -name "*.rs" -print0 \
   | xargs -0 etags --append --language=none "${RUST_REGEXES[@]}"
+
+# Process .hs files with the Haskell regexes above.
+find . '(' -type d '(' "${PRUNE_NAMES[@]}" ')' -prune ')' -o \
+       -type f -name "*.hs" -print0 \
+  | xargs -0 --no-run-if-empty etags --append --language=none "${HASKELL_REGEXES[@]}"
 
 # Append struct-field / enum-variant entries, produced by a syn-based
 # AST walker so function arguments never sneak in as false positives.
