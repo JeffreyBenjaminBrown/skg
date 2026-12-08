@@ -23,10 +23,9 @@
 ;;;
 ;;; Code:
 
-(require 'heralds-minor-mode) ;; rule table + token rendering, for the per-field herald hints
+(require 'heralds-minor-mode) ;; the herald scheme, for the per-field herald hints
 (require 'skg-buffer)
 (require 'skg-config)
-(require 'skg-lens)
 (require 'skg-metadata)
 (require 'skg-overlays)
 (require 'skg-request-repo)
@@ -127,6 +126,9 @@ headline's kind from 'shared/metadata-fields.json', or nil."
         (outline-next-heading))
       (outline-next-heading))
     (skg-sexp-edit-mode 1)
+    ;; The hints are drawn by the scheme of the buffer the metadata came from.
+    (setq-local heralds-scheme
+                (buffer-local-value 'heralds-scheme source-buffer))
     (skg-sexp-edit--redraw-heralds)
     (add-hook 'post-command-hook
               #'skg-sexp-edit--redraw-heralds-if-text-changed nil t)
@@ -155,13 +157,14 @@ again, so they show the values as they stand."
 
 (defun skg-sexp-edit--decorate-with-heralds ()
   "Append, per headline, the herald its metadata path produces:
-colored per herald rules, inside (uncolored) parentheses, after the
-rest of the title. Implemented as overlays, so the
-hints never become buffer text -- applying reads titles, and a
-herald baked into a title would corrupt the sexp. A no-op without a
-rule table (e.g. no server connection). Each change to the buffer's
-text redraws them ('skg-sexp-edit--redraw-heralds-if-text-changed')."
-  (when (bound-and-true-p heralds--transform-rules)
+colored as the buffer's herald scheme draws it, inside (uncolored)
+parentheses, after the rest of the title. Implemented as overlays, so
+the hints never become buffer text -- applying reads titles, and a
+herald baked into a title would corrupt the sexp. A hint the scheme
+has not drawn yet is asked for, and the hints are drawn again when it
+comes. Each change to the buffer's text redraws them
+\('skg-sexp-edit--redraw-heralds-if-text-changed')."
+  (progn
     (save-excursion
       (goto-char (point-min))
       (let (( path nil ) ;; ((level . title) ...), outermost first
@@ -202,23 +205,22 @@ only beside its atom, so each hint's object carries them."
 (defun skg-sexp-edit--herald-for-label-path (labels &optional kind-atoms)
   "The herald display string for the metadata-view headline whose
 label path from the buffer's root is LABELS (title strings, outermost
-first), or nil when that path produces none. Builds a minimal object
-sexp along the path, with KIND-ATOMS beside it at the top level, and
-runs the same lens engine the heralds view uses, so the hint matches
-what the content view would show."
-  (when (and (bound-and-true-p heralds--transform-rules)
-             labels)
+first), or nil when that path produces none or it is not drawn yet.
+Builds a minimal object sexp along the path, with KIND-ATOMS beside it
+at the top level, and draws it as a headline with that metadata,
+by the buffer's herald scheme (`heralds-herald-for'), so the hint
+matches what the content view would show. One not drawn yet is asked
+for, and the hints drawn again when it comes."
+  (when labels
     (let* (( path-object (skg-sexp-edit--nest-label-path labels) )
            ( object (append (list (car path-object))
                             (cl-remove-if
                              (lambda (atom) (memq atom (cdr path-object)))
                              kind-atoms)
                             (cdr path-object)) )
-           ( tokens (ignore-errors
-                      (skg-transform-sexp-flat
-                       object heralds--transform-rules)) )
-           ( text (and tokens (heralds--tokens->text tokens)) ))
-      (when (and text (not (string-empty-p text)))
+           ( text (heralds-herald-for (prin1-to-string object) nil
+                                      #'skg-sexp-edit--redraw-heralds) ))
+      (when (and (stringp text) (not (string-empty-p text)))
         text))))
 
 (defun skg-sexp-edit--nest-label-path (labels)

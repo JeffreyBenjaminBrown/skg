@@ -17,8 +17,8 @@ local function read_fixture_sexp (path_in_repo)
 end
 
 ---Install the pinned herald-rule fixture, and the skgrepo label table
----the rendering cases assume (the analog of
----'skg-test-install-herald-rules'), so specs need no server.
+---the rendering cases assume, so specs need no server. (The Emacs
+---tests draw by the herald script instead: 'skg-test-install-herald-script'.)
 function M.install_fixture_herald_rules ()
   local herald_rules = require('skg.herald_rules')
   herald_rules.install_rules(

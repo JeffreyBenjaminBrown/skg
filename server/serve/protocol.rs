@@ -19,6 +19,8 @@ pub enum RequestType {
   GetFilePath,
   HeraldRules,
   DescribeHeralds,
+  RenderHeralds,
+  HeraldSchemes,
   RebuildSessionLifetimeStores,
   RerenderAllViews,
   RerenderViews,
@@ -61,6 +63,8 @@ impl RequestType {
       "get file path"            => Ok (RequestType::GetFilePath),
       "herald rules"             => Ok (RequestType::HeraldRules),
       "describe heralds"         => Ok (RequestType::DescribeHeralds),
+      "render heralds"           => Ok (RequestType::RenderHeralds),
+      "herald schemes"           => Ok (RequestType::HeraldSchemes),
       "rebuild session-lifetime stores"              => Ok (RequestType::RebuildSessionLifetimeStores),
       "rerender all views"       => Ok (RequestType::RerenderAllViews),
       "rerender views"           => Ok (RequestType::RerenderViews),
@@ -113,6 +117,8 @@ pub enum TcpToClient {
   GetFilePath,
   HeraldRules,
   DescribeHeralds, // The sentences describing one headline's heralds, '(lines "..." ...)', or '(error "...")'.
+  RenderedHeralds, // The heralds a scheme of the herald script drew, '(scheme "NAME") (heralds HERALD...)', or '(scheme "NAME") (error "...")' ('server/herald_schemes.rs').
+  HeraldSchemes, // The herald script's schemes, '(schemes "NAME"...)', or '(error "...")'.
   VerifyConnection,
   Shutdown,
   RebuildSessionLifetimeStores,
@@ -173,6 +179,8 @@ impl TcpToClient {
       TcpToClient::GetFilePath      => "get-file-path",
       TcpToClient::HeraldRules      => "herald-rules",
       TcpToClient::DescribeHeralds  => "describe-heralds",
+      TcpToClient::RenderedHeralds  => "rendered-heralds",
+      TcpToClient::HeraldSchemes    => "herald-schemes",
       TcpToClient::VerifyConnection => "verify-connection",
       TcpToClient::Shutdown         => "shutdown",
       TcpToClient::RebuildSessionLifetimeStores       => "rebuild-session-lifetime-stores",

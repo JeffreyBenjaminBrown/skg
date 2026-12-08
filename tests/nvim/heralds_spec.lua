@@ -1,8 +1,8 @@
 -- Mirrors tests/elisp/test-heralds-minor-mode.el, with extmarks in
 -- place of display-property overlays; the rendering cases both read
 -- are in tests/shared/herald-rendering-cases.txt. The pinned fixture
--- tests/shared/herald-rules.sexp is installed directly (the analog of
--- skg-test-install-herald-rules), so no server is needed.
+-- tests/shared/herald-rules.sexp is installed directly, so no server
+-- is needed. (The Emacs tests draw by the herald script instead.)
 
 local helpers = dofile(
   debug.getinfo(1, 'S').source:sub(2):match('^(.*)/') .. '/helpers.lua')

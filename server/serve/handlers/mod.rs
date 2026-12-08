@@ -12,7 +12,8 @@
 //! 'stage_and_commit'. Asking about nodes: 'link_statuses',
 //! 'flag_state', 'relRepo_info', 'get_file_path',
 //! 'investigate_unknown_node', 'describe_heralds'. Skgrepos and the
-//! server: 'repos', 'skgrepo_sets', 'herald_rules', 'server_warnings',
+//! server: 'repos', 'skgrepo_sets', 'herald_rules', 'render_heralds' (the
+//! heralds the herald script draws), 'server_warnings',
 //! 'rebuild_session_lifetime_stores'. Bulk changes:
 //! 'delete_references_to_absent_node', 'strip_body_whitespace',
 //! 'follow_empty', 'export_to_org', 'import_md_and_org'. Unrequested:
@@ -27,6 +28,7 @@ pub mod export_to_org;
 pub mod import_md_and_org;
 pub mod get_file_path;
 pub mod herald_rules;
+pub mod render_heralds;
 pub mod investigate_unknown_node;
 pub mod rebuild_session_lifetime_stores;
 pub mod repo_files_reloaded;

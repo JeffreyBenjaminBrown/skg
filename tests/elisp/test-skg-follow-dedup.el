@@ -417,7 +417,7 @@ and L then restate nothing, and K still restates F's title."
   "A redraw of the whole view inserts it in one edit, whose change hook
 reports its first and last lines. A flock folder far from both, here
 under a note that is not the view's root, is drawn too."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (with-temp-buffer
     (org-mode)
     (heralds-minor-mode 1)

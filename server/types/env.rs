@@ -5,6 +5,7 @@
 
 use crate::dbs::in_rust_graph::{InRustGraph, InRustGraphHandle};
 use crate::diff_view::processed_store::ProcessedStore;
+use crate::herald_schemes::HeraldSchemes;
 use crate::repo_watch::reload::RepoChangeNotice;
 use crate::types::config::SkgConfig;
 use crate::types::misc::TantivyIndex;
@@ -57,6 +58,9 @@ pub struct SharedRuntime {
   /// What each batch of files changed on disk did
   /// ('server/repo_watch/'), for every connection to tell its client.
   repo_change_notices : broadcast::Sender<Arc<RepoChangeNotice>>,
+  /// The herald script, for the config the server started with: a
+  /// changed config's 'herald_schemes' takes effect at a restart.
+  pub herald_schemes : HeraldSchemes,
 }
 
 impl SharedRuntime {
@@ -79,7 +83,9 @@ impl SharedRuntime {
       ProcessedStore::load_or_take_over_old_file (
         &config . processed_marks_path (),
         config . old_readiness_marks_path () );
+    let herald_schemes : HeraldSchemes = HeraldSchemes::for_config (&config);
     SharedRuntime {
+      herald_schemes,
       current : ArcSwap::from_pointee (RuntimeGeneration {
         config : Arc::new (config), graph, tantivy_index,
         generation : startup_generation (),

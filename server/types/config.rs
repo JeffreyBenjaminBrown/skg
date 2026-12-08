@@ -141,6 +141,9 @@ pub struct SkgConfig {
 
   #[serde(default = "default_repo_watch_quiet_ms")]
   pub repo_watch_quiet_ms : u64, // How long the skgrepo directories must be quiet before the files changed in them are reloaded; see 'server/repo_watch/watcher.rs'.
+
+  #[serde (default)]
+  pub herald_schemes : Option<PathBuf>, // The Haskell script whose schemes draw the heralds, as the config states it; see 'herald_schemes_path'.
 }
 
 /// The foreign skgrepos of this config that one foreign skgrepo's
@@ -239,6 +242,18 @@ impl SkgConfig {
       . unwrap_or_else ( || run_folder_beside (&self . config_path) );
     run_folder . join ( server_process_start_as_file_name () ) }
 
+  /// The Haskell script whose schemes draw the heralds
+  /// ('server/herald_schemes.rs'): 'herald_schemes' resolved against
+  /// the data root, or else the script this server was built with,
+  /// 'heralds/Main.hs' in its source tree.
+  pub fn herald_schemes_path (
+    &self,
+  ) -> PathBuf {
+    match & self . herald_schemes {
+      Some (path) if path . is_absolute () => path . clone (),
+      Some (path) => self . data_root . join (path),
+      None => default_herald_schemes_path (), }}
+
   /// The processed store's file: 'processed_marks_file' resolved
   /// against the data root, or else 'processed-marks-STEM.json' in the
   /// data root, STEM the config file's name without its extension, so
@@ -317,6 +332,11 @@ fn default_max_roleTree_depth() -> usize {
 pub fn default_repo_watch_quiet_ms () -> u64 {
   500 }
 
+/// The herald script in this server's source tree, which a config
+/// naming no 'herald_schemes' uses.
+pub fn default_herald_schemes_path () -> PathBuf {
+  PathBuf::from ( env! ("CARGO_MANIFEST_DIR") ) . join ("heralds/Main.hs") }
+
 
 //
 // Implementations
@@ -345,7 +365,8 @@ impl SkgConfig {
       max_roleTree_depth : default_max_roleTree_depth(),
       processed_marks_file : None,
       keys_before_december_2026 : false,
-      repo_watch_quiet_ms : default_repo_watch_quiet_ms (), }}
+      repo_watch_quiet_ms : default_repo_watch_quiet_ms (),
+      herald_schemes : None, }}
 
   /// Creates a SkgConfig with a test-specific Tantivy folder.
   pub fn fromSkgreposAndTantivyFolder (
@@ -369,7 +390,8 @@ impl SkgConfig {
       max_roleTree_depth : default_max_roleTree_depth(),
       processed_marks_file : None,
       keys_before_december_2026 : false,
-      repo_watch_quiet_ms : default_repo_watch_quiet_ms (), }}
+      repo_watch_quiet_ms : default_repo_watch_quiet_ms (),
+      herald_schemes : None, }}
 
   pub fn skgrepo_is_owned (
     &self,

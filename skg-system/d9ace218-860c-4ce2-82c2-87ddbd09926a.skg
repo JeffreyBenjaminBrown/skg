@@ -1,0 +1,55 @@
+title: Herald schemes
+pid: d9ace218-860c-4ce2-82c2-87ddbd09926a
+body: |2-
+  Emacs draws a view's heralds by a herald scheme: a function from a
+  headline's metadata, and what the headlines around it say of it, to
+  its herald. The schemes are written in Haskell, in one script the
+  server builds with GHC and runs ('server/herald_schemes.rs'); the
+  client asks it for the heralds of the headlines it shows ("Render
+  heralds" in 'docs/api-and-formats.org') and keeps what it answers.
+  Everything in this document is the scheme named "default", which
+  draws a buffer unless the user picks another. The Neovim client
+  draws by the rule table the server serves instead (above), which
+  the default scheme holds equal.
+
+  =C-c v H= ('skg-heralds-cycle-scheme') draws the current buffer by
+  the script's next scheme, and 'skg-heralds-choose-scheme' by one
+  named with completion; other buffers keep theirs ('heralds-scheme',
+  buffer-local). Each asks the server for the script's schemes, which
+  builds the script again first, so that a change to it shows; a
+  script GHC cannot build is reported, with GHC's message, and the
+  headlines then show their metadata.
+
+  The script is 'heralds/Main.hs' in skg's source tree, unless the
+  config's =herald_schemes= names another (relative to the data
+  root). The server builds it into =CONFIG.running/heralds-build/=,
+  with the library 'heralds/Skg/Herald/' on its search path, and the
+  script's own folder, so a script can keep helper modules beside it.
+  It needs =ghc= on the PATH (or =$SKG_GHC=). Its =main= is
+  =runSchemes= applied to the schemes by name:
+
+  #+begin_src haskell
+  import Skg.Herald
+
+  main :: IO ()
+  main = runSchemes
+    [ ("default", defaultScheme)
+    , ("relationships", \tables headline ->
+        relationshipHeralds tables (headlineMetadata headline)) ]
+  #+end_src
+
+  A scheme ('Skg.Herald.Scheme') takes the tables of =shared/= and the
+  config's skgrepo labels ('Skg.Herald.Tables'), and a =Headline=: its
+  metadata as an s-expression ('Skg.Herald.Sexp') and its =Context=,
+  whether it is a pending detachment and whether it is a changed
+  folder (below). It answers =Nothing= for a headline drawn as its
+  metadata, or styled text ('Skg.Herald.Styled'), each character in a
+  style of 'shared/herald-styles.json' or plain. The library offers
+  what the default is made of: the rule language, a rule table and
+  the engine that applies it ('Skg.Herald.Rule', 'Skg.Herald.Lens';
+  "How the rule table reads a headline", above), the default table
+  ('defaultTable'), 'heraldsByTable', which draws by any table as the
+  default does, and the relationship heralds ('relationshipHeralds').
+  So a scheme may be a changed table, a function written anew, or
+  one that edits what another draws: the script's "monochrome" draws
+  the default in one style.

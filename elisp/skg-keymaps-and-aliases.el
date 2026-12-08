@@ -240,6 +240,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v D u") #'skg-diffView-open-unprocessed-owning-side) ;; the unprocessed, owning side
     (define-key map (kbd "C-c v e") #'skg-view-new-empty)
     (define-key map (kbd "C-c v h") #'skg-view-heralds-mode)
+    (define-key map (kbd "C-c v H") #'skg-heralds-cycle-scheme) ;; the herald script's next scheme
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)
     (define-key map (kbd "C-c v L") #'skg-toggle-repo-overlay-on-links)
     (define-key map (kbd "C-c v m") #'skg-view-metadata)

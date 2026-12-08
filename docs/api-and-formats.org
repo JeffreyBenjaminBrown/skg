@@ -918,9 +918,13 @@ So far there are these endpoints:
     =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...)
     (sharedData ("NAME" "TEXT")...))=.
     =RULES_SEXP= is the herald rule table -- one sexp, rooted at =(skg ...)=,
-    in the grammar =elisp/skg-sexpr/skg-lens.el= interprets. Inside it,
-    strings are always double-quoted and match atoms are bare symbols;
-    the distinction is load-bearing for the lens engine.
+    in the grammar the lens engines interpret ('heralds/Skg/Herald/Rule.hs',
+    'nvim/lua/skg/sexpr/lens.lua'). Inside it, strings are always
+    double-quoted and match atoms are bare symbols; the distinction
+    is load-bearing for the lens engine. The Neovim client draws by
+    it; the Emacs client draws by the server's herald script ("Render
+    heralds", below), whose default scheme holds the same table, and
+    reads only the labels and the shared files of this reply.
     =skgrepoLabels= names each configured skgrepo with its skgrepo label
     (its =abbreviation=, or else its name), followed by =foreign= when
     the user does not own it. A client renders a node's =repoBoundary=
@@ -937,17 +941,20 @@ So far there are these endpoints:
     from every herald, saying nothing), until it reloads or the
     server is rebuilt.
   - The table in =server/heralds.rs= supplies non-relationship labels,
-    colors and placement. Both clients render the semantic =(rels ...)=,
-    =(props ...)= and =(birth ...)= facts of =(view ...)= themselves,
-    including fractions and per-character styles.
-    Each client fetches both on every new connection, since a
+    colors and placement. The Neovim client renders the semantic
+    =(rels ...)=, =(props ...)= and =(birth ...)= facts of =(view ...)=
+    itself, including fractions and per-character styles, as the
+    default herald scheme does ('heralds/Skg/Herald/Relationships.hs').
+    Each client fetches the reply on every new connection, since a
     restarted server may be another build, whose table an older
     client's cached one would misdraw (as "⌂:(home LABEL)"), and after
-    a rebuild of the session-lifetime stores; when a reply changes
-    either table, the heralds of every open view are redrawn. A fetch
-    sends nothing while an earlier one awaits its reply.
-    If the fetch fails, its herald display disables after bounded retries;
-    there is no client-side fallback table. The user-facing legend is
+    a rebuild of the session-lifetime stores. In Neovim, when a reply
+    changes either table, the heralds of every open view are redrawn,
+    and if the fetch fails, its herald display disables after bounded
+    retries; there is no client-side fallback table. Emacs forgets the
+    heralds its script drew and redraws the open views, since the new
+    server's script may draw otherwise. A fetch sends nothing while
+    an earlier one awaits its reply. The user-facing legend is
     [[./heralds.org][heralds.org]].
   - A Rust unit test (=herald_rules_cover_the_emittable_vocabulary=)
     pins the table to the metadata vocabulary the server can emit, in
@@ -978,6 +985,45 @@ So far there are these endpoints:
     that there be none (=every_folder_has_a_sentence_beginning_with_its_label=
     does the same for the folders). 'skg-describe-at-point' (=C-c v
     ?=), ':SkgDescribeAtPoint' and skg-for-ai's 'describe' show them.
+** Render heralds
+  - Request: ((request . "render heralds") (scheme . "NAME")
+    (headlines ("METADATA" CONTEXT...) ...))
+  - Response: LP response-type "rendered-heralds" with
+    =((scheme "NAME") (heralds HERALD...))=, one HERALD per headline:
+    =nil= for one drawn as its metadata, or its runs of text,
+    =(("TEXT" STYLE)...)=, STYLE a style of 'shared/herald-styles.json'
+    or =nil= for plain text. Or =((scheme "NAME") (error "MESSAGE"))=:
+    the script could not be built, or has no scheme NAME, or did not
+    answer.
+  - METADATA is a headline's =(skg ...)= as the client's buffer holds
+    it; each CONTEXT is what the headlines around it say, which its
+    metadata cannot: =pendingDetachment=, or =(folderChange processed)=
+    or =(folderChange unprocessed)= ('docs/heralds.org', "What the
+    server serves, and what the clients add").
+  - The server hands the headlines to its herald script
+    ('server/herald_schemes.rs'; 'docs/heralds.org', "Herald schemes")
+    and the answer back as it came. The script reads one s-expression
+    a line and answers each with one ('heralds/Skg/Herald/Protocol.hs'):
+    first =(init (sharedData ...) (skgrepoLabels ...))=, the tables a
+    scheme draws with, whenever the labels change; then
+    =(render "SCHEME" ("METADATA" CONTEXT...)...)=, answered
+    =(heralds HERALD...)=. A script that dies, or takes more than 20
+    seconds, is stopped, and started again at the next request; what
+    it writes to its standard error is logged.
+  - The Emacs client asks for the heralds of every headline a command
+    wants in one request, keeps the answers by scheme, metadata and
+    context ('heralds-minor-mode.el'), and asks again on a new
+    connection, which may reach a server with another script.
+** Herald schemes
+  - Request: ((request . "herald schemes"))
+  - Response: LP response-type "herald-schemes" with
+    =((schemes "NAME"...))=, the herald script's schemes in its order,
+    "default" usually first; or =((error "MESSAGE"))=, as GHC's
+    message when it cannot build the script.
+  - The server builds the script again before it asks it, and starts
+    it anew if that changed it, so that a script the user edited
+    answers. 'skg-heralds-cycle-scheme' (=C-c v H=) and
+    'skg-heralds-choose-scheme' ask it.
 ** How a message names a headline
 Every message in an =errors= or =warnings= list is Org
 text. Its first line is the message's headline text, which both
@@ -2613,6 +2659,7 @@ Pass its path as a command-line argument (default: =data/jeff/skgconfig.toml=) w
 | =processed_marks_file= | no | =processed-marks-STEM.json= | The diff view's processed marks file (see "Processed marks file"). Relative to data root. |
 | =keys_before_december_2026= | no | false | Read and write every =.skg= file in the keys of before December 2026: =forks= for what is now =follows=, and =follows= for what is now =echoes=. For skgrepos not yet migrated (=tools/migrate-follows-2026-12/=), so that their changes can be reviewed and committed first. A file holding =echoes= is then refused. Remove it once every skgrepo the server reads is migrated. |
 | =repo_watch_quiet_ms= | no | 500 | How long, in milliseconds, the skgrepo directories must be quiet after a =.skg= file changes on disk before the server reloads the changes (see "Repo files reloaded"). A rebuild applies a changed value. |
+| =herald_schemes= | no | =heralds/Main.hs= in skg's source | The Haskell script whose schemes draw the Emacs client's heralds (see "Herald schemes" in 'docs/heralds.org'). Relative to data root. A restart applies a changed value. |
 
 The retired keys =db_name=, =delete_on_quit=, and =auto_audit_daily= are
 rejected with a migration error; remove them from older configurations.

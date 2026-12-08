@@ -1,4 +1,5 @@
--- Mirrors tests/elisp/test-skg-lens.el. Elisp compares propertized
+-- Mirrored tests/elisp/test-skg-lens.el, gone with the elisp engine
+-- (the Emacs client draws by the herald schemes). Elisp compared propertized
 -- strings with 'equal' (which ignores properties), so the text
 -- comparisons here go through token_texts; the property assertions
 -- (get-text-property N 'skg-style / 'skg-abut) become style_at(N+1)

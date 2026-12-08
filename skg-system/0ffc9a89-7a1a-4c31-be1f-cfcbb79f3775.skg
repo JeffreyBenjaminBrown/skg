@@ -1,0 +1,12 @@
+title: Herald schemes
+pid: 0ffc9a89-7a1a-4c31-be1f-cfcbb79f3775
+body: |2-
+    - Request: ((request . "herald schemes"))
+    - Response: LP response-type "herald-schemes" with
+      =((schemes "NAME"...))=, the herald script's schemes in its order,
+      "default" usually first; or =((error "MESSAGE"))=, as GHC's
+      message when it cannot build the script.
+    - The server builds the script again before it asks it, and starts
+      it anew if that changed it, so that a script the user edited
+      answers. 'skg-heralds-cycle-scheme' (=C-c v H=) and
+      'skg-heralds-choose-scheme' ask it.

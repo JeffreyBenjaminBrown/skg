@@ -1,0 +1,9 @@
+title: 'C-c v H : skg-heralds-cycle-scheme'
+pid: b60220eb-c881-4868-98b7-6fec74717bfc
+body: |2-
+  Draws this buffer's heralds by the next herald scheme, after the one
+  it uses, or after the last by the first; other buffers keep theirs.
+  'skg-heralds-choose-scheme' names one with completion instead. The
+  schemes are the server's herald script's; asking for them builds the
+  script again, so a change to it shows. See
+  [[id:d9ace218-860c-4ce2-82c2-87ddbd09926a][Herald schemes]].

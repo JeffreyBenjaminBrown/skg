@@ -171,7 +171,7 @@ fact chooses contains over the relation order."
   "Each edge's text in a paste, and the ordinary metadata the stack
 buffer writes for it, which reads back as the same edge and which
 heralds draw as the edge's herald."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (dolist (case '( ((contains in)     "/"            "aC")
                    ((contains out)    "\\"           "Ca")
                    ((mentions in)      "->"           "aM")
@@ -279,7 +279,7 @@ same trees back."
   "The stack buffer is drawn by the ordinary herald mode: each
 headline's metadata shows as its heralds, the relation to its parent
 among them."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (let (( skg-linkstack (list test-skg-push-ancestry-tree) ))
     (save-window-excursion
       (skg-view-linkstack)

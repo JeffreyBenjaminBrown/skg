@@ -6,9 +6,13 @@ body: |2-
       =((content "RULES_SEXP") (skgrepoLabels ("REPO" "LABEL" [foreign])...)
       (sharedData ("NAME" "TEXT")...))=.
       =RULES_SEXP= is the herald rule table -- one sexp, rooted at =(skg ...)=,
-      in the grammar =elisp/skg-sexpr/skg-lens.el= interprets. Inside it,
-      strings are always double-quoted and match atoms are bare symbols;
-      the distinction is load-bearing for the lens engine.
+      in the grammar the lens engines interpret ('heralds/Skg/Herald/Rule.hs',
+      'nvim/lua/skg/sexpr/lens.lua'). Inside it, strings are always
+      double-quoted and match atoms are bare symbols; the distinction
+      is load-bearing for the lens engine. The Neovim client draws by
+      it; the Emacs client draws by the server's herald script ("Render
+      heralds", below), whose default scheme holds the same table, and
+      reads only the labels and the shared files of this reply.
       =skgrepoLabels= names each configured skgrepo with its skgrepo label
       (its =abbreviation=, or else its name), followed by =foreign= when
       the user does not own it. A client renders a node's =repoBoundary=
@@ -25,17 +29,20 @@ body: |2-
       from every herald, saying nothing), until it reloads or the
       server is rebuilt.
     - The table in =server/heralds.rs= supplies non-relationship labels,
-      colors and placement. Both clients render the semantic =(rels ...)=,
-      =(props ...)= and =(birth ...)= facts of =(view ...)= themselves,
-      including fractions and per-character styles.
-      Each client fetches both on every new connection, since a
+      colors and placement. The Neovim client renders the semantic
+      =(rels ...)=, =(props ...)= and =(birth ...)= facts of =(view ...)=
+      itself, including fractions and per-character styles, as the
+      default herald scheme does ('heralds/Skg/Herald/Relationships.hs').
+      Each client fetches the reply on every new connection, since a
       restarted server may be another build, whose table an older
       client's cached one would misdraw (as "⌂:(home LABEL)"), and after
-      a rebuild of the session-lifetime stores; when a reply changes
-      either table, the heralds of every open view are redrawn. A fetch
-      sends nothing while an earlier one awaits its reply.
-      If the fetch fails, its herald display disables after bounded retries;
-      there is no client-side fallback table. The user-facing legend is
+      a rebuild of the session-lifetime stores. In Neovim, when a reply
+      changes either table, the heralds of every open view are redrawn,
+      and if the fetch fails, its herald display disables after bounded
+      retries; there is no client-side fallback table. Emacs forgets the
+      heralds its script drew and redraws the open views, since the new
+      server's script may draw otherwise. A fetch sends nothing while
+      an earlier one awaits its reply. The user-facing legend is
       [[id:ef1f3f60-2e51-4584-8e5d-7dd6f6214cd2][heralds.org]].
     - A Rust unit test (=herald_rules_cover_the_emittable_vocabulary=)
       pins the table to the metadata vocabulary the server can emit, in

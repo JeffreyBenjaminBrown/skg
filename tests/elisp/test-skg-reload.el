@@ -4,34 +4,33 @@
 (require 'skg-state)
 (require 'skg-reload)
 
-(ert-deftest test-skg-reload-preserves-herald-rules-on-load-error ()
-  "A load error mid-reload must not strip the herald rule table.
+(ert-deftest test-skg-reload-preserves-skgrepo-labels-on-load-error ()
+  "A load error mid-reload must not strip the skgrepo label table.
 
-Regression guard for a volatile-session-state bug: the herald rule
-table is fetched once per connect (`skg-request-herald-rules') and has
-no on-disk repo.  `skg-reload' unloads `heralds-minor-mode' -- which
-wipes the table -- and is supposed to re-install the captured copy
-afterward.  When the re-install was a plain sequential step, any error
-in a reloaded file (a stray edit-in-progress, say) aborted `skg-reload'
-before that step, leaving the table nil for the rest of the session;
-every `heralds-minor-mode' toggle then reported \"no herald rule table
-from the server\" even though the server was healthy.
+Regression guard for a volatile-session-state bug: the labels are
+fetched once per connect (`skg-request-herald-rules') and have no
+on-disk copy. `skg-reload' unloads `heralds-minor-mode' -- which wipes
+them -- and is supposed to re-install the captured copy afterward.
+When the re-install was a plain sequential step (it then restored the
+herald rule table too), any error in a reloaded file (a stray
+edit-in-progress, say) aborted `skg-reload' before that step, leaving
+them nil for the rest of the session.
 
 The fix wraps the re-install in `unwind-protect'.  Here we stub the
 destructive `skg--reload-modules' so the real reload machinery never
 runs (no feature is actually unloaded); the stub mimics the failure by
-wiping the table and signalling.  `skg-reload' must still surface the
-error and leave the captured table installed."
-  (let ((heralds--transform-rules '(skg test-sentinel))
-        (heralds--skgrepo-labels '(("main" . "m"))))
+wiping the labels and signalling.  `skg-reload' must still surface the
+error and leave the captured labels installed."
+  (let ((heralds--skgrepo-labels '(("main" . "m")))
+        (heralds--foreign-skgrepos '("theirs")))
     (cl-letf (((symbol-function 'skg--reload-modules)
                (lambda (&rest _)
-                 (setq heralds--transform-rules nil
-                       heralds--skgrepo-labels nil)
+                 (setq heralds--skgrepo-labels nil
+                       heralds--foreign-skgrepos nil)
                  (error "simulated load error during reload"))))
       (should-error (skg-reload))
-      (should (equal heralds--transform-rules '(skg test-sentinel)))
-      (should (equal heralds--skgrepo-labels '(("main" . "m")))))))
+      (should (equal heralds--skgrepo-labels '(("main" . "m"))))
+      (should (equal heralds--foreign-skgrepos '("theirs"))))))
 
 (ert-deftest test-skg-reload-preserves-client-settings ()
   "`skg-reload' must keep what `skg-client-init' set, and the linkstack.
@@ -51,7 +50,7 @@ signals."
           (skg-config-file-path "/x/y.toml")
           (skg-config-dir "/x/")
           (skg-linkstack '(("id1" "title 1")))
-          (heralds--transform-rules nil))
+          (heralds--skgrepo-labels nil))
       (cl-letf (((symbol-function 'skg--reload-modules)
                  (lambda (&rest _)
                    (setq skg-port nil

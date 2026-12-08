@@ -21,7 +21,7 @@ from full_view import (
 # Relationship heralds, as the clients render them, styles dropped.
 # The logic mirrors 'render_rel_facts' in
 # 'nvim/lua/skg/heralds_relationships.lua' and
-# 'heralds--render-rel-facts' in 'elisp/heralds-relationships.el';
+# 'relationshipHeralds' in 'heralds/Skg/Herald/Relationships.hs';
 # 'docs/heralds.org', "Relationship heralds", states the rules.
 # ============================================================
 
@@ -132,9 +132,8 @@ def distinct_generations (generations):
 # Every herald, as the clients render a headline's metadata, styles
 # dropped. The server serves the rule table ('herald rules'), which
 # the lens below applies to the metadata; it mirrors
-# 'nvim/lua/skg/sexpr/lens.lua', the port of
-# 'elisp/skg-sexpr/skg-lens.el', whose docstrings give the rule
-# grammar. The rule table only positions the relationship heralds,
+# 'nvim/lua/skg/sexpr/lens.lua' and 'heralds/Skg/Herald/Lens.hs';
+# 'heralds/Skg/Herald/Rule.hs' gives the rule grammar. The rule table only positions the relationship heralds,
 # with a sentinel that 'relationship_heralds_text' fills. Three
 # heralds need what one headline's metadata cannot say, which a
 # client supplies from the headlines around it and the label table

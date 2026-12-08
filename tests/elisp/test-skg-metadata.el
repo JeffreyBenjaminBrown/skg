@@ -17,7 +17,7 @@
 (require 'skg-modify-graph)
 (require 'skg-compare-sexpr)
 (require 'skg-sexpr-cycling)
-(skg-test-install-herald-rules)
+(skg-test-install-herald-script)
 
 (defun test-skg--extract-metadata-sexp ()
   "Extract and parse the (skg ...) metadata from current buffer's first line.

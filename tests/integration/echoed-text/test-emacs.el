@@ -47,7 +47,7 @@
   (setq integration-test-phase "the herald rules")
   (skg-request-herald-rules)
   (unless (skg-test-wait-for-response 10)
-    (skg-test-fail-at integration-test-phase "no herald rule table arrived"))
+    (skg-test-fail-at integration-test-phase "no herald rules reply arrived"))
 
   (setq integration-test-phase "the views of N and C")
   (let* ((n-buf (echoed-text-test--open "N"))
@@ -81,7 +81,7 @@
                         (with-current-buffer c-buf (buffer-string))))
     (let* ((parts (skg-split-as-stars-metadata-title
                    (echoed-text-test--first-line c-buf)))
-           (herald (heralds-from-metadata (nth 1 parts))))
+           (herald (skg-test-herald-of (nth 1 parts))))
       (unless (and herald (string-match-p "≡" herald))
         (skg-test-fail-at integration-test-phase "C's herald lacks ≡: %S" herald))
       (when (string-match-p "≡\\?" herald)

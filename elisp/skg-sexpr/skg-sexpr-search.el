@@ -11,8 +11,8 @@
 ;;; "Find the end of skg metadata by counting parentheses"). Take the
 ;;; values at a path of labels ('skg-sexp-cdr-at-path', used across the
 ;;; client). Requiring this file also loads the edit DSL
-;;; ('skg-sexpr-dsl-for-edits.el'), the comparison
-;;; ('skg-compare-sexpr.el') and the lens ('skg-lens.el').
+;;; ('skg-sexpr-dsl-for-edits.el') and the comparison
+;;; ('skg-compare-sexpr.el').
 ;;;
 ;;; Code:
 
@@ -20,7 +20,6 @@
 (require 'seq)
 (require 'skg-sexpr-dsl-for-edits)
 (require 'skg-compare-sexpr)
-(require 'skg-lens)
 
 (defun skg-first-sexpr-on-line ()
   "Find and return the first s-expression on the current line.

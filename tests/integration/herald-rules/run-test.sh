@@ -1,11 +1,13 @@
 #!/bin/bash
 
-# Integration test for the herald-rules endpoint.
+# Integration test for the heralds a server serves and draws.
 # This script:
 # - Starts an independent skg server with test config
-# - Uses Emacs to fetch the herald rule table over TCP
-# - Tests that the table installs into the heralds cache, and that the
-#   skgrepo label table served beside it labels a repo boundary
+# - Has the client fetch the herald rules (Neovim: the rule table,
+#   which it draws by; Emacs: the skgrepo labels served beside it) and
+#   draw heralds (Emacs: by the server's herald script, through the
+#   "render heralds" and "herald schemes" requests)
+# - Tests that a node's ☮ and its repo boundary's label "⌂:m" show
 
 set -e  # Exit on any error
 

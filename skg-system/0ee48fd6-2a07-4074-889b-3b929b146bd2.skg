@@ -1,0 +1,31 @@
+title: Render heralds
+pid: 0ee48fd6-2a07-4074-889b-3b929b146bd2
+body: |2-
+    - Request: ((request . "render heralds") (scheme . "NAME")
+      (headlines ("METADATA" CONTEXT...) ...))
+    - Response: LP response-type "rendered-heralds" with
+      =((scheme "NAME") (heralds HERALD...))=, one HERALD per headline:
+      =nil= for one drawn as its metadata, or its runs of text,
+      =(("TEXT" STYLE)...)=, STYLE a style of 'shared/herald-styles.json'
+      or =nil= for plain text. Or =((scheme "NAME") (error "MESSAGE"))=:
+      the script could not be built, or has no scheme NAME, or did not
+      answer.
+    - METADATA is a headline's =(skg ...)= as the client's buffer holds
+      it; each CONTEXT is what the headlines around it say, which its
+      metadata cannot: =pendingDetachment=, or =(folderChange processed)=
+      or =(folderChange unprocessed)= ('docs/heralds.org', "What the
+      server serves, and what the clients add").
+    - The server hands the headlines to its herald script
+      ('server/herald_schemes.rs'; 'docs/heralds.org', "Herald schemes")
+      and the answer back as it came. The script reads one s-expression
+      a line and answers each with one ('heralds/Skg/Herald/Protocol.hs'):
+      first =(init (sharedData ...) (skgrepoLabels ...))=, the tables a
+      scheme draws with, whenever the labels change; then
+      =(render "SCHEME" ("METADATA" CONTEXT...)...)=, answered
+      =(heralds HERALD...)=. A script that dies, or takes more than 20
+      seconds, is stopped, and started again at the next request; what
+      it writes to its standard error is logged.
+    - The Emacs client asks for the heralds of every headline a command
+      wants in one request, keeps the answers by scheme, metadata and
+      context ('heralds-minor-mode.el'), and asks again on a new
+      connection, which may reach a server with another script.

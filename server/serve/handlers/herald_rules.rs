@@ -2,9 +2,11 @@
 //! beside it, the skgrepo label table the clients render a
 //! 'repoBoundary' with, and the files of 'shared/' as this server was
 //! built with them ('shared_data_sexp'), which a client compares with
-//! its own. Each client requests these once per connection,
-//! caches them, and hands the rules to its lens engine; the table
-//! itself lives only in Rust.
+//! its own. Each client requests these once per connection and
+//! caches them. The Neovim client hands the rules to its lens engine;
+//! the Emacs client draws by the herald schemes
+//! ('server/herald_schemes.rs', 'render_heralds.rs'), whose default
+//! holds the same table, and reads the labels and the shared files.
 //!
 //! Response: (("response-type" "herald-rules") (content "RULES")
 //!            (skgrepoLabels ("REPO" "LABEL")...)

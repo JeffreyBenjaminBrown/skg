@@ -30,6 +30,7 @@ use crate::serve::handlers::import_md_and_org::{
   PendingImport, handle_import_md_and_org_request};
 use crate::serve::handlers::get_file_path::handle_get_file_path_request_with_skgrepo_set;
 use crate::serve::handlers::herald_rules::handle_herald_rules_request;
+use crate::serve::handlers::render_heralds::{handle_herald_schemes_request, handle_render_heralds_request};
 use crate::serve::handlers::investigate_unknown_node::handle_investigate_unknown_node_request;
 use crate::serve::handlers::repo_files_reloaded::deliver_repo_change_notices;
 use crate::serve::handlers::repos::handle_repos_request;
@@ -269,6 +270,13 @@ fn dispatch_request (
         skgrepo_restriction ),
     Ok (RequestType::HeraldRules) =>
       handle_herald_rules_request ( stream, &runtime . config ),
+    Ok (RequestType::RenderHeralds) =>
+      handle_render_heralds_request (
+        stream, request_header, &runtime . config,
+        &env . runtime . herald_schemes ),
+    Ok (RequestType::HeraldSchemes) =>
+      handle_herald_schemes_request (
+        stream, &runtime . config, &env . runtime . herald_schemes ),
     Ok (RequestType::DescribeHeralds) =>
       handle_describe_heralds_request (
         stream, request_header, &runtime . config ),

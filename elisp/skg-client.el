@@ -5,8 +5,8 @@
 ;;; The one TCP connection to the skg server, which every request
 ;;; travels on. The user starts it with 'skg-client-init' (given the
 ;;; path to skgconfig.toml; see docs/setup.org), which reads the port,
-;;; connects, verifies ('skg-connection-verify') and fetches the herald
-;;; rules ('skg-herald-rules-ensure'); it refuses to switch to another
+;;; connects, verifies ('skg-connection-verify') and fetches the skgrepo
+;;; labels ('skg-herald-rules-ensure'); it refuses to switch to another
 ;;; port while skg buffers from the old one are open. Every request
 ;;; calls 'skg-tcp-connect-to-rust', which connects only when there is
 ;;; no live connection, and then asks for the startup warnings
@@ -32,6 +32,7 @@
 (require 'skg-view-new-empty)
 (require 'skg-request-file-path)
 (require 'skg-request-herald-rules)
+(require 'skg-request-render-heralds)
 (require 'skg-request-investigate-unknown-node)
 (require 'skg-request-delete-references-to-absent-node)
 (require 'skg-request-describe-heralds)
@@ -70,36 +71,24 @@
   (setq skg-config-dir (file-name-directory skg-config-file-path))
   (skg-tcp-connect-to-rust)
   (skg-connection-verify)
-  ;; Re-fetch the herald rule table from the (possibly rebuilt) server,
-  ;; discarding any cached table first and waiting for the reply. So a
-  ;; reconnect -- including one right after `skg-reload', which
-  ;; deliberately preserves the previous table across the unload -- ends
-  ;; up with the current server's table, ready before this returns. The
-  ;; bare async `skg-request-herald-rules' left the stale table in place
-  ;; until its reply happened to land, so a server whose rule table had
-  ;; changed (e.g. the styled-span heralds) rendered raw metadata.
-  (setq heralds--transform-rules nil)
-  (let ((rules (skg-herald-rules-ensure)))
-    ;; Report the outcome in a short string, rather than returning the
-    ;; rule table: `skg-herald-rules-ensure' returns the (large) table,
-    ;; and as the last form it would otherwise become
-    ;; `skg-client-init''s value -- which an interactive eval echoes in
-    ;; full into the minibuffer. This returned a bare nil for that
-    ;; reason, but nil in the echo area reads as failure when in fact
-    ;; everything worked. `message' returns the string it prints, so
-    ;; the echoed value and the echoed message now agree, and they say
-    ;; which port was reached -- worth stating, since several skg
-    ;; instances (different configs, different ports) can be up at once.
-    ;; The rule count is the evidence that the round trip landed: the
-    ;; table is `(skg RULE ...)', hence the 1-.
-    (if rules
-        (message "skg ready on port %s -- %d herald rules loaded."
-                 skg-port (1- (length rules)))
-      (message
-       (concat "skg connected on port %s, but the herald rule table"
-               " came back empty, so heralds will not render."
-               " See server-to-user.log in the newest folder of %s .")
-       skg-port (skg--run-folder-for-messages)))))
+  ;; Re-fetch the skgrepo labels from the (possibly rebuilt) server,
+  ;; forgetting any reply installed before and waiting for this one. So
+  ;; a reconnect -- including one right after `skg-reload', which
+  ;; deliberately preserves the previous labels across the unload --
+  ;; ends up with the current server's, ready before this returns.
+  (setq skg-herald-rules-received nil)
+  ;; Report the outcome in a short string: `message' returns the string
+  ;; it prints, so the value an interactive eval echoes and the message
+  ;; agree, and they say which port was reached -- worth stating, since
+  ;; several skg instances (different configs, different ports) can be
+  ;; up at once.
+  (if (skg-herald-rules-ensure)
+      (message "skg ready on port %s." skg-port)
+    (message
+     (concat "skg connected on port %s, but the server did not answer"
+             " the request for its skgrepo labels."
+             " See server-to-user.log in the newest folder of %s .")
+     skg-port (skg--run-folder-for-messages))))
   ;; Skg, magit and global keybindings are in skg-keymaps-and-aliases.el.
 
 (defun skg--end-connection-to-another-port (port)

@@ -5,9 +5,10 @@
 -- (skg.sexpr_edit). Entry point: 'transform_sexp_flat'. The rule
 -- table comes from the server (skg.herald_rules); mapping a token's
 -- styles to highlight groups is skg.heralds'.
--- The Lua port of elisp/skg-sexpr/skg-lens.el.
+-- Its Haskell twin, which draws the Emacs client's heralds, is
+-- heralds/Skg/Herald/Lens.hs.
 --
--- TOKENS. The elisp engine emits propertized strings: an 'skg-style'
+-- TOKENS. The elisp engine (since removed) emitted propertized strings: an 'skg-style'
 -- text property on character ranges, and an 'skg-abut' property on a
 -- token's first character. Lua strings carry no properties, so here a
 -- token is a table
@@ -24,8 +25,8 @@
 -- object only when one of the object's elements is labeled KIND. The
 -- herald rule table needs it because a headline's parts stand beside
 -- its kind atom, and a part such as '(diff ...)' reads differently by
--- kind. Its full semantics are in the docstring of
--- 'skg-transform-sexp-flat' (elisp/skg-sexpr/skg-lens.el);
+-- kind. Its full semantics are in the module header of
+-- 'heralds/Skg/Herald/Rule.hs';
 -- 'docs/heralds.org' says how the table uses it, and the Rust
 -- conformance tests check that each WHEN names only kind atoms and
 -- carries no style.

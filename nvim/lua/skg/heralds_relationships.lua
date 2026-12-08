@@ -4,7 +4,8 @@
 -- 'render_rel_facts' turns them into virtual-text chunks;
 -- skg.heralds ('chunks_from_metadata', 'tokens_to_chunks_with_rels')
 -- puts them where the rule table's sentinel stands, and borrows
--- 'styled' and 'assq'. The Lua port of elisp/heralds-relationships.el.
+-- 'styled' and 'assq'. Its Haskell twin, which draws the Emacs client's
+-- heralds, is heralds/Skg/Herald/Relationships.hs.
 --
 -- All presentation lives here (letters, styles, order, count-omission,
 -- fractions); the server sends only facts. The letters and order come

@@ -52,8 +52,9 @@
 ;;;
 ;;; Drawing metadata:
 ;;; - 'heralds-minor-mode.el': draw headline metadata as heralds.
-;;; - 'heralds-relationships.el': render the relationship heralds.
-;;; - 'skg-request-herald-rules.el': fetch the herald rule table.
+;;; - 'skg-request-render-heralds.el': ask the server's herald script
+;;;   for heralds; choose and cycle herald schemes.
+;;; - 'skg-request-herald-rules.el': fetch the skgrepo labels.
 ;;; - 'skg-request-describe-heralds.el': explain a headline's heralds.
 ;;; - 'skg-follow-dedup.el': cover what a flock-folder member restates.
 ;;; - 'skg-overlays.el': delete the overlays one feature drew.
@@ -106,7 +107,6 @@
 ;;; S-expressions, the metadata's syntax ('skg-sexpr/'):
 ;;; - 'skg-sexpr-search.el': read sexps on a line, and values by path.
 ;;; - 'skg-compare-sexpr.el': whether one sexp holds another's paths.
-;;; - 'skg-lens.el': transform sexps by declarative rules.
 ;;; - 'skg-sexpr-dsl-for-edits.el': a small DSL for editing sexps.
 ;;; - 'skg-sexpr-org-bijection.el': sexps to org text and back.
 ;;; - 'skg-metadata-fields.el': the fields a user may set on a headline.

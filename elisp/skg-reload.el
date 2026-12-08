@@ -12,8 +12,8 @@
 ;;;
 ;;; It carries across the reload what would otherwise be lost: the
 ;;; settings 'skg-client-init' made and the linkstack
-;;; ('skg--reload-preserved-vars'), and the herald rule table and
-;;; skgrepo labels fetched from the server, restored inside an
+;;; ('skg--reload-preserved-vars'), and the skgrepo labels fetched
+;;; from the server, restored inside an
 ;;; 'unwind-protect' so a load error cannot lose them. It never unloads
 ;;; 'skg--reload-kept-features': 'skg-buffer.el' and
 ;;; 'skg-keymaps-and-aliases.el' it re-reads with 'load-file' instead,
@@ -26,9 +26,13 @@
   '( skg-port
      skg-config-file-path
      skg-config-dir
-     skg-linkstack )
-  "Variables from `skg-state' whose values `skg-reload' carries across
-the unload. See `skg-reload'.")
+     skg-linkstack
+     heralds-renderer
+     heralds-render-at-once )
+  "Variables whose values `skg-reload' carries across the unload: from
+`skg-state', the settings `skg-client-init' made and the linkstack;
+from `heralds-minor-mode', what draws the heralds, which a user or a
+test may have set. See `skg-reload'.")
 
 (defun skg-reload ()
   "Unload *almost* all skg features and reload from disk.
@@ -53,24 +57,21 @@ hooks, no advice, just `defvar', `define-derived-mode',
 `define-key', and `defun's), so we pick up edits to them via
 plain `load-file' instead.
 
-The herald rule table (`heralds--transform-rules', fetched from
-the server at connect time) and the skgrepo label table served
-beside it (`heralds--skgrepo-labels', `heralds--foreign-skgrepos')
-are captured before the unload
-and re-installed after, since `unload-feature' on
-`heralds-minor-mode' would otherwise wipe them until the next
-connect.
+The skgrepo label table, fetched from the server at connect time
+beside the herald rules (`heralds--skgrepo-labels',
+`heralds--foreign-skgrepos'), is captured before the unload and
+re-installed after, since `unload-feature' on `heralds-minor-mode'
+would otherwise wipe it until the next connect, leaving link
+annotations without their skgrepos' owners.
 
-PITFALL: the re-install is wrapped in `unwind-protect'. The herald
-table is session-only state with no on-disk repo, so once
-`unload-feature' wipes it the only way back is the captured copy.
+PITFALL: the re-install is wrapped in `unwind-protect'. The labels
+are session-only state with no on-disk copy, so once
+`unload-feature' wipes them the only way back is the captured copy.
 If a reloaded file signals (e.g. a stray edit-in-progress), an
-unprotected re-install would be skipped and the table lost for the
-rest of the session -- the user then sees \"Heralds disabled: no
-herald rule table from the server\" on every `heralds-minor-mode'
-toggle, even though the server is fine. `unwind-protect' restores
-the table whether or not the reload itself succeeds; the reload
-error still propagates so the user can fix it.
+unprotected re-install would be skipped and the labels lost until
+the next connection. `unwind-protect' restores them whether or not
+the reload itself succeeds; the reload error still propagates so the
+user can fix it.
 
 The client settings `skg-client-init' makes (`skg-port',
 `skg-config-file-path', `skg-config-dir') and the user's navigation
@@ -94,8 +95,6 @@ the old one open beside the one it makes on its next request."
           (mapcar (lambda (sym)
                     (cons sym (and (boundp sym) (symbol-value sym))))
                   skg--reload-preserved-vars))
-         (herald-rules (and (boundp 'heralds--transform-rules)
-                            heralds--transform-rules))
          (skgrepo-labels (and (boundp 'heralds--skgrepo-labels)
                               heralds--skgrepo-labels))
          (foreign-skgrepos (and (boundp 'heralds--foreign-skgrepos)
@@ -107,14 +106,7 @@ the old one open beside the one it makes on its next request."
         (skg--reload-modules elisp-dir)
       (dolist (pair client-settings)
         (set (car pair) (cdr pair)))
-      (when herald-rules
-        ;; A load error may have aborted the reload before
-        ;; `heralds-minor-mode' was re-loaded, leaving
-        ;; `heralds-install-rules' undefined; pull it back in so we can
-        ;; still restore the captured table.
-        (unless (fboundp 'heralds-install-rules)
-          (load-file (expand-file-name "heralds-minor-mode.el" elisp-dir)))
-        (heralds-install-rules herald-rules)
+      (when skgrepo-labels
         (setq heralds--skgrepo-labels skgrepo-labels
               heralds--foreign-skgrepos foreign-skgrepos))))
   (message "skg: all modules reloaded"))
@@ -123,7 +115,8 @@ the old one open beside the one it makes on its next request."
   '( skg-buffer               ; reloaded by `load-file'; see `skg-reload'
      skg-keymaps-and-aliases  ; reloaded by `load-file'; see `skg-reload'
      skg-reload               ; the code running the reload
-     skg-log )                ; keeps the user's log settings
+     skg-log                  ; keeps the user's log settings
+     skg-test-utils )         ; the test harness a test may reload the client under
   "The client features `skg--reload-modules' does not unload.")
 
 ;; The features to unload are read from 'load-history' at each reload,
@@ -151,7 +144,7 @@ outlive the reload."
 (defun skg--reload-modules (elisp-dir)
   "Unload every skg feature and reload the client from ELISP-DIR.
 The destructive half of `skg-reload', kept separate so the
-herald-table preservation in `skg-reload' can be exercised without
+label preservation in `skg-reload' can be exercised without
 actually unloading the world.  See `skg-reload' for why
 `skg-buffer' and `skg-keymaps-and-aliases' are reloaded by hand
 rather than via `unload-feature'."

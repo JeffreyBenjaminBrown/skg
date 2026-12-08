@@ -177,6 +177,8 @@ fn run_server (
     foreign_section_warnings (&config);
   for warning in &manifest_warnings {
     tracing::warn! ("{}", warning); }
+  // GHC builds the herald script while the rest starts up.
+  env . runtime . herald_schemes . start_building_in_background ();
   let runtime = env . runtime_snapshot ();
   compute_context_rankings (
     &runtime . tantivy_index, had_id_set, all_node_gnids,

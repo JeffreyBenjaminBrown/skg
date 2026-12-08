@@ -292,10 +292,9 @@ Return (BUFFER-TEXT . LAST-MESSAGE)."
   "Reopening the stack buffer while it has unsaved edits asks first: on
 no it keeps them, on yes it redraws the stack. Reopening leaves one set
 of herald overlays, not one per opening."
-  (unless (bound-and-true-p heralds--transform-rules)
-    ;; the whole suite has them already, and may have unloaded
-    ;; skg-test-utils.el's variables by now (test-skg-reload.el)
-    (skg-test-install-herald-rules))
+  (unless (eq heralds-renderer #'skg-test--herald-script-render)
+    ;; the whole suite draws by the script already
+    (skg-test-install-herald-script))
   (let (( skg-linkstack '(("uuid-123" "My Node")) ))
     (skg-view-linkstack)
     (should heralds-minor-mode)
@@ -439,7 +438,7 @@ from the search."
   (with-temp-buffer
     (org-mode)
     (insert test-skg-goto-viewnode-id-buffer)
-    (skg-test-install-herald-rules)
+    (skg-test-install-herald-script)
     (heralds-minor-mode 1)
     (goto-char (point-min))
     (org-cycle) ;; fold the first headline's subtree

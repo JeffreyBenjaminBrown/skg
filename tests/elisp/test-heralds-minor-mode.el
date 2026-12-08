@@ -2,11 +2,12 @@
                              (file-name-directory load-file-name)))
 (require 'ert)
 (require 'heralds-minor-mode)
-(require 'skg-request-herald-rules) ;; self-heal: skg-herald-rules-ensure
+(require 'skg-request-herald-rules) ;; skg-request-herald-rules, for the label tests
 (require 'skg-request-views)      ;; the view-request gestures
 (require 'skg-request-flag-state) ;; skg--stamp-search-matching-request
 (require 'skg-request-repo)           ;; skg-request-repo, skg-request-repo-recursive
-(skg-test-install-herald-rules)
+(require 'skg-restore-requests)       ;; skg-restore-deleted-node, skg-restore-removed-membership
+(skg-test-install-herald-script)
 
 ;; (NAME METADATA TEXT STYLES CONTEXT) for each case in the file, which
 ;; the Neovim tests read too. STYLES is one style name (or "-") per
@@ -478,42 +479,156 @@ should still remove them."
     (should-not (cl-some (lambda (ov) (overlay-get ov 'heralds))
                          (overlays-in (point-min) (point-max))))))
 
-(ert-deftest test-heralds-self-heals-missing-rule-table ()
-  "Enabling heralds with a missing table re-fetches, then displays.
-The herald table is volatile session state; if it goes missing, turning
-heralds on should recover it rather than give up. Here the stubbed
-fetcher stands in for the server answering the re-request by installing
-the fixture table."
-  (let ((heralds--transform-rules nil)) ;; pretend the table was lost
-    (cl-letf (((symbol-function 'skg-request-herald-rules)
-               (lambda () (skg-test-install-herald-rules))))
-      (with-temp-buffer
-        (insert "(skg node (gnid 1) (skgRepos (nodeRepo s)) (view (rels (contains (out 2)))))\n")
-        (heralds-minor-mode 1)
-        (should heralds-minor-mode)       ;; stayed on
-        (should heralds--transform-rules) ;; table recovered
-        (should (cl-some (lambda (ov) (overlay-get ov 'display))
-                         (overlays-in (point-min) (point-max))))))))
+;; The heralds come from the herald script, by way of
+;; `heralds-renderer'. The tests above use the script itself, which
+;; answers at once (`skg-test-install-herald-script'); those below
+;; stand in for the server, which answers later.
 
-(ert-deftest test-heralds-gives-up-after-bounded-fetch-attempts ()
-  "When the server never sends a table, heralds retries a bounded number
-of times and then disables itself instead of spinning forever."
-  (let ((heralds--transform-rules nil)
-        (skg-rust-tcp-proc nil)             ;; no live connection to wait on
-        (skg-herald-rules-attempt-timeout 0.05) ;; keep the test quick
-        (calls 0))
-    (cl-letf (((symbol-function 'skg-request-herald-rules)
-               ;; Simulate a server that never answers: count the
-               ;; requests but never install a table.
-               (lambda () (setq calls (1+ calls)))))
+(defmacro test-heralds--with-late-renderer (requests &rest body)
+  "Run BODY with a `heralds-renderer' that answers later: each request
+is pushed onto REQUESTS, a variable, as (SCHEME HEADLINES CALLBACK).
+Nothing drawn before is kept."
+  (declare (indent 1))
+  `(let ((heralds-renderer (lambda (scheme headlines callback)
+                             (push (list scheme headlines callback) ,requests)))
+         (heralds-render-at-once nil)
+         (heralds--rendered (make-hash-table :test 'equal))
+         (heralds--unanswered (make-hash-table :test 'equal))
+         (heralds--wanted nil)
+         (heralds--asked nil)
+         (heralds--waiting nil)
+         (heralds--flush-timer nil)
+         (heralds--failures-reported nil))
+     (unwind-protect (progn ,@body)
+       (when heralds--flush-timer (cancel-timer heralds--flush-timer)))))
+
+(defun test-heralds--displays ()
+  "The display of each herald overlay of the buffer, in order: a
+string, or `pending' for one waiting for its herald."
+  (mapcar (lambda (ov) (if (overlay-get ov 'heralds-pending)
+                           'pending
+                         (substring-no-properties (overlay-get ov 'display))))
+          (sort (cl-remove-if-not (lambda (ov) (overlay-get ov 'heralds))
+                                  (overlays-in (point-min) (point-max)))
+                (lambda (a b) (< (overlay-start a) (overlay-start b))))))
+
+(ert-deftest test-heralds-are-asked-for-together-and-drawn-when-they-come ()
+  "Turning heralds on asks for every headline's herald in one request,
+once the command is done; meanwhile each metadata is hidden. The
+answer draws them. A headline whose herald is known is not asked for
+again."
+  (let ((requests nil))
+    (test-heralds--with-late-renderer requests
       (with-temp-buffer
-        (insert "(skg node (gnid 1))\n")
+        (org-mode)
+        (insert "* (skg node (gnid a) (view cycle)) a\n"
+                "* (skg node (gnid b) (editRequest delete)) b\n"
+                "* (skg node (gnid a) (view cycle)) a again\n")
         (heralds-minor-mode 1)
-        (should-not heralds-minor-mode)     ;; turned itself off
-        (should-not heralds--transform-rules)
-        (should (= calls skg-herald-rules-max-attempts)) ;; tried exactly N times
-        (should-not (cl-some (lambda (ov) (overlay-get ov 'display))
-                             (overlays-in (point-min) (point-max))))))))
+        (should (null requests))
+        (should (equal (test-heralds--displays) '(pending pending pending)))
+        (heralds--flush)
+        (should (= (length requests) 1))
+        (let ((request (car requests)))
+          (should (equal (nth 0 request) "default"))
+          (should (equal (mapcar #'car (nth 1 request))
+                         '("(skg node (gnid a) (view cycle))"
+                           "(skg node (gnid b) (editRequest delete))")))
+          (funcall (nth 2 request) '((("⟳" medium)) (("delete" stop)))))
+        (should (equal (test-heralds--displays) '("⟳" "delete" "⟳")))
+        (should (eq (get-text-property 0 'face (overlay-get (car (overlays-at 3)) 'display))
+                    'heralds-medium-face))
+        (goto-char (point-max))
+        (insert "* (skg node (gnid b) (editRequest delete)) b again\n")
+        (should (equal (test-heralds--displays) '("⟳" "delete" "⟳" "delete")))
+        (should (= (length requests) 1))))))
+
+(ert-deftest test-heralds-a-failure-shows-the-metadata-and-says-why-once ()
+  "When the script cannot draw (it failed to build, say), each headline
+shows its metadata, and the reason is shown once."
+  (let ((requests nil)
+        (messages nil))
+    (test-heralds--with-late-renderer requests
+      (cl-letf (((symbol-function 'message)
+                 (lambda (format &rest args)
+                   (push (apply #'format format args) messages))))
+        (with-temp-buffer
+          (org-mode)
+          (insert "* (skg node (gnid a)) a\n* (skg node (gnid b)) b\n")
+          (heralds-minor-mode 1)
+          (heralds--flush)
+          (funcall (nth 2 (car requests)) '(error "GHC could not build it"))
+          (should (null (test-heralds--displays)))
+          (should (equal messages '("Heralds: GHC could not build it"))))))))
+
+(ert-deftest test-heralds-a-request-unanswered-too-long-counts-as-lost ()
+  "A request the server never answers (the connection was lost under
+it) does not stop the heralds for good: after `heralds--answer-timeout'
+the next request goes out."
+  (let ((requests nil))
+    (test-heralds--with-late-renderer requests
+      (cl-letf (((symbol-function 'message) #'ignore))
+        (with-temp-buffer
+          (org-mode)
+          (insert "* (skg node (gnid a)) a\n")
+          (heralds-minor-mode 1)
+          (heralds--flush)
+          (setcar heralds--asked (- (car heralds--asked) heralds--answer-timeout 1))
+          (goto-char (point-max))
+          (insert "* (skg node (gnid b)) b\n")
+          (heralds--flush)
+          (should (= (length requests) 2)))))))
+
+(ert-deftest test-heralds-each-buffer-has-its-own-scheme ()
+  "A buffer draws by its own `heralds-scheme'; another keeps the
+default."
+  (let ((one (generate-new-buffer "one"))
+        (two (generate-new-buffer "two")))
+    (unwind-protect
+        (progn
+          (dolist (buffer (list one two))
+            (with-current-buffer buffer
+              (org-mode)
+              (insert "* (skg node (gnid x) (editRequest delete) (view (rels (contains (out 3))))) x\n")))
+          (with-current-buffer one
+            (setq-local heralds-scheme "relationships")
+            (heralds-minor-mode 1)
+            (should (equal (test-heralds--displays) '("C3"))))
+          (with-current-buffer two
+            (heralds-minor-mode 1)
+            (should (equal (test-heralds--displays) '("C3 delete")))))
+      (kill-buffer one)
+      (kill-buffer two))))
+
+(ert-deftest test-heralds-cycling-draws-by-the-next-scheme ()
+  "`skg-heralds-cycle-scheme' draws the buffer by the scheme after its
+own, and after the last by the first."
+  (require 'skg-request-render-heralds)
+  (cl-letf (((symbol-function 'skg-heralds-scheme-names)
+             (lambda () '("default" "relationships")))
+            ((symbol-function 'message) #'ignore))
+    (with-temp-buffer
+      (org-mode)
+      (insert "* (skg node (gnid x) (editRequest delete) (view (rels (contains (out 3))))) x\n")
+      (heralds-minor-mode 1)
+      (should (equal (test-heralds--displays) '("C3 delete")))
+      (skg-heralds-cycle-scheme)
+      (should (equal heralds-scheme "relationships"))
+      (should (equal (test-heralds--displays) '("C3")))
+      (skg-heralds-cycle-scheme)
+      (should (equal heralds-scheme "default"))
+      (should (equal (test-heralds--displays) '("C3 delete"))))))
+
+(ert-deftest test-heralds-the-server-answer-is-read-as-runs ()
+  "The server's rendered-heralds response becomes the runs the renderer
+answers with, or an error."
+  (require 'skg-request-render-heralds)
+  (should (equal (skg--rendered-heralds-of-response
+                  "((response-type rendered-heralds) (scheme \"default\") (heralds nil ((\"☮\" crucial) (\" x\" nil))))")
+                 '(nil (("☮" crucial) (" x" nil)))))
+  (should (equal (skg--rendered-heralds-of-response
+                  "((response-type rendered-heralds) (scheme \"x\") (error \"no herald scheme named x\"))")
+                 '(error "no herald scheme named x"))))
 
 (provide 'test-heralds-minor-mode)
 
@@ -541,24 +656,25 @@ the buffer included, and of no line it did not touch."
       (should (equal (funcall heralded-lines) '(2 3 5))))))
 
 (defun test-heralds--rules-reply (labels)
-  "A herald-rules reply carrying the fixture rule table and LABELS, a
-'(skgrepoLabels ...)' form, as the server sends it."
+  "A herald-rules reply carrying LABELS, a '(skgrepoLabels ...)' form,
+as the server sends it."
   (prin1-to-string
    `((response-type herald-rules)
-     (content ,(prin1-to-string heralds--transform-rules))
+     (content "(skg)")
      ,labels)))
 
 (ert-deftest test-heralds-a-reply-that-changes-the-tables-redraws-open-buffers ()
-  "Each new connection asks for the rule table: a restarted server may
-be another build, and a client drawing with an older server's table
-shows raw forms (\"⌂:(home public)\"). The reply redraws the open
-buffers' heralds when it changes a table, and not otherwise."
-  (let* ((rules heralds--transform-rules)
-         (reply-a (test-heralds--rules-reply '(skgrepoLabels ("pub" "public"))))
+  "Each new connection asks for the herald rules, for the skgrepo
+labels beside them: a restarted server may be another build. The reply
+forgets the heralds drawn, since that server's script may draw
+otherwise, and redraws the open buffers' heralds when some were drawn
+or the labels changed, and not otherwise."
+  (let* ((reply-a (test-heralds--rules-reply '(skgrepoLabels ("pub" "public"))))
          (reply-b (test-heralds--rules-reply '(skgrepoLabels ("pub" "PUB"))))
-         (heralds--transform-rules nil)
+         (heralds--rendered (make-hash-table :test 'equal))
          (heralds--skgrepo-labels nil)
          (heralds--foreign-skgrepos nil)
+         (skg-herald-rules-received nil)
          (skg-response-handler-map nil)
          (skg-lp--pending-count 0)
          (redraws 0))
@@ -570,9 +686,15 @@ buffers' heralds when it changes a table, and not otherwise."
         (skg-request-herald-rules)
         (funcall (cadr (assoc 'herald-rules skg-response-handler-map))
                  nil reply))
-      (should (equal heralds--transform-rules rules))
+      (should skg-herald-rules-received)
       (should (equal heralds--skgrepo-labels '(("pub" . "PUB"))))
-      (should (= redraws 2)))))
+      (should (= redraws 2))
+      (puthash '("default" "(skg)" nil) nil heralds--rendered)
+      (skg-request-herald-rules)
+      (funcall (cadr (assoc 'herald-rules skg-response-handler-map))
+               nil reply-b)
+      (should (= redraws 3))
+      (should (= (hash-table-count heralds--rendered) 0)))))
 
 (ert-deftest test-heralds-a-reply-warns-when-the-shared-files-differ ()
   "The herald-rules reply carries the server's 'shared/' files. When
@@ -580,8 +702,7 @@ one differs from what this Emacs loaded, the reply warns, naming it:
 an Emacs older than its server once dropped the renamed relation
 \"mentions\" from every herald, saying nothing. Matching files warn of
 nothing."
-  (let* ((rules heralds--transform-rules)
-         (same (cons 'sharedData
+  (let* ((same (cons 'sharedData
                      (mapcar (lambda (entry) (list (car entry) (cdr entry)))
                              skg-shared--loaded-texts)))
          (newer (cons 'sharedData
@@ -591,9 +712,10 @@ nothing."
                                           (concat (cdr entry) " ")
                                         (cdr entry))))
                               skg-shared--loaded-texts)))
-         (heralds--transform-rules nil)
+         (heralds--rendered (make-hash-table :test 'equal))
          (heralds--skgrepo-labels nil)
          (heralds--foreign-skgrepos nil)
+         (skg-herald-rules-received nil)
          (skg-response-handler-map nil)
          (skg-lp--pending-count 0)
          (warnings nil))
@@ -608,7 +730,7 @@ nothing."
         (funcall (cadr (assoc 'herald-rules skg-response-handler-map))
                  nil (prin1-to-string
                       `((response-type herald-rules)
-                        (content ,(prin1-to-string rules))
+                        (content "(skg)")
                         (skgrepoLabels)
                         ,shared)))))
     (should (= (length warnings) 1))
@@ -657,22 +779,24 @@ heralds', and redraws the heralds; while they stand it does nothing."
       (run-hooks 'post-command-hook) ;; intact: nothing to do
       (should-not (funcall heralded)))))
 
-(ert-deftest test-heralds-redrawing-everywhere-uses-the-new-labels ()
-  (let ((heralds--skgrepo-labels '(("pub" . "public")))
-        (heralds--foreign-skgrepos nil))
-    (with-temp-buffer
-      (insert "* (skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary)) x\n")
-      (heralds-minor-mode 1)
-      (let ((shown (lambda ()
-                     (mapconcat (lambda (ov)
-                                  (substring-no-properties
-                                   (or (overlay-get ov 'display) "")))
-                                (overlays-in (point-min) (point-max)) " "))))
-        (should (string-match-p "⌂:public" (funcall shown)))
-        (setq heralds--skgrepo-labels '(("pub" . "PUB")))
+(ert-deftest test-heralds-redrawing-everywhere-asks-the-script-anew ()
+  "After a new connection forgets the heralds drawn, redrawing every
+buffer draws what the server's script answers now."
+  (let ((requests nil))
+    (test-heralds--with-late-renderer requests
+      (with-temp-buffer
+        (org-mode)
+        (insert "* (skg node (gnid x) (skgRepos (nodeRepo pub)) (view repoBoundary)) x\n")
+        (heralds-minor-mode 1)
+        (heralds--flush)
+        (funcall (nth 2 (car requests)) '((("⌂:public" normal))))
+        (should (equal (test-heralds--displays) '("⌂:public")))
+        (heralds-forget-rendered)
         (skg--redraw-heralds-everywhere)
-        (should (string-match-p "⌂:PUB" (funcall shown)))
-        (should-not (string-match-p "⌂:public" (funcall shown)))))))
+        (heralds--flush)
+        (should (= (length requests) 2))
+        (funcall (nth 2 (car requests)) '((("⌂:PUB" normal))))
+        (should (equal (test-heralds--displays) '("⌂:PUB")))))))
 
 (ert-deftest test-heralds-a-fetch-sends-nothing-while-another-awaits-its-reply ()
   "A second request would replace the first's one-shot handler, leaving

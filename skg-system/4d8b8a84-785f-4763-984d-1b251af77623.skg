@@ -9,10 +9,13 @@ body: |2-
   =(sharedData ...)=, lets a client check that it read the same
   =shared/= tables as the server.) No
   rendered text rides in the metadata. Three heralds need what one
-  headline's metadata cannot say, so each client supplies it, before
-  the lens or in its place:
-  - =(repoBoundary (home LABEL))=: the client replaces the atom
-    =repoBoundary= in =(view ...)= with this form, LABEL looked up in
+  headline's metadata cannot say, so it is supplied before the lens
+  or in its place: by the Neovim client, and for the Emacs client by
+  the default herald scheme (below), the client sending what the
+  headlines around a headline say as its context
+  (=pendingDetachment=, =(folderChange processed|unprocessed)=):
+  - =(repoBoundary (home LABEL))=: the atom
+    =repoBoundary= in =(view ...)= is replaced with this form, LABEL looked up in
     the label table by the headline's =nodeRepo= (the =nodeRepo= itself
     when the table lacks it), and the rule renders it "⌂:LABEL". Where
     =(view ...)= holds =(attribution NAME [unverified])=, the form is
@@ -42,6 +45,7 @@ body: |2-
     'shared/herald-styles.json'.
   The conformance test counts =pendingDetachment= among the atoms the
   metadata may hold ('client_computed_atoms' in 'server/herald_conformance.rs'),
-  so that the rule table may render it. The code is
-  'heralds-from-metadata' in 'elisp/heralds-minor-mode.el' and
+  so that the rule table may render it. The code is 'heraldsByTable'
+  in 'heralds/Skg/Herald/Default.hs', with the context from
+  'heralds--context-at-point' in 'elisp/heralds-minor-mode.el', and
   'sexp_for_lens' in 'nvim/lua/skg/heralds.lua'.

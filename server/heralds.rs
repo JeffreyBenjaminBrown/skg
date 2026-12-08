@@ -1,12 +1,17 @@
 //! PURPOSE: The herald rule table for non-relationship '(skg ...)'
-//! metadata. Emacs and Neovim render semantic relationship facts and
-//! their per-character styles themselves.
+//! metadata. The Neovim client and the herald schemes render semantic
+//! relationship facts and their per-character styles themselves.
 //!
 //! The data lives here; the code that uses the data, the lens
-//! engine, lives in the clients ('elisp/skg-sexpr/skg-lens.el',
-//! 'nvim/lua/skg/sexpr/lens.lua'). Each client fetches the table over the
-//! "herald rules" endpoint at connect time and hands it, unchanged,
-//! to its engine. Rust never
+//! engine, lives in the Neovim client ('nvim/lua/skg/sexpr/lens.lua'),
+//! which fetches the table over the "herald rules" endpoint at connect
+//! time and hands it, unchanged, to its engine. The Emacs client draws
+//! by the herald schemes ('server/herald_schemes.rs'), whose default
+//! holds the same table ('defaultTable' in
+//! 'heralds/Skg/Herald/Default.hs', with its own engine,
+//! 'heralds/Skg/Herald/Lens.hs'); the test
+//! 'the_default_table_is_the_served_one' holds the two equal, so a
+//! change here is made there too. Rust never
 //! interprets labels, and takes each rule's style by name from
 //! 'shared/herald-styles.json'; the conformance test in
 //! 'tests/unit/heralds.rs' guarantees that the table and the metadata
@@ -14,7 +19,7 @@
 //! lists that vocabulary and checks the styles file).
 //!
 //! GRAMMAR (mirrored one-to-one by 'HeraldRule'; full display
-//! semantics are documented in skg-lens.el):
+//! semantics are documented in 'heralds/Skg/Herald/Rule.hs'):
 //!   RULE        ::= WHEN-BODY | [STYLE] (INTERC-BODY | SIMPLE-BODY)
 //!   INTERC-BODY ::= INTERC SEP [LABEL] CHILDREN...
 //!   WHEN-BODY   ::= WHEN LABEL... CHILDREN...
@@ -423,7 +428,7 @@ pub const RELS_SPANS_SENTINEL : &str = "__RELS_SPANS__";
 /// "skg". Rule order is presentation order, independent of the raw
 /// metadata order.
 ///
-/// A few patterns (full engine semantics in skg-lens.el):
+/// A few patterns (full engine semantics in 'heralds/Skg/Herald/Rule.hs'):
 ///
 ///   * Simple leaves -- e.g. the aliasFolder rule matches the bare atom
 ///     'aliasFolder' and emits the literal "aliases" as a message. Children

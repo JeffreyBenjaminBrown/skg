@@ -229,7 +229,7 @@ so the patch declines before any edit."
   "A 'noClaim' child shows a pending detachment only under an editable
 parent. When the patch makes its parent editable, the child, whose line
 no change hook touches, is re-heralded."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (let ((child "** (skg (vnid c) node (gnid c) (skgRepos (nodeRepo r)) noClaim) c\n"))
     (test-skg-redraw-delta--in-view
         (concat "* (skg (vnid p) node (gnid p) (skgRepos (nodeRepo r)) writeProtected) p\n"
@@ -248,7 +248,7 @@ no change hook touches, is re-heralded."
 (ert-deftest test-skg-redraw-delta-re-heralds-the-folder-above ()
   "A folder's herald reads its members. When the patch makes its one
 changed member processed, the folder's herald shows it processed too."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (let ((root-and-folder
          (concat "* (skg (vnid r) node (gnid r) (skgRepos (nodeRepo r))) r\n"
                  "** (skg (vnid f) containerFolder)\n"))

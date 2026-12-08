@@ -11,7 +11,7 @@
   "The metadata view appends, per field/value headline, the herald it
 produces -- as an overlay (never buffer text), colored tokens inside
 plain parens. Fields producing no herald get none."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (with-temp-buffer
     (insert "* skg\n** node\n** skgRepos\n*** nodeRepo\n**** main\n** writeProtected\n"
             "** noClaim\n*** true\n")
@@ -80,7 +80,7 @@ applying it untouched leaves the headline as it was."
   "Cycling editRequest from delete to none removes the delete hint
 once the command ends; point does not move, and an unchanged buffer
 is not redrawn."
-  (skg-test-install-herald-rules)
+  (skg-test-install-herald-script)
   (let ((source (generate-new-buffer "*test-sexp-edit-source*")))
     (unwind-protect
         (progn

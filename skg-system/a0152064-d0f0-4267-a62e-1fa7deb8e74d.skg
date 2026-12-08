@@ -11,7 +11,8 @@ body: |2-
   a node or a ghost it has two diff objects (=∃+=, =~+=), on an unknown
   viewnode or a restricted viewnode one relationship (=~+=), and on a property or
   a change viewnode one
-  object (=+=). The lens engines ('elisp/skg-sexpr/skg-lens.el',
-  'nvim/lua/skg/sexpr/lens.lua') document the directive, and the Rust
-  conformance tests check that each WHEN names only kind atoms and
-  carries no style.
+  object (=+=). The lens engines ('heralds/Skg/Herald/Lens.hs', which
+  the herald schemes draw with, and 'nvim/lua/skg/sexpr/lens.lua')
+  apply the table; 'heralds/Skg/Herald/Rule.hs' gives the grammar of
+  the directives, and the Rust conformance tests check that each WHEN
+  names only kind atoms and carries no style.

@@ -52,7 +52,9 @@ GNID. Fail if there is none."
   (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
 
 (defun follows-meet-herald ()
-  "The herald the user sees on the line at point."
+  "The herald the user sees on the line at point, once the server's
+herald script has drawn it."
+  (skg-test-wait-for-heralds)
   (let ((herald
          (seq-some (lambda (overlay)
                      (and (overlay-get overlay 'heralds)

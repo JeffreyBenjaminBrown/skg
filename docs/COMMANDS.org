@@ -1747,6 +1747,13 @@ metadata is shown in its full plain-text glory,
 or is instead summarized via brief 'heralds'.
 It is turned on at every view by default.
 See [[./heralds.org][the herald legend]] for the tokens and styles.
+*** C-c v H : skg-heralds-cycle-scheme
+Draws this buffer's heralds by the next herald scheme, after the one
+it uses, or after the last by the first; other buffers keep theirs.
+'skg-heralds-choose-scheme' names one with completion instead. The
+schemes are the server's herald script's; asking for them builds the
+script again, so a change to it shows. See
+[[./heralds.org::*Herald schemes][Herald schemes]].
 *** C-c v L : skg-toggle-repo-overlay-on-links
 Toggle display-only home skgrepo suffixes on Skg links in this buffer.
 The suffixes start off. Links confirmed missing are ugly and underlined
