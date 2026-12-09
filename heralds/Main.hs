@@ -3,13 +3,26 @@
 -- 'herald_schemes' names another script. Copy this file to make your
 -- own (the vocabulary is in 'Skg/Herald.hs'): each scheme is a
 -- function from a headline to its herald, and "default" draws a buffer
--- until you pick another with 'skg-heralds-cycle-scheme'.
+-- until you pick another with 'skg-heralds-cycle-scheme'. 'rainbow'
+-- colors each headline's stars and title, whatever the scheme.
 module Main (main) where
 
 import Skg.Herald
 
+-- | Red at the view's top headlines, blue halfway down, green at its
+-- deepest. How far down is the whole view's measure ('depthFraction'),
+-- so the deepest headline of a short branch stays nearer red. Give
+-- 'Nothing' to leave a headline the color of its level; C-c v r turns
+-- the colors off and on.
+rainbow :: Viewnode -> Maybe Color
+rainbow v = Just (gradient [red, blue, green] (depthFraction v))
+  where
+    red = rgb 255 96 96
+    blue = rgb 110 140 255
+    green = rgb 96 230 96
+
 main :: IO ()
-main = runSchemes
+main = runSchemesColoring rainbow
   [ ("default", defaultScheme)
 
     -- Only the relationship heralds and the property counts: "2/5M3 A2".

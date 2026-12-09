@@ -6,7 +6,7 @@
 -- >  server: (render "SCHEME" (outline ("VNID" "PARENT"|nil "METADATA")...) (draw "VNID"...))
 -- >  script: (ask (QID QUESTION)...)          -- as many rounds as the heralds need
 -- >  server: (answers (QID ANSWER)...)
--- >  script: (heralds ("VNID" HERALD (reads "GNID"...))...)
+-- >  script: (heralds ("VNID" HERALD (reads "GNID"...) [(color "#RRGGBB")])...)
 --
 -- The outline is the whole view, a parent before its children; the
 -- script draws the headlines 'draw' names. A QUESTION is one of
@@ -16,7 +16,9 @@
 -- drawn as its metadata, or its runs of text, each '("TEXT" STYLE)',
 -- STYLE a style's name or 'nil' for plain text. Its 'reads' are the
 -- nodes it asked about, and the node it shows: a save that touches
--- none of them leaves the herald as it is. A headline whose herald
+-- none of them leaves the herald as it is. Its 'color', when the
+-- script's coloring ('runSchemesColoring') gives the headline one, is
+-- what its stars and title are drawn in. A headline whose herald
 -- asks more than 'questionBudget' questions is drawn as "⋯" in the
 -- style "stop"; one whose scheme fails is drawn as nil, the failure
 -- written to standard error, which the server logs. '(schemes)' asks
@@ -24,6 +26,8 @@
 -- '(error "WHY")'.
 module Skg.Herald.Protocol
   ( runSchemes
+  , runSchemesColoring
+  , Coloring
   , renderView
   , readLabels
   ) where
@@ -41,12 +45,22 @@ import Skg.Herald.Styled (Styled, runs)
 import qualified Skg.Herald.Styled as S
 import Skg.Herald.Tables
 import Skg.Herald.Text
-import Skg.Herald.View (node, outline, vnid)
+import Skg.Herald.View (Viewnode, node, outline, vnid)
+import Skg.Herald.Color (Color, hexColor)
+
+-- | How a headline's stars and title are colored, whatever the
+-- scheme: 'Nothing' leaves the client's color for its level.
+type Coloring = Viewnode -> Maybe Color
 
 -- | Serve SCHEMES, by name, until the server closes the script's
 -- input. The server's default scheme is the one named "default".
+-- Headlines keep the colors of their levels.
 runSchemes :: [(String, Scheme)] -> IO ()
-runSchemes schemes = do
+runSchemes = runSchemesColoring (const Nothing)
+
+-- | 'runSchemes', each headline drawn in the color COLORING gives it.
+runSchemesColoring :: Coloring -> [(String, Scheme)] -> IO ()
+runSchemesColoring coloring schemes = do
   hSetBuffering stdout LineBuffering
   hSetEncoding stdin utf8
   hSetEncoding stdout utf8
@@ -62,7 +76,7 @@ runSchemes schemes = do
         eof <- isEOF
         if eof then return () else do
           line <- getLine
-          answer <- respond schemes tablesRef (askServer send receive) line
+          answer <- respond coloring schemes tablesRef (askServer send receive) line
           send answer
           loop
   loop
@@ -79,9 +93,9 @@ askServer send receive questions = do
     , [(qid, "")] <- [reads n] ]
 
 -- | The answer to one line.
-respond :: [(String, Scheme)] -> IORef (Maybe Tables)
+respond :: Coloring -> [(String, Scheme)] -> IORef (Maybe Tables)
         -> ([(Int, Sexp)] -> IO (Map.Map Int Sexp)) -> String -> IO Sexp
-respond schemes tablesRef askIt line = case parseSexp line of
+respond coloring schemes tablesRef askIt line = case parseSexp line of
   Left err -> return (failure ("unreadable request: " ++ err))
   Right request@(List (Atom "init" : _)) ->
     case tablesFrom (sharedFiles request) (readLabels request) of
@@ -97,7 +111,9 @@ respond schemes tablesRef askIt line = case parseSexp line of
       (_, Nothing) -> return (failure ("no herald scheme named " ++ name))
       (Just tables, Just scheme) -> do
         drawn <- renderView askIt tables scheme (outlineRows request) (drawList request)
-        return (List (Atom "heralds" : map heraldSexp drawn))
+        colors <- colorsOf coloring tables (outlineRows request)
+        return (List (Atom "heralds" : [ heraldSexp d (Map.lookup v colors)
+                                       | d@(v, _, _) <- drawn ]))
   Right other -> return (failure ("unknown request: " ++ take 80 (renderSexp other)))
   where
     schemeNames = List (Atom "schemes" : map (Str . fst) schemes)
@@ -117,13 +133,31 @@ outlineRows request =
 drawList :: Sexp -> [String]
 drawList request = [ v | Just d <- [firstChildLabeled "draw" request], Str v <- children d ]
 
-heraldSexp :: (String, Maybe Styled, [String]) -> Sexp
-heraldSexp (v, herald, readSet) =
-  List [ Str v
-       , case herald of
-           Nothing -> Atom "nil"
-           Just text' -> List [ List [Str t, maybe (Atom "nil") Atom style] | (t, style) <- runs text' ]
-       , List (Atom "reads" : map Str readSet) ]
+heraldSexp :: (String, Maybe Styled, [String]) -> Maybe Color -> Sexp
+heraldSexp (v, herald, readSet) color =
+  List ([ Str v
+        , case herald of
+            Nothing -> Atom "nil"
+            Just text' -> List [ List [Str t, maybe (Atom "nil") Atom style] | (t, style) <- runs text' ]
+        , List (Atom "reads" : map Str readSet) ]
+        ++ [ List [Atom "color", Str (hexColor c)] | Just c <- [color] ])
+
+-- | Each headline's color, by its viewnode ID; a coloring that fails
+-- on one leaves it uncolored, the failure written to standard error.
+colorsOf :: Coloring -> Tables -> [(String, Maybe String, Sexp)] -> IO (Map.Map String Color)
+colorsOf coloring tables rows = do
+  found <- mapM one (outline tables rows)
+  return (Map.fromList [ (v, c) | Just (v, c) <- found ])
+  where
+    one v = do
+      result <- try (evaluate (fmap forceColor (coloring v)))
+      case result of
+        Left err -> do
+          hPutStrLn stderr ("headline coloring failed on " ++ vnid v ++ ": "
+                            ++ show (err :: SomeException))
+          return Nothing
+        Right color -> return (fmap (\c -> (vnid v, c)) color)
+    forceColor c = length (hexColor c) `seq` c
 
 -- | A drawn headline as it waits for answers.
 data Pending = Pending

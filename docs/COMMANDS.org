@@ -305,18 +305,24 @@ leaves out every hit, that is the whole answer, after "No hit has a
 short enough title."
 *** C-c f RET : skg-find-fast
 Go to a node by typing its title, completing it with TAB: the fast
-search, beside the menu search (=C-c f m=), for a title you know.
+search, beside the menu search (=C-c f m=), for a title you know. An
+alias counts as a title throughout: it is offered, completed and
+matched as one, and takes you to its node.
 
 TAB extends what you typed as far as every title it is part of
 agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
 starting with =a=, to =ax=, whether or not =ax= is itself a title.
 It then lists the other titles it is part of, one per line, in the
-buffer =*skg titles*=; RET or a click on one there puts it in the
-minibuffer. A title is offered when the text stands in it starting
-where one of its words starts, case ignored: so it completes
-rightward within a word (=lo= to =love=), and finds the text in both
-directions across words (=love= offers =justice & love=), never
-leftward within a word (=as= does not offer =nmas=). Titles of more
+buffer =*skg titles*=, the menu. A title is offered when the text
+stands in it starting where one of its words starts, case ignored:
+so it completes rightward within a word (=lo= to =love=), and finds
+the text in both directions across words (=love= offers =justice &
+love=), never leftward within a word (=as= does not offer =nmas=). A
+title is offered too when each word you typed begins a word of it,
+in order, with other words between: =skg- re= offers =skg-system:
+the README=. Such titles are listed after the others; while any is
+offered TAB extends the text only when it is the one title offered,
+and then to the whole of it. Titles of more
 than five words are never offered, though typing one whole still
 finds its node; neither are those of nodes flagged
 =NoSearchMatching=, or those the skgrepo restriction keeps out. At
@@ -325,16 +331,32 @@ most 100 are listed, with how many more there are.
 After the text TAB writes, in the nonstandard herald style, =(Matched.
 C-f for yet more.)= when a node has it as its title and longer titles
 hold it too, =(No match. C-f for yet more.)= when no node has it but
-longer titles hold it, and =(No match.)= when no title does; =C-f= in
-the minibuffer lists those titles again. Typing erases the note.
+longer titles hold it, and =(No match.)= when no title does. Typing
+erases the note.
 
-RET:
-- when one node has the text as its title (case ignored), goes
-  there, as =C-c g i= does;
-- when several do, runs the menu search (=C-c f m=) on it;
-- when none does, asks for the skgrepo, as the clone does ("Repo for
-  the new node "TITLE" (default SKGREPO): "), makes a node with that
-  title and nothing else, and goes there.
+The other keys, in the minibuffer:
+- =C-n= and =C-p= (or the down and up arrows) step to the next or
+  previous title the menu shows, marking it there and putting it in
+  the minibuffer, so that RET takes it. They wrap around. With no
+  menu yet, they list the titles offered for what you typed first.
+- =C-f= moves into the menu.
+- RET, when one node has the text as a title (case ignored), goes
+  there, as =C-c g i= does; when several do, runs the menu search
+  (=C-c f m=) on it. When none does, RET moves into the menu, as
+  =C-f= does.
+
+In the menu, whose header line names its keys:
+- RET, or a click, on a title goes to its node, as RET in the
+  minibuffer would.
+- =n= and =p= move.
+- =C-f=, or RET on the line "Search everything for what you typed",
+  is the bigger menu: the menu search (=C-c f m=) on what you typed.
+- RET on the last line, "Make a node with what you typed as its
+  title", asks for the skgrepo, as the clone does ("Repo for the new
+  node "TITLE" (default SKGREPO): "), makes a node with that title
+  and nothing else, and goes there.
+- =q= goes back to the minibuffer, to type more.
+So =C-f= twice, from the minibuffer, is the bigger menu.
 *** C-c f m   : skg-find-menu
 Text search across titles and aliases, returning every
 matching node.
@@ -588,9 +610,10 @@ takes the place of the search's going there.
 *** C-c e RET : skg-mention-fast
 As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
 node, labelled with its title as the node spells it, instead of going
-there. When several nodes have the title, it runs =C-c e l='s search,
-whose =C-c C-c= picks one. When none does, it makes the node, inserts
-the link, then goes to the new node. As with =C-c e l=, the buffer is
+there. The keys are the same. When several nodes have the title, or
+you ask the menu for the bigger menu, it runs =C-c e l='s search,
+whose =C-c C-c= picks one. When you make a node from the menu, it
+inserts the link, then goes to the new node. As with =C-c e l=, the buffer is
 not saved.
 *** C-c e l   : skg-mention-menu
 Search-then-link: pick a result, return here, get a link.
@@ -1592,6 +1615,15 @@ the body, point moves to the start of the headline. A bodyless
 headline is left alone unless its children need to be revealed.
 *** C-c v r : skg-toggle-rainbow-headlines
 Turns the rainbow of headline colors off in every view, or back on.
+On, each headline's stars and title are drawn in the color the herald
+script gives it: by default red at the view's top headlines, blue
+halfway down and green at its deepest, blending between. How far
+down is measured against the deepest headline of the whole buffer,
+not of the headline's own branch, so the deepest headline of a short
+branch stays nearer red than green. The colors are the script's
+=rainbow=, in 'heralds/Main.hs' (see [[./heralds.org::*Herald
+schemes][Herald schemes]]); a headline the script gives no color,
+as one typed since the last save, takes its level's.
 Off, each headline's stars and title are drawn in the view's default
 face (white on black), whatever their level; the heralds, links and
 TODO keywords keep their colors. On is the default; to start with it

@@ -33,9 +33,21 @@
             skg--title-matched-note)
      "ax is a title, and longer ones exist")
     (test-title--check
-     (equal (with-current-buffer skg--title-completion-list-buffer (buffer-string))
-            "axb\nnj ax\n")
-     "the longer titles are listed one per line"))
+     (string-prefix-p "axb\nnj ax\n\n"
+                      (with-current-buffer skg--title-completion-list-buffer (buffer-string)))
+     "the longer titles are listed one per line, then the menu's own lines")
+    (erase-buffer)
+    (insert "n a")
+    (skg-title-complete)
+    (test-title--check (equal (buffer-string) "nj ax")
+                       "TAB completes n a, its words beginning those of one title, to nj ax: %S"
+                       (buffer-string))
+    (erase-buffer)
+    (insert "zeb")
+    (skg-title-complete)
+    (test-title--check (equal (buffer-string) "zebra crossing")
+                       "TAB completes an alias as a title: %S" (buffer-string)))
+
   (setq integration-test-phase "RET on a title")
   (skg--title-act "AX" nil)
   (skg-test-wait-for (lambda () (test-title--view-showing "(gnid ax)")))
@@ -74,6 +86,11 @@
       (test-title--check
        (file-exists-p (expand-file-name (concat gnid ".skg") "data/owned/skg-data"))
        "the new node is on disk")))
+  (setq integration-test-phase "RET on an alias")
+  (let ((visited nil))
+    (cl-letf (((symbol-function 'skg-goto-by-id) (lambda (gnid &rest _) (setq visited gnid))))
+      (skg--title-act "Zebra Crossing" nil))
+    (test-title--check (equal visited "axb") "RET on an alias goes to its node: %S" visited))
   (message "✓ PASS: title completion")
   (kill-emacs 0))
 

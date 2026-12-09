@@ -479,6 +479,38 @@ metadata when the server drew none."
     (should (eq (get-text-property 0 'face (overlay-get (car (overlays-at 3)) 'display))
                 'heralds-medium-face))))
 
+(ert-deftest test-heralds-a-headline-takes-the-color-the-script-gives ()
+  "A herald's color rides on an overlay of its line, and colors the
+headline's level face; a partial message drawing a headline anew
+without one takes it away."
+  (require 'skg-buffer)
+  (test-heralds--in-a-view
+      '("* (skg (vnid 1) node (gnid a)) a"
+        "** (skg (vnid 2) node (gnid b)) b")
+    (test-heralds--send '((view "v") (complete t)
+                          (heralds ("1" nil "#ff6060") ("2" (("x" nil)) "#60e660"))))
+    (let ((color-on-line
+           (lambda (line)
+             (save-excursion
+               (goto-char (point-min))
+               (forward-line (1- line))
+               (seq-some (lambda (ov) (overlay-get ov 'skg-headline-color))
+                         (overlays-in (line-beginning-position) (line-end-position)))))))
+      (should (equal (funcall color-on-line 1) "#ff6060"))
+      (should (equal (funcall color-on-line 2) "#60e660"))
+      (cl-letf (((symbol-function 'derived-mode-p) (lambda (&rest _) t)))
+        (goto-char (point-min))
+        (forward-line 1)
+        (looking-at "\\*+ ")
+        (should (equal (skg--headline-color-face 'org-level-2)
+                       '(:foreground "#60e660" :inherit org-level-2)))
+        (should (eq (skg--headline-color-face 'org-hide) 'org-hide))
+        (let ((skg-rainbow-headlines nil))
+          (should (eq (skg--headline-color-face 'org-level-2) 'org-level-2))))
+      (test-heralds--send '((view "v") (complete nil) (heralds ("2" (("y" nil))))))
+      (should-not (funcall color-on-line 2))
+      (should (equal (funcall color-on-line 1) "#ff6060")))))
+
 (ert-deftest test-heralds-a-partial-message-replaces-only-the-headlines-it-names ()
   "A message with '(complete nil)' replaces the heralds it names, and
 keeps the rest; one with '(complete t)' replaces them all."

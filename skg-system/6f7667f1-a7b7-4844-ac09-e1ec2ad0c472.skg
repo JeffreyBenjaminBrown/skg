@@ -3,7 +3,8 @@ pid: 6f7667f1-a7b7-4844-ac09-e1ec2ad0c472
 body: |2-
   As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
   node, labelled with its title as the node spells it, instead of going
-  there. When several nodes have the title, it runs =C-c e l='s search,
-  whose =C-c C-c= picks one. When none does, it makes the node, inserts
-  the link, then goes to the new node. As with =C-c e l=, the buffer is
+  there. The keys are the same. When several nodes have the title, or
+  you ask the menu for the bigger menu, it runs =C-c e l='s search,
+  whose =C-c C-c= picks one. When you make a node from the menu, it
+  inserts the link, then goes to the new node. As with =C-c e l=, the buffer is
   not saved.

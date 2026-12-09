@@ -26,9 +26,10 @@ was sent, newest first."
        (string-trim (overlay-get skg--title-note-overlay 'after-string))))
 
 (defun test-skg-title--listed ()
-  "The lines of the list of offered titles."
+  "The lines of the list of offered titles, before the blank line that
+precedes the menu's last two lines."
   (with-current-buffer skg--title-completion-list-buffer
-    (split-string (buffer-string) "\n" t)))
+    (split-string (car (split-string (buffer-string) "\n\n")) "\n" t)))
 
 (ert-deftest test-skg-title-complete-extends-lists-and-notes-superstrings ()
   "From a, TAB writes ax, lists axb and axc one per line, and says that
@@ -141,8 +142,54 @@ default, makes the node, links to it, and goes there."
     (should (eq (lookup-key map (kbd "C-c e RET")) #'skg-mention-fast))
     (should (eq (lookup-key map (kbd "C-c e l")) #'skg-mention-menu)))
   (should (eq (lookup-key skg--title-completion-map (kbd "TAB")) #'skg-title-complete))
-  (should (eq (lookup-key skg--title-completion-map (kbd "C-f"))
-              #'skg-title-show-offered)))
+  (should (eq (lookup-key skg--title-completion-map (kbd "C-f")) #'skg-title-goto-menu))
+  (should (eq (lookup-key skg--title-completion-map (kbd "C-n")) #'skg-title-next))
+  (should (eq (lookup-key skg--title-completion-map (kbd "C-p")) #'skg-title-previous))
+  (should (eq (lookup-key skg--title-completion-map (kbd "RET")) #'skg-title-ret))
+  (should (eq (lookup-key skg--title-menu-map (kbd "C-f")) #'skg-title-bigger-menu)))
+
+(ert-deftest test-skg-title-next-and-previous-step-through-the-menu ()
+  "C-n puts the first listed title in the minibuffer and marks it; C-p
+from there wraps to the last."
+  (test-skg-title--with-answers
+      '(((response-type complete-title) (completed "a") (exact-ids ())
+         (listed ("ab" "ac" "ad")) (offered-count "3")))
+    (with-temp-buffer
+      (insert "a")
+      (cl-letf (((symbol-function 'minibuffer-contents)
+                 (lambda () (buffer-string)))
+                ((symbol-function 'delete-minibuffer-contents)
+                 (lambda () (erase-buffer))))
+        (setq skg--title-offered nil skg--title-index nil)
+        (skg-title-next)
+        (should (equal (buffer-string) "ab"))
+        (should (equal (alist-get 'extend (car requests)) "false"))
+        (skg-title-next)
+        (should (equal (buffer-string) "ac"))
+        (with-current-buffer skg--title-completion-list-buffer
+          (should (equal (buffer-substring (overlay-start skg--title-highlight)
+                                           (overlay-end skg--title-highlight))
+                         "ac")))
+        (skg-title-previous)
+        (skg-title-previous)
+        (should (equal (buffer-string) "ad"))))))
+
+(ert-deftest test-skg-title-act-searches-or-makes-when-asked ()
+  "The menu's last lines: ACTION `search' runs the menu search; `create'
+makes the node though no title was asked about."
+  (let ((searched nil) (visited nil))
+    (cl-letf (((symbol-function 'skg-find-menu) (lambda (terms &optional _) (setq searched terms)))
+              ((symbol-function 'skg-goto-by-id) (lambda (gnid &rest _) (setq visited gnid)))
+              ((symbol-function 'skg--completing-read-with-cycle) (lambda (&rest _) "")))
+      (test-skg-title--with-answers '()
+        (skg--title-act "ax" nil 'search)
+        (should (equal searched "ax"))
+        (should-not requests))
+      (test-skg-title--with-answers
+          '(((response-type create-titled-node) (choose-skgrepo ("mine")))
+            ((response-type create-titled-node) (node-id "n2")))
+        (skg--title-act "ax" nil 'create)
+        (should (equal visited "n2"))))))
 
 (provide 'test-skg-title-completion)
 

@@ -2,7 +2,8 @@
 -- herald script is a Haskell program whose 'main' is 'runSchemes'
 -- applied to its schemes, by name; the one named "default" draws a
 -- buffer unless the user picks another (see 'docs/heralds.org',
--- "Herald schemes").
+-- "Herald schemes"). With 'runSchemesColoring' it also says what
+-- color each headline's stars and title are drawn in.
 --
 -- A scheme is a function from a headline ('Viewnode') to its herald
 -- ('Herald'), in 'Query', so that it may ask about the graph:
@@ -22,6 +23,12 @@ module Skg.Herald
   ( -- * Schemes
     Scheme
   , runSchemes
+  , runSchemesColoring
+  , Coloring
+    -- * Headline colors ('Skg.Herald.Color')
+  , Color
+  , rgb
+  , gradient
     -- * The view ('Skg.Herald.View')
   , Viewnode
   , vnid
@@ -37,6 +44,8 @@ module Skg.Herald
   , root
   , siblings
   , depth
+  , viewDepth
+  , depthFraction
   , isFolder
   , pendingDetachment
   , FolderChange (..)
@@ -85,6 +94,7 @@ module Skg.Herald
   ) where
 
 import Control.Monad (filterM)
+import Skg.Herald.Color
 import Skg.Herald.Default
 import Skg.Herald.Protocol
 import Skg.Herald.Query

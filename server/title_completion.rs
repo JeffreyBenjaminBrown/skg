@@ -1,20 +1,26 @@
 //! Completing a node's title as it is typed ('docs/COMMANDS.org',
-//! "C-c f t"). A title is offered for the typed text when the text
+//! "C-c f RET"). An alias counts as a title everywhere here: it is
+//! offered, completed and matched exactly as a title is, and names
+//! its node. A title is offered for the typed text when the text
 //! stands in it starting where one of its words starts: so the text
 //! extends rightward within a word ("lo" offers "love") and in both
 //! directions across words ("love" offers "justice & love"), never
-//! leftward within a word ("as" does not offer "nmas"). Case is
-//! ignored. Titles of more than 'MAX_COMPLETED_TITLE_WORDS'
-//! whitespace-separated words are never offered, though typing one
-//! whole still finds its node.
+//! leftward within a word ("as" does not offer "nmas"). It is offered
+//! too when each typed word begins a word of the title, in order,
+//! with other words between ("skg- re" offers "skg-system: the
+//! README"). Case is ignored. Titles of more than
+//! 'MAX_COMPLETED_TITLE_WORDS' whitespace-separated words are never
+//! offered, though typing one whole still finds its node.
 //!
 //! The completion ('complete_title') extends the text by what every
-//! offered title continues it with, the mandatory extension; lists
-//! the titles offered, other than the completed text itself; and
-//! names the nodes whose title the completed text is.
+//! offered title continues it with, the mandatory extension, when the
+//! text stands whole in each; when words stand between, it extends
+//! only to the one title offered, if just one is. It lists the titles
+//! offered, other than the completed text itself, and names the nodes
+//! whose title the completed text is.
 //!
 //! The titles come from the search index ('title_entries'), each
-//! node's primary title with its links reduced to their labels,
+//! node's primary title and aliases with links reduced to their labels,
 //! leaving out nodes that must not match a search, and those the
 //! skgrepo restriction keeps out, and under a restriction, the
 //! overPrivateText telescopes, as a search does before the user lets
@@ -26,9 +32,7 @@ use crate::types::misc::{ID, SkgrepoName, TantivyIndex};
 
 use std::sync::{Arc, Mutex};
 use tantivy::collector::DocSetCollector;
-use tantivy::query::TermQuery;
-use tantivy::schema::IndexRecordOption;
-use tantivy::{Searcher, TantivyDocument, Term};
+use tantivy::{Searcher, TantivyDocument};
 
 /// Titles longer than this many words are never offered.
 pub const MAX_COMPLETED_TITLE_WORDS : usize = 5;
@@ -36,7 +40,7 @@ pub const MAX_COMPLETED_TITLE_WORDS : usize = 5;
 /// At most this many titles are listed.
 pub const MAX_LISTED_TITLES : usize = 100;
 
-/// One node's title, as completion reads it.
+/// One node's title or alias, as completion reads it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TitleEntry {
   pub gnid                    : ID,
@@ -50,13 +54,15 @@ pub struct TitleEntry {
 pub struct TitleCompletion {
   /// The typed text and its mandatory extension.
   pub completed      : String,
-  /// The nodes whose title is 'completed', case ignored.
+  /// The nodes whose title or an alias is 'completed', case ignored,
+  /// each once.
   pub exact_gnids    : Vec<ID>,
-  /// The title of the first of them, as it spells it.
+  /// The first such title or alias, as it is spelled.
   pub exact_title    : Option<String>,
   /// The titles offered other than 'completed', at most
   /// 'MAX_LISTED_TITLES': first those the text begins, then those it
-  /// stands later in, each group shortest first.
+  /// stands later in, then those its words begin with words between,
+  /// each group shortest first.
   pub listed         : Vec<String>,
   /// How many titles other than 'completed' are offered, listed or not.
   pub offered_count  : usize,
@@ -71,35 +77,57 @@ pub fn complete_title (
 ) -> TitleCompletion {
   let typed : Vec<char> = text . chars () . collect ();
   let typed_lower : Vec<char> = lowered (&typed);
-  let mut offered : Vec<(bool, Vec<char>)> = Vec::new (); // (text begins it, title)
+  // (how the text stands in it, title); 'Placement' orders the groups.
+  let mut offered : Vec<(Placement, Vec<char>)> = Vec::new ();
   let mut continuations : Vec<Vec<char>> = Vec::new ();
   if ! text . trim () . is_empty () {
     for entry in entries {
       if entry . title . split_whitespace () . count () > MAX_COMPLETED_TITLE_WORDS {
         continue; }
       let title : Vec<char> = entry . title . chars () . collect ();
-      let starts : Vec<usize> = word_aligned_starts (&lowered (&title), &typed_lower);
-      if starts . is_empty () { continue; }
+      let title_lower : Vec<char> = lowered (&title);
+      let starts : Vec<usize> = word_aligned_starts (&title_lower, &typed_lower);
+      if starts . is_empty () {
+        if words_begin_words (&title_lower, &typed_lower) {
+          offered . push ( (Placement::WordsBetween, title) ); }
+        continue; }
       for start in &starts {
         continuations . push ( title [ start + typed . len () .. ] . to_vec () ); }
-      offered . push ( (starts [0] == 0, title) ); }}
+      offered . push ( ( if starts [0] == 0 { Placement::Begins }
+                         else { Placement::Later },
+                         title ) ); }}
   let extension : Vec<char> =
-    if extend { common_prefix (&continuations) } else { Vec::new () };
-  let completed : String =
-    typed . iter () . chain (extension . iter ()) . collect ();
+    if ! extend { Vec::new () }
+    else if offered . iter () . all ( |(placement, _)| *placement != Placement::WordsBetween ) {
+      common_prefix (&continuations) }
+    else { Vec::new () };
+  let sole_title : Option<String> = {
+    let mut distinct : Vec<Vec<char>> =
+      offered . iter () . map ( |(_, title)| lowered (title) ) . collect ();
+    distinct . sort ();
+    distinct . dedup ();
+    if extend && distinct . len () == 1
+       && offered . iter () . any ( |(placement, _)| *placement == Placement::WordsBetween )
+    { offered . first () . map ( |(_, title)| title . iter () . collect () ) }
+    else { None } };
+  let completed : String = sole_title . unwrap_or_else ( ||
+    typed . iter () . chain (extension . iter ()) . collect () );
   let completed_lower : Vec<char> = lowered ( &completed . chars () . collect::<Vec<char>> () );
   let exact : Vec<&TitleEntry> = entries . iter ()
     . filter ( |entry| ! completed . trim () . is_empty ()
                && lowered ( &entry . title . chars () . collect::<Vec<char>> () )
                   == completed_lower )
     . collect ();
-  let exact_gnids : Vec<ID> = exact . iter () . map ( |entry| entry . gnid . clone () ) . collect ();
+  let mut exact_gnids : Vec<ID> = Vec::new ();
+  for entry in &exact {
+    if ! exact_gnids . contains (&entry . gnid) {
+      exact_gnids . push ( entry . gnid . clone () ); }}
   let exact_title : Option<String> = exact . first () . map ( |entry| entry . title . clone () );
-  let mut others : Vec<(bool, Vec<char>)> = offered . into_iter ()
+  let mut others : Vec<(Placement, Vec<char>)> = offered . into_iter ()
     . filter ( |(_, title)| lowered (title) != completed_lower )
     . collect ();
-  others . sort_by ( |(a_begins, a), (b_begins, b)|
-    b_begins . cmp (a_begins)
+  others . sort_by ( |(a_placement, a), (b_placement, b)|
+    a_placement . cmp (b_placement)
       . then ( a . len () . cmp (&b . len ()) )
       . then ( lowered (a) . cmp (&lowered (b)) )
       . then ( a . cmp (b) ));
@@ -110,6 +138,32 @@ pub fn complete_title (
     . map ( |(_, title)| title . into_iter () . collect () )
     . collect ();
   TitleCompletion { completed, exact_gnids, exact_title, listed, offered_count } }
+
+/// How the typed text stands in an offered title, the order the
+/// titles are listed in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Placement {
+  /// The title begins with it.
+  Begins,
+  /// It stands whole later in the title, from a word's start.
+  Later,
+  /// Each of its words begins a word of the title, in order, other
+  /// words standing between.
+  WordsBetween,
+}
+
+/// Whether each word of 'typed' begins a word of 'title', both
+/// lowered, each a later word than the one before. Taking the first
+/// word each can begin is as good as any choice.
+fn words_begin_words (
+  title : &[char],
+  typed : &[char],
+) -> bool {
+  let title_text : String = title . iter () . collect ();
+  let typed_text : String = typed . iter () . collect ();
+  let mut title_words = title_text . split_whitespace ();
+  typed_text . split_whitespace () . all ( |word|
+    title_words . any ( |title_word| title_word . starts_with (word) )) }
 
 /// Where 'typed' stands in 'title', both lowered, starting where a
 /// word of 'title' starts.
@@ -172,7 +226,7 @@ pub fn refresh_titles_in_background (
   let tantivy_index : TantivyIndex = tantivy_index . clone ();
   std::thread::spawn ( move || { all_title_entries (&tantivy_index); } ); }
 
-/// Every primary title the index holds that may match a search, read
+/// Every title and alias the index holds that may match a search, read
 /// once per generation of the index. The searcher is taken under the
 /// lock, so a refresh that waited for it never replaces newer titles
 /// with older ones.
@@ -196,9 +250,8 @@ fn read_title_entries (
   tantivy_index : &TantivyIndex,
   searcher      : &Searcher,
 ) -> Vec<TitleEntry> {
-  let query : TermQuery = TermQuery::new (
-    Term::from_field_text (tantivy_index . is_title_field, "true"),
-    IndexRecordOption::Basic );
+  // Every document of a title or an alias: each has a 'title_or_alias'.
+  let query : tantivy::query::AllQuery = tantivy::query::AllQuery;
   let addresses = match searcher . search (&query, &DocSetCollector) {
     Ok (addresses) => addresses,
     Err (e) => {

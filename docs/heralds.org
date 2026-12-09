@@ -494,7 +494,27 @@ root). The server builds it into =CONFIG.running/.heralds-build/=,
 with the library 'heralds/Skg/Herald/' on its search path, and the
 script's own folder, so a script can keep helper modules beside it.
 It needs =ghc= on the PATH (or =$SKG_GHC=). Its =main= is
-=runSchemes= applied to the schemes by name. This one draws, before
+=runSchemes= applied to the schemes by name, or
+=runSchemesColoring COLORING= applied to them, COLORING saying what
+color each headline's stars and title are drawn in, whatever the
+scheme. 'heralds/Main.hs' colors them with =rainbow=:
+
+#+begin_src haskell
+rainbow :: Viewnode -> Maybe Color
+rainbow v = Just (gradient [red, blue, green] (depthFraction v))
+  where
+    red = rgb 255 96 96
+    blue = rgb 110 140 255
+    green = rgb 96 230 96
+#+end_src
+
+=depthFraction= is 0 at a headline with no parent and 1 at the view's
+deepest headlines (=viewDepth=), so the deepest headline of a short
+branch stays short of green. =gradient= blends evenly spaced colors;
+=rgb= makes one. =Nothing= leaves a headline its level's color, as
+does =runSchemes=. =C-c v r= turns the colors off and on.
+
+This one draws, before
 the default heralds, how many of a node's containers the user owns,
 of how many, and how many of its content link to one of the three
 nearest nodes above it in the view, and how many do not:
@@ -528,7 +548,8 @@ lists the whole vocabulary:
   ("node", "alias", "containerFolder", ...), the =node= it shows, if
   any, =has= (whether its metadata holds an atom), =fact= (a part of
   its metadata, by path), its =parent=, =children=, =ancestors=,
-  =ancestorNodes=, =siblings=, =root= and =depth=, and what the next
+  =ancestorNodes=, =siblings=, =root=, =depth=, =viewDepth= and
+  =depthFraction=, and what the next
   save would do to it: =pendingDetachment= and =folderChange=.
 - The graph, as the last save left it and the view's skgrepo
   restriction shows it ('Skg.Herald.Query'): a node's =containers=,

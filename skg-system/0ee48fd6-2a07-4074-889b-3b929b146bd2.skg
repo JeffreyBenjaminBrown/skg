@@ -10,9 +10,11 @@ body: |2-
       Emacs client asks on every new connection.
   - The heralds come as an LP message of response-type "view-heralds":
     =((view "ID") (scheme "NAME") (complete t|nil) (heralds ("VNID"
-    HERALD)...))=, HERALD =nil= for a headline drawn as its metadata,
-    or its runs of text, =(("TEXT" STYLE)...)=, STYLE a style of
-    'shared/herald-styles.json' or =nil= for plain text. With
+    HERALD ["#RRGGBB"])...))=, HERALD =nil= for a headline drawn as its
+    metadata, or its runs of text, =(("TEXT" STYLE)...)=, STYLE a style
+    of 'shared/herald-styles.json' or =nil= for plain text. The color,
+    when the script gives the headline one, is what its stars and title
+    are drawn in. With
     =(complete t)= they are every headline's, and replace what the
     client had; with =(complete nil)= they replace only the headlines
     named. Or =((view "ID") (scheme "NAME") (error "MESSAGE"))=: the
@@ -48,7 +50,9 @@ body: |2-
     about the graph, each =(NAME "GNID" ...)=, which the server answers
     =(answers (QID ANSWER)...)= ('server/herald_questions.rs'), as many
     rounds as it asks; and at last =(heralds ("VNID" HERALD (reads
-    "GNID"...))...)=, each herald with the nodes it asked about. A
+    "GNID"...) [(color "#RRGGBB")])...)=, each herald with the nodes it
+    asked about, and the headline's color if its coloring gave one
+    (=runSchemesColoring=). A
     script that dies, or takes more than 20 seconds, is stopped, and
     started again at the next request; what it writes to its standard
     error is logged.

@@ -5,11 +5,13 @@
 //! unprompted, the heralds that changed:
 //!
 //!   ((response-type view-heralds) (view "ID") (scheme "NAME") (complete t|nil)
-//!    (heralds ("VNID" HERALD)...))
+//!    (heralds ("VNID" HERALD ["#RRGGBB"])...))
 //!   or: ((response-type view-heralds) (view "ID") (scheme "NAME") (error "WHY"))
 //!
 //! HERALD is nil, for a headline drawn as its metadata, or its runs of
-//! text, each ("TEXT" STYLE), STYLE a style's name or nil. With
+//! text, each ("TEXT" STYLE), STYLE a style's name or nil. The color,
+//! when the script's coloring gives the headline one, is what its
+//! stars and title are drawn in. With
 //! '(complete t)' the heralds are every headline's, and replace what
 //! the client had; with '(complete nil)' they replace only the
 //! headlines named.
@@ -79,6 +81,28 @@ struct SentHeralds {
   generation : u64,
   /// Each headline's herald, as sent, and the nodes it read.
   by_vnid    : HashMap<String, (String, Vec<ID>)>,
+}
+
+/// One headline as the script drew it.
+pub struct DrawnHerald {
+  pub vnid   : String,
+  /// Its herald as the script wrote it.
+  pub herald : String,
+  /// Its color, "#rrggbb", if the script's coloring gave one.
+  pub color  : Option<String>,
+  /// The nodes it read.
+  pub reads  : Vec<ID>,
+}
+
+impl DrawnHerald {
+  /// '("VNID" HERALD ["#RRGGBB"])', as the client takes it.
+  fn for_client (
+    &self,
+  ) -> String {
+    match &self . color {
+      Some (color) => format! ( " ({} {} {})", quote_for_script (&self . vnid),
+                                self . herald, quote_sexp_string (color) ),
+      None => format! ( " ({} {})", quote_for_script (&self . vnid), self . herald ), }}
 }
 
 /// The nodes this connection's saves touched (with their
@@ -203,8 +227,7 @@ pub fn handle_draw_edited_request (
     Ok (drawn) => format! (
       "((response-type {}) (view {}) (scheme {}) (complete nil) (heralds{}))",
       TcpToClient::ViewHeralds . repr_in_client (), view_text, quote_sexp_string (&scheme),
-      drawn . iter () . map ( |(vnid, herald, _)| format! (
-        " ({} {})", quote_for_script (vnid), herald )) . collect::<String> () ),
+      drawn . iter () . map (DrawnHerald::for_client) . collect::<String> () ),
     Err (why) => format! (
       "((response-type {}) (view {}) (scheme {}) (error {}))",
       TcpToClient::ViewHeralds . repr_in_client (), view_text,
@@ -247,7 +270,7 @@ pub fn handle_draw_metadata_request (
     &env . runtime . herald_schemes, &runtime, restriction, &scheme, &outline, &draw ) {
     Ok (drawn) => {
       let by_vnid : HashMap<String, String> = drawn . into_iter ()
-        . map ( |(vnid, herald, _)| (vnid, herald) ) . collect ();
+        . map ( |d| (d . vnid, d . herald) ) . collect ();
       format! ( "(heralds{})", draw . iter () . map ( |vnid| format! ( " {}",
         by_vnid . get (vnid) . map_or ("nil", String::as_str) )) . collect::<String> () ) },
     Err (why) => error_sexp (&why), };
@@ -301,7 +324,7 @@ pub fn send_changed_view_heralds (
       Redraw::Some (mut vnids) => { vnids . sort (); (vnids, false) },
       Redraw::All => ( outline . iter () . map ( |row| row . vnid . clone () ) . collect (),
                        true ), };
-    let drawn : Result<Vec<(String, String, Vec<ID>)>, String> =
+    let drawn : Result<Vec<DrawnHerald>, String> =
       draw_heralds (&env . runtime . herald_schemes, &runtime, restriction,
                     &scheme, &outline, &draw);
     let view_text : String = quote_sexp_string ( &id . repr_in_client () );
@@ -319,16 +342,16 @@ pub fn send_changed_view_heralds (
           "((response-type {}) (view {}) (scheme {}) (complete {}) (heralds",
           TcpToClient::ViewHeralds . repr_in_client (), view_text,
           quote_sexp_string (&scheme), if complete { "t" } else { "nil" } );
-        for (vnid, herald, _) in &drawn {
-          message . push_str ( &format! ( " ({} {})", quote_for_script (vnid), herald )); }
+        for d in &drawn {
+          message . push_str ( &d . for_client () ); }
         message . push_str ("))");
         let sent : &mut SentHeralds = views_state . heralds . sent . entry ( id . clone () )
           . or_insert_with ( || SentHeralds { hash, generation, by_vnid : HashMap::new () } );
         if complete { sent . by_vnid . clear (); }
         sent . hash = hash;
         sent . generation = generation;
-        for (vnid, herald, reads) in drawn {
-          sent . by_vnid . insert ( vnid, (herald, reads) ); }
+        for d in drawn {
+          sent . by_vnid . insert ( d . vnid, (d . herald, d . reads) ); }
         send_response_with_length_prefix ( stream, &message ); }}}
   views_state . heralds . saves = SavesSince {
     base : generation, accounted : Some (generation), ids : HashSet::new () }; }
@@ -354,9 +377,7 @@ fn outline_hash (
   format! ("{:?}", restriction) . hash (&mut hasher);
   hasher . finish () }
 
-/// The heralds of the headlines DRAW of the view OUTLINE, by SCHEME:
-/// each its viewnode ID, its herald as the script wrote it, and the
-/// nodes it read.
+/// The heralds of the headlines DRAW of the view OUTLINE, by SCHEME.
 pub fn draw_heralds (
   schemes     : &HeraldSchemes,
   runtime     : &RuntimeGeneration,
@@ -364,7 +385,7 @@ pub fn draw_heralds (
   scheme      : &str,
   outline     : &[OutlineRow],
   draw        : &[String],
-) -> Result<Vec<(String, String, Vec<ID>)>, String> {
+) -> Result<Vec<DrawnHerald>, String> {
   let reply : String = schemes . render (
     &init_line (&runtime . config),
     &render_line (scheme, outline, draw),
@@ -376,14 +397,31 @@ pub fn draw_heralds (
   if ! reply . starts_with ("(heralds") {
     return Err ( format! ( "the herald script answered with something else: {}",
                            reply . chars () . take (200) . collect::<String> () )); }
-  let mut drawn : Vec<(String, String, Vec<ID>)> = Vec::new ();
+  let mut drawn : Vec<DrawnHerald> = Vec::new ();
   for item in top_level_items (&reply) . into_iter () . skip (1) {
     let parts : Vec<&str> = top_level_items (item);
-    if let [vnid, herald, reads] = parts . as_slice () {
-      let reads : Vec<ID> = top_level_items (reads) . into_iter () . skip (1)
-        . map ( |gnid| ID ( unquote (gnid) )) . collect ();
-      drawn . push (( unquote (vnid), herald . to_string (), reads )); }}
+    let (vnid, herald, reads, color) = match parts . as_slice () {
+      [vnid, herald, reads] => (vnid, herald, reads, None),
+      [vnid, herald, reads, color] => (vnid, herald, reads, Some (color)),
+      _ => continue, };
+    let reads : Vec<ID> = top_level_items (reads) . into_iter () . skip (1)
+      . map ( |gnid| ID ( unquote (gnid) )) . collect ();
+    // '(color "#rrggbb")'; anything else is no color.
+    let color : Option<String> = color . and_then ( |color| {
+      let items : Vec<&str> = top_level_items (color);
+      match items . as_slice () {
+        ["color", hex] => Some ( unquote (hex) ) . filter ( |hex| is_hex_color (hex) ),
+        _ => None, }} );
+    drawn . push ( DrawnHerald { vnid : unquote (vnid), herald : herald . to_string (),
+                                 color, reads } ); }
   Ok (drawn) }
+
+/// Whether TEXT is "#rrggbb".
+fn is_hex_color (
+  text : &str,
+) -> bool {
+  text . len () == 7 && text . starts_with ('#')
+    && text [1..] . chars () . all ( |c| c . is_ascii_hexdigit () ) }
 
 /// The script's '(render ...)' line.
 pub fn render_line (

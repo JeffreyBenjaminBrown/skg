@@ -231,12 +231,16 @@ So far there are these endpoints:
     "true"))=. Answer, of type =complete-title=: =(completed TEXT2)
     (exact-ids (ID ...)) (exact-title TITLE) (listed (TITLE ...))
     (offered-count N)=. TEXT2 is TEXT extended as far as every title
-    offered agrees when =extend= is ="true"=, else TEXT. =exact-ids=
-    are the nodes whose title is TEXT2, case ignored; =exact-title=,
-    present when there is one, the first one's title as it spells it.
-    =listed= are the titles offered other than TEXT2, at most 100,
-    those TEXT2 begins first, then those it stands later in, each
-    group shortest first; =offered-count= counts them all. Which
+    offered agrees when =extend= is ="true"=, else TEXT; when a title
+    is offered whose words TEXT's begin with other words between, it
+    extends only to the one title offered, if just one is. An alias
+    counts as a title throughout. =exact-ids= are the nodes whose
+    title or an alias is TEXT2, case ignored, each once;
+    =exact-title=, present when there is one, the first such title or
+    alias as it is spelled. =listed= are the titles offered other
+    than TEXT2, at most 100, those TEXT2 begins first, then those it
+    stands later in, then those its words begin with words between,
+    each group shortest first; =offered-count= counts them all. Which
     titles are offered: =docs/COMMANDS.org=, "C-c f RET"
     ('server/title_completion.rs').
   - Request: =((request . "create titled node") (title . "TITLE")
@@ -1001,9 +1005,11 @@ So far there are these endpoints:
     Emacs client asks on every new connection.
 - The heralds come as an LP message of response-type "view-heralds":
   =((view "ID") (scheme "NAME") (complete t|nil) (heralds ("VNID"
-  HERALD)...))=, HERALD =nil= for a headline drawn as its metadata,
-  or its runs of text, =(("TEXT" STYLE)...)=, STYLE a style of
-  'shared/herald-styles.json' or =nil= for plain text. With
+  HERALD ["#RRGGBB"])...))=, HERALD =nil= for a headline drawn as its
+  metadata, or its runs of text, =(("TEXT" STYLE)...)=, STYLE a style
+  of 'shared/herald-styles.json' or =nil= for plain text. The color,
+  when the script gives the headline one, is what its stars and title
+  are drawn in. With
   =(complete t)= they are every headline's, and replace what the
   client had; with =(complete nil)= they replace only the headlines
   named. Or =((view "ID") (scheme "NAME") (error "MESSAGE"))=: the
@@ -1039,7 +1045,9 @@ So far there are these endpoints:
   about the graph, each =(NAME "GNID" ...)=, which the server answers
   =(answers (QID ANSWER)...)= ('server/herald_questions.rs'), as many
   rounds as it asks; and at last =(heralds ("VNID" HERALD (reads
-  "GNID"...))...)=, each herald with the nodes it asked about. A
+  "GNID"...) [(color "#RRGGBB")])...)=, each herald with the nodes it
+  asked about, and the headline's color if its coloring gave one
+  (=runSchemesColoring=). A
   script that dies, or takes more than 20 seconds, is stopped, and
   started again at the next request; what it writes to its standard
   error is logged.

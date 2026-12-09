@@ -18,6 +18,8 @@ module Skg.Herald.View
   , root
   , siblings
   , depth
+  , viewDepth
+  , depthFraction
   , isFolder
   , pendingDetachment
   , FolderChange (..)
@@ -41,6 +43,7 @@ data Viewnode = Viewnode
   , parent :: Maybe Viewnode
   , children :: [Viewnode]
   , viewTables :: Tables
+  , viewDepth :: Int        -- ^ the depth ('depth') of the view's deepest headline
   }
 
 -- | The viewnodes of an outline, in the server's order: each
@@ -49,8 +52,9 @@ outline :: Tables -> [(String, Maybe String, Sexp)] -> [Viewnode]
 outline t rows = [byId Map.! v | (v, _, _) <- rows]
   where
     byId = Map.fromList
-      [ (v, Viewnode v m (p >>= (`Map.lookup` byId)) (childrenOf v) t)
+      [ (v, Viewnode v m (p >>= (`Map.lookup` byId)) (childrenOf v) t deepest)
       | (v, p, m) <- rows ]
+    deepest = maximum (1 : map depth (Map.elems byId))
     childrenOf v = [byId Map.! c | (c, Just p, _) <- rows, p == v]
 
 -- | The headline's kind: 'node', 'ghost', 'alias', a folder's atom
@@ -118,6 +122,15 @@ siblings v = case parent v of
 -- | How deep it stands: 1 for a headline with no parent.
 depth :: Viewnode -> Int
 depth = (+ 1) . length . ancestors
+
+-- | How far down the view it stands, from 0 at a headline with no
+-- parent to 1 at the view's deepest headlines: by the whole view's
+-- depth, not its own branch's, so the deepest headline of a shallow
+-- branch stays short of 1.
+depthFraction :: Viewnode -> Double
+depthFraction v
+  | viewDepth v <= 1 = 0
+  | otherwise = fromIntegral (depth v - 1) / fromIntegral (viewDepth v - 1)
 
 -- | Whether it is a folder ('shared/metadata-fields.json').
 isFolder :: Viewnode -> Bool

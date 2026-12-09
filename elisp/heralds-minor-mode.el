@@ -13,7 +13,10 @@
 ;;; whenever they change ('heralds--receive-view-heralds'). This file
 ;;; keeps them by the metadata of the headline each belongs to, which
 ;;; holds its viewnode ID ('heralds--drawn'), and puts each in an
-;;; overlay over its metadata ('heralds-apply-to-line'). Until a view's
+;;; overlay over its metadata ('heralds-apply-to-line'). The script may
+;;; give a headline a color too, which the overlay carries as
+;;; `skg-headline-color' and 'skg-buffer.el' draws its stars and title
+;;; in ('skg--headline-color-face'). Until a view's
 ;;; first heralds come, its metadata is hidden by pending overlays. A
 ;;; headline whose metadata the user edits shows it as it is, until
 ;;; the save or redraw that sends its herald again; an undo brings the
@@ -116,6 +119,20 @@ DISPLAY), METADATA the text it was drawn for. A headline whose metadata
 the user changed keeps it, with its requests made current
 \(`heralds--while-edited'), until the server draws it anew.")
 (put 'heralds--by-vnid 'permanent-local t)
+
+(defvar-local heralds--colors nil
+  "The color the server gave each headline of this buffer, \"#rrggbb\",
+by its metadata, a string; and by its viewnode ID, for while the user
+edits the metadata: (BY-METADATA . BY-VNID), two hash tables.")
+(put 'heralds--colors 'permanent-local t)
+
+(defun heralds--color-of (text)
+  "The color the server gave the headline whose metadata is TEXT, or
+that had TEXT's viewnode ID; nil if none."
+  (when heralds--colors
+    (or (gethash text (car heralds--colors))
+        (let ((vnid (heralds--vnid-of-text text)))
+          (and vnid (gethash vnid (cdr heralds--colors)))))))
 
 (defun heralds--vnid-of-text (text)
   "The viewnode ID in TEXT, a headline's metadata, as a string, or nil."
@@ -222,20 +239,31 @@ the metadata, when it had none and asks nothing."
 (defvar heralds--failures-reported nil
   "The failure messages already shown, so that each shows once.")
 
-(defun heralds-install (buffer drawn &optional complete of-headlines)
+(defun heralds-install (buffer drawn &optional complete of-headlines colors)
   "Keep DRAWN, an alist of (METADATA . RUNS), as heralds of BUFFER, and
 redraw its heralds. METADATA is a headline's metadata as a string, and
 RUNS its herald's runs, each (TEXT STYLE), STYLE nil for plain text,
 or nil for a headline drawn as its metadata. With COMPLETE, DRAWN
 replaces every herald BUFFER had. With OF-HEADLINES, DRAWN is of
 headlines of a view, each kept by its viewnode ID too, for while the
-user edits it (`heralds--by-vnid')."
+user edits it (`heralds--by-vnid'). COLORS, an alist of (METADATA
+. COLOR), are the colors of those headlines the server gave one."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
       (when (or complete (not heralds--drawn))
         (setq heralds--drawn (make-hash-table :test 'equal)
               heralds--by-vnid (make-hash-table :test 'equal)
+              heralds--colors (cons (make-hash-table :test 'equal)
+                                    (make-hash-table :test 'equal))
               heralds--edits-asked nil))
+      (dolist (entry drawn) ;; a headline drawn anew loses its old color
+        (remhash (car entry) (car heralds--colors))
+        (let ((vnid (heralds--vnid-of-text (car entry))))
+          (when vnid (remhash vnid (cdr heralds--colors)))))
+      (dolist (entry colors)
+        (puthash (car entry) (cdr entry) (car heralds--colors))
+        (let ((vnid (heralds--vnid-of-text (car entry))))
+          (when vnid (puthash vnid (cdr entry) (cdr heralds--colors)))))
       (dolist (entry drawn)
         (let ((display (heralds--display-string (cdr entry)))
               (vnid (heralds--vnid-of-text (car entry))))
@@ -260,9 +288,12 @@ the buffer's metadata shown."
           (progn
             (heralds--report-failure (format "%s" (cadr (assq 'error message))))
             (heralds-install buffer nil t))
-        (let ((by-vnid (make-hash-table :test 'equal)))
+        (let ((by-vnid (make-hash-table :test 'equal))
+              (color-by-vnid (make-hash-table :test 'equal)))
           (dolist (entry (cdr (assq 'heralds message)))
-            (puthash (format "%s" (car entry)) (cadr entry) by-vnid))
+            (puthash (format "%s" (car entry)) (cadr entry) by-vnid)
+            (when (stringp (nth 2 entry))
+              (puthash (format "%s" (car entry)) (nth 2 entry) color-by-vnid)))
           (heralds-install
            buffer
            (with-current-buffer buffer
@@ -271,7 +302,12 @@ the buffer's metadata shown."
                 (let ((runs (gethash vnid by-vnid 'absent)))
                   (unless (eq runs 'absent) (cons metadata runs))))))
            (eq (cadr (assq 'complete message)) t)
-           t))))))
+           t
+           (with-current-buffer buffer
+             (heralds--metadata-by-vnid
+              (lambda (vnid metadata)
+                (let ((color (gethash vnid color-by-vnid)))
+                  (and color (cons metadata color))))))))))))
 
 (defvar skg-view-id) ;; skg-buffer.el
 
@@ -626,7 +662,13 @@ is none."
                   (overlay-put ov 'heralds t)
                   (when (eq herald 'pending)
                     (overlay-put ov 'heralds-pending t))
-                  (overlay-put ov 'evaporate t))))))))))
+                  (overlay-put ov 'evaporate t)))
+              (when-let* ((color (and headline (heralds--color-of text))))
+                (let ((ov (make-overlay start end)))
+                  (overlay-put ov 'heralds t)
+                  (overlay-put ov 'skg-headline-color color)
+                  (overlay-put ov 'evaporate t))
+                (font-lock-flush bol eol)))))))))
 
 (defun heralds-reapply-to-line ()
   "Redraw the heralds of the current line: delete its herald overlays,

@@ -2,10 +2,11 @@
 
 # Integration test: the fast search and mention (C-c f RET, C-c e RET),
 # which complete titles. TAB completes
-# "a" to "ax" and lists the longer titles; RET on "AX" goes to the
+# "a" to "ax" and lists the longer titles, "n a" to "nj ax" and an
+# alias like a title; RET on "AX" goes to the
 # node ax; RET on a title no node has makes the node, in the skgrepo
 # asked for, links to it, and goes there.
-# Fixtures: the nodes ax, axb and njax ("nj ax"). The node the test
+# Fixtures: the nodes ax, axb (alias "zebra crossing") and njax ("nj ax"). The node the test
 # makes is deleted afterwards.
 
 set -e

@@ -31,3 +31,13 @@ fn a_save_accounts_for_the_graph_only_when_its_generations_follow_on () {
   assert! ( ! heralds . saves_account_for (2, 4) );
   heralds . note_save ( 5, 6, [ID::from ("b")] ); // another change came between
   assert! ( ! heralds . saves_account_for (3, 6) ); }
+
+#[test]
+fn a_color_goes_to_the_client_after_the_herald () {
+  let drawn = DrawnHerald { vnid : "3".to_string (), herald : "nil".to_string (),
+                            color : Some ("#60e660".to_string ()), reads : Vec::new () };
+  assert_eq! ( drawn . for_client (), " (\"3\" nil \"#60e660\")" );
+  let plain = DrawnHerald { color : None, .. drawn };
+  assert_eq! ( plain . for_client (), " (\"3\" nil)" );
+  assert! ( is_hex_color ("#a0B0c0") );
+  assert! ( ! is_hex_color ("red") ); }

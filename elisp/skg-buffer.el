@@ -75,13 +75,34 @@ background is DEFAULT-BACKGROUND, the weight normal, and so on."
         :overline nil :strike-through nil :box nil :inverse-video nil))
 
 (defcustom skg-rainbow-headlines t
-  "Whether a view draws each headline level in its own color, the
-headline_level_N view faces of 'shared/herald-styles.json'. When nil,
-a headline's stars and text take the view's default face; the heralds
-keep their colors. `skg-toggle-rainbow-headlines' (C-c v r) flips it
-in every view."
+  "Whether a view colors its headlines: each in the color the herald
+script gives it ('heralds/Main.hs', `rainbow'), or, where it gives
+none, in its level's, the headline_level_N view faces of
+'shared/herald-styles.json'. When nil, a headline's stars and text
+take the view's default face; the heralds keep their colors.
+`skg-toggle-rainbow-headlines' (C-c v r) flips it in every view."
   :type 'boolean
   :group 'faces)
+
+(defun skg--headline-color-face (face)
+  "FACE, the one Org gives a headline's stars or title for its level,
+with the color the herald script gave the headline over it
+\(`heralds-apply-to-line' leaves it on the line's overlays as
+`skg-headline-color'). Org calls this as font-lock matches the
+headline, so the match begins at it."
+  (or (and skg-rainbow-headlines
+           (derived-mode-p 'skg-content-view-mode)
+           (memq face org-level-faces)
+           (let ((color (save-excursion
+                          (goto-char (match-beginning 0))
+                          (seq-some (lambda (ov) (overlay-get ov 'skg-headline-color))
+                                    (overlays-in (line-beginning-position)
+                                                 (line-end-position))))))
+             (and color (list :foreground color :inherit face))))
+      face))
+
+(with-eval-after-load 'org
+  (advice-add 'org-get-level-face :filter-return #'skg--headline-color-face))
 
 (defvar-local skg--view-face-cookies nil
   "The `face-remap-add-relative' cookies `skg--dictate-view-faces'
@@ -122,7 +143,8 @@ in the view's default face; the heralds keep their colors."
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
       (when (derived-mode-p 'skg-content-view-mode)
-        (skg--dictate-view-faces))))
+        (skg--dictate-view-faces)
+        (font-lock-flush))))
   (message "skg: rainbow headlines %s" (if skg-rainbow-headlines "on" "off")))
 
 (defvar skg--inhibit-dirty-view-confirmation nil

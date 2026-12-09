@@ -2,18 +2,24 @@ title: 'C-c f RET : skg-find-fast'
 pid: f70e895b-ae86-4193-96a4-6555a748127a
 body: |2-
   Go to a node by typing its title, completing it with TAB: the fast
-  search, beside the menu search (=C-c f m=), for a title you know.
+  search, beside the menu search (=C-c f m=), for a title you know. An
+  alias counts as a title throughout: it is offered, completed and
+  matched as one, and takes you to its node.
 
   TAB extends what you typed as far as every title it is part of
   agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
   starting with =a=, to =ax=, whether or not =ax= is itself a title.
   It then lists the other titles it is part of, one per line, in the
-  buffer =*skg titles*=; RET or a click on one there puts it in the
-  minibuffer. A title is offered when the text stands in it starting
-  where one of its words starts, case ignored: so it completes
-  rightward within a word (=lo= to =love=), and finds the text in both
-  directions across words (=love= offers =justice & love=), never
-  leftward within a word (=as= does not offer =nmas=). Titles of more
+  buffer =*skg titles*=, the menu. A title is offered when the text
+  stands in it starting where one of its words starts, case ignored:
+  so it completes rightward within a word (=lo= to =love=), and finds
+  the text in both directions across words (=love= offers =justice &
+  love=), never leftward within a word (=as= does not offer =nmas=). A
+  title is offered too when each word you typed begins a word of it,
+  in order, with other words between: =skg- re= offers =skg-system:
+  the README=. Such titles are listed after the others; while any is
+  offered TAB extends the text only when it is the one title offered,
+  and then to the whole of it. Titles of more
   than five words are never offered, though typing one whole still
   finds its node; neither are those of nodes flagged
   =NoSearchMatching=, or those the skgrepo restriction keeps out. At
@@ -22,13 +28,29 @@ body: |2-
   After the text TAB writes, in the nonstandard herald style, =(Matched.
   C-f for yet more.)= when a node has it as its title and longer titles
   hold it too, =(No match. C-f for yet more.)= when no node has it but
-  longer titles hold it, and =(No match.)= when no title does; =C-f= in
-  the minibuffer lists those titles again. Typing erases the note.
+  longer titles hold it, and =(No match.)= when no title does. Typing
+  erases the note.
 
-  RET:
-  - when one node has the text as its title (case ignored), goes
-    there, as =C-c g i= does;
-  - when several do, runs the menu search (=C-c f m=) on it;
-  - when none does, asks for the skgrepo, as the clone does ("Repo for
-    the new node "TITLE" (default SKGREPO): "), makes a node with that
-    title and nothing else, and goes there.
+  The other keys, in the minibuffer:
+  - =C-n= and =C-p= (or the down and up arrows) step to the next or
+    previous title the menu shows, marking it there and putting it in
+    the minibuffer, so that RET takes it. They wrap around. With no
+    menu yet, they list the titles offered for what you typed first.
+  - =C-f= moves into the menu.
+  - RET, when one node has the text as a title (case ignored), goes
+    there, as =C-c g i= does; when several do, runs the menu search
+    (=C-c f m=) on it. When none does, RET moves into the menu, as
+    =C-f= does.
+
+  In the menu, whose header line names its keys:
+  - RET, or a click, on a title goes to its node, as RET in the
+    minibuffer would.
+  - =n= and =p= move.
+  - =C-f=, or RET on the line "Search everything for what you typed",
+    is the bigger menu: the menu search (=C-c f m=) on what you typed.
+  - RET on the last line, "Make a node with what you typed as its
+    title", asks for the skgrepo, as the clone does ("Repo for the new
+    node "TITLE" (default SKGREPO): "), makes a node with that title
+    and nothing else, and goes there.
+  - =q= goes back to the minibuffer, to type more.
+  So =C-f= twice, from the minibuffer, is the bigger menu.

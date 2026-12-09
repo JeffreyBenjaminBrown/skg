@@ -98,3 +98,31 @@ fn it_lists_at_most_a_hundred () {
   let completion = complete_title (&entries (&titles), "t", true);
   assert_eq! ( completion . listed . len (), MAX_LISTED_TITLES );
   assert_eq! ( completion . offered_count, 150 ); }
+
+#[test]
+fn each_typed_word_may_begin_a_later_word_of_the_title () {
+  let titles = entries (&[ "skg-system: the README", "skg docs", "the README" ]);
+  let completion = complete_title (&titles, "skg- re", true);
+  // One title offered, words between: TAB completes to it whole.
+  assert_eq! ( completion . completed, "skg-system: the README" );
+  assert_eq! ( completion . exact_gnids, vec! [ ID::new ("g0") ] );
+  assert! ( completion . listed . is_empty () );
+  // Out of order it is not offered.
+  assert_eq! ( complete_title (&titles, "re skg", true) . offered_count, 0 ); }
+
+#[test]
+fn titles_with_words_between_come_after_and_stop_the_extension () {
+  let titles = entries (&[ "skg reads", "skg-system: the README" ]);
+  let completion = complete_title (&titles, "skg re", true);
+  assert_eq! ( completion . completed, "skg re" );
+  assert_eq! ( completion . listed, vec! [ "skg reads", "skg-system: the README" ] ); }
+
+#[test]
+fn an_alias_names_its_node_as_a_title_does_and_each_node_once () {
+  let titles = vec! [
+    TitleEntry { gnid : ID::new ("n"), title : "Readme".to_string (),
+                 skgrepo : SkgrepoName::from ("main"), overPrivateText_telescope : false },
+    TitleEntry { gnid : ID::new ("n"), title : "README".to_string (),
+                 skgrepo : SkgrepoName::from ("main"), overPrivateText_telescope : false } ];
+  let completion = complete_title (&titles, "readme", false);
+  assert_eq! ( completion . exact_gnids, vec! [ ID::new ("n") ] ); }
