@@ -212,7 +212,8 @@ operator syntax (quotes, AND, OR, +word, -word, grouping;
 n) sets the title-length threshold. So 'search TERMS' is a literal
 search, and 'search TERMS --regex --operators' a pattern search.
 '--default' (which takes none of '--regex', '--body', '--operators')
-asks for the clients' default search ('C-c f RET'): the literal
+asks for the clients' default search ('C-c f RET'): every word
+required (AND) where no operator stands between, the literal
 search's hits, then the pattern search's others, terms that are no
 pattern searched literally only, with a notice saying why
 ('docs/COMMANDS.org', "C-c f RET"). In the default search each

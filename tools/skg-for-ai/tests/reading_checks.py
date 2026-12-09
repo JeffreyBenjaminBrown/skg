@@ -185,10 +185,11 @@ def check_search_options (scratch):
         [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ),
       ( [ "+Fred's +note", "--operators" ], "search_Fred-s-note",
         [ "Fred's note" ] ),
-      # The default search finds what the literal search finds (the
-      # pattern "Fred's" matches no word), and what only a pattern finds.
+      # The default search requires every word (AND), so "Fred's note"
+      # finds only the title holding both; it finds what only a pattern
+      # finds too.
       ( [ "Fred's note", "--default", "--name", "default_Fred" ], "default_Fred",
-        [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ),
+        [ "Fred's note" ] ),
       ( [ "fre.*", "--default", "--name", "default_fre" ], "default_fre",
         [ "An aside of Fred's", "Fred's note", "A detail of Fred's" ] ) ]:
     require_tool_run ([ "search" ] + arguments + [ "--out-dir", folder ])

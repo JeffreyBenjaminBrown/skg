@@ -101,7 +101,7 @@ the nonstandard herald style."
 
 (ert-deftest test-skg-title-act-searches-a-title-several-nodes-share ()
   (let ((searched nil))
-    (cl-letf (((symbol-function 'skg-find-menu) (lambda (terms) (setq searched terms))))
+    (cl-letf (((symbol-function 'skg-find-menu) (lambda (terms &optional _options) (setq searched terms))))
       (test-skg-title--with-answers
           '(((response-type complete-title) (completed "ax") (exact-ids ("g0" "g1"))
              (exact-title "ax") (listed ()) (offered-count "0")))

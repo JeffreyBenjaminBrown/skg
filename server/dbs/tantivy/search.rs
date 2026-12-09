@@ -40,6 +40,7 @@ pub struct SearchOptions {
   pub operators : bool, // Honor AND/OR/NOT/+/- operators between words. In non-regex mode these pass through Tantivy's QueryParser, unless 'phrases'; in regex mode they combine per-piece RegexQueries at the document level ('parse_regex_operator_query'), each quoted group a phrase.
   pub phrases   : bool, // Without regex: read each quoted group ('query_tokens') as a phrase and every other word literally, built by skg rather than the QueryParser ('build_literal_query_with_phrases'). Ignored with regex.
   pub exclude_overPrivateText_telescope : bool, // Apply telescope-coarse exclusion in the query, before TopDocs and ranking.
+  pub and_between_words : bool, // Words with no operator between them must all match (AND), not any (OR). The default search sets it ('default_search.rs'); a word with no letter or digit, which no token holds, is then left out of the literal reading rather than matching nothing.
 }
 
 /// Returns all matching Tantivy "Documents" (see glossary).
@@ -70,13 +71,16 @@ pub fn text_query (
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   if opts . regex {
     build_regex_query (
-      tantivy_index, query_text, opts . body, opts . operators )
+      tantivy_index, query_text, opts . body, opts . operators,
+      opts . and_between_words )
   } else if opts . phrases {
     build_literal_query_with_phrases (
-      tantivy_index, query_text, opts . body, opts . operators )
+      tantivy_index, query_text, opts . body, opts . operators,
+      opts . and_between_words )
   } else {
     build_parser_query (
-      tantivy_index, query_text, opts . operators, opts . body ) }}
+      tantivy_index, query_text, opts . operators, opts . body,
+      opts . and_between_words ) }}
 
 /// 'search_index', given the query 'text_query' built from QUERY_TEXT
 /// under OPTS.
@@ -282,14 +286,16 @@ fn build_parser_query (
   query_text    : &str,
   operators     : bool,
   body          : bool,
+  and_between_words : bool,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   let preprocessed : String =
     if operators { escape_tantivy_intra_word ( query_text ) }
     else         { escape_tantivy_literal    ( query_text ) };
   let fields : Vec<schema::Field> =
     searched_fields (tantivy_index, body);
-  let query_parser : QueryParser =
+  let mut query_parser : QueryParser =
     QueryParser::for_index ( &tantivy_index . index, fields );
+  if and_between_words { query_parser . set_conjunction_by_default (); }
   Ok ( query_parser . parse_query ( &preprocessed ) ? ) }
 
 /// The fields a search reads: titles and aliases, and with BODY,
@@ -315,9 +321,13 @@ fn build_literal_query_with_phrases (
   query_text    : &str,
   body          : bool,
   operators     : bool,
+  and_between_words : bool,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   let expr : RegexOpExpr =
-    if operators { parse_regex_operator_query (query_text) ? }
+    if operators { parse_operator_query (query_text, and_between_words) ? }
+    else if and_between_words { RegexOpExpr::And (
+      match expression_of_tokens_alone (query_text) {
+        RegexOpExpr::Or (tokens) => tokens, other => vec! [other], } ) }
     else { expression_of_tokens_alone (query_text) };
   regex_op_expr_to_query (
     &expr, &tantivy_index . index, &searched_fields (tantivy_index, body),
@@ -387,12 +397,13 @@ fn build_regex_query (
   pattern       : &str,
   body          : bool,
   operators     : bool,
+  and_between_words : bool,
 ) -> Result < Box < dyn Query >, Box < dyn std::error::Error >> {
   let fields : Vec<schema::Field> =
     searched_fields (tantivy_index, body);
   if operators {
     let expr : RegexOpExpr =
-      parse_regex_operator_query (pattern) ?;
+      parse_operator_query (pattern, and_between_words) ?;
     return regex_op_expr_to_query (
       &expr, &tantivy_index . index, &fields, PieceReading::Regex ); }
   let pieces : Vec<String> =
@@ -409,7 +420,7 @@ fn build_regex_query (
     Vec::with_capacity ( effective . len () );
   for piece in &effective {
     clauses . push (
-      ( Occur::Should,
+      ( if and_between_words { Occur::Must } else { Occur::Should },
         regex_piece_query (piece, &fields) ? )); }
   if clauses . len () == 1 {
     let (_, q) : (Occur, Box<dyn Query>) =
@@ -422,6 +433,24 @@ fn build_regex_query (
 /// search reads a word ('phrase_query': its tokens, adjacent).
 #[derive (Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PieceReading { Regex, Literal }
+
+/// Whether EXPR is a piece or phrase in which no field's tokenizer
+/// finds a token ("&", "-", ".*" read literally): it would match
+/// nothing, so an And group leaves it out rather than match nothing.
+fn holds_no_token (
+  index  : &tantivy::Index,
+  expr   : &RegexOpExpr,
+  fields : &[schema::Field],
+) -> Result < bool, Box < dyn std::error::Error >> {
+  let text : &str = match expr {
+    RegexOpExpr::Piece (text) | RegexOpExpr::Phrase (text) => text,
+    _ => return Ok (false), };
+  for field in fields {
+    let mut tokenizer : TextAnalyzer = index . tokenizer_for_field (*field) ?;
+    let mut found : bool = false;
+    tokenizer . token_stream (text) . process ( &mut |_| { found = true; } );
+    if found { return Ok (false); } }
+  Ok (true) }
 
 /// Turn a parsed operator expression into a Tantivy query, each piece
 /// read as READING says, each phrase a phrase ('phrase_query').
@@ -444,6 +473,8 @@ fn regex_op_expr_to_query (
       let mut clauses : Vec<(Occur, Box<dyn Query>)> =
         Vec::with_capacity ( children . len () );
       for child in children {
+        if positive == Occur::Must && reading == PieceReading::Literal
+          && holds_no_token (index, child, fields) ? { continue; }
         clauses . push ( match child {
           RegexOpExpr::Not (inner) =>
             ( Occur::MustNot,
@@ -554,11 +585,20 @@ pub(crate) enum RegexOpExpr {
 pub(crate) fn parse_regex_operator_query (
   pattern : &str,
 ) -> Result < RegexOpExpr, String > {
+  parse_operator_query (pattern, false) }
+
+/// 'parse_regex_operator_query', bare adjacency read as AND when
+/// AND_BETWEEN_WORDS ('SearchOptions'), binding as AND does:
+/// "heron egret OR stork" is (heron AND egret) OR stork.
+pub(crate) fn parse_operator_query (
+  pattern           : &str,
+  and_between_words : bool,
+) -> Result < RegexOpExpr, String > {
   let tokens : Vec<QueryToken> =
     query_tokens (pattern);
   let mut pos : usize = 0;
   let expr : RegexOpExpr =
-    parse_or_expr (&tokens, &mut pos) ?;
+    parse_or_expr (&tokens, &mut pos, and_between_words) ?;
   if pos < tokens . len () {
     // parse_or_expr only stops early at a ')' it did not open.
     return Err ( "operator syntax: unmatched ')'. A paren alone \
@@ -578,51 +618,61 @@ fn word_at<'a> (
 fn parse_or_expr (
   tokens : &[QueryToken],
   pos    : &mut usize,
+  and_between_words : bool,
 ) -> Result < RegexOpExpr, String > {
   let mut operands : Vec<RegexOpExpr> =
-    vec! [ parse_and_expr (tokens, pos) ? ];
+    vec! [ parse_and_expr (tokens, pos, and_between_words) ? ];
   loop {
     if *pos >= tokens . len () { break; }
     match word_at (tokens, *pos) {
       Some (")") => break, // the enclosing parse_primary consumes it
       Some ("OR") => {
         *pos += 1;
-        operands . push ( parse_and_expr (tokens, pos) ? ); }
+        operands . push ( parse_and_expr (tokens, pos, and_between_words) ? ); }
       _ => {
-        // bare adjacency is OR
-        operands . push ( parse_and_expr (tokens, pos) ? ); }} }
+        // bare adjacency is OR (as AND, 'parse_and_expr' took it)
+        operands . push ( parse_and_expr (tokens, pos, and_between_words) ? ); }} }
   Ok ( if operands . len () == 1 { operands . pop () . unwrap () }
        else { RegexOpExpr::Or (operands) } ) }
 
 fn parse_and_expr (
   tokens : &[QueryToken],
   pos    : &mut usize,
+  and_between_words : bool,
 ) -> Result < RegexOpExpr, String > {
   let mut operands : Vec<RegexOpExpr> =
-    vec! [ parse_not_expr (tokens, pos) ? ];
-  while word_at (tokens, *pos) == Some ("AND") {
-    *pos += 1;
-    operands . push ( parse_not_expr (tokens, pos) ? ); }
+    vec! [ parse_not_expr (tokens, pos, and_between_words) ? ];
+  loop {
+    match word_at (tokens, *pos) {
+      Some ("AND") => {
+        *pos += 1;
+        operands . push ( parse_not_expr (tokens, pos, and_between_words) ? ); }
+      Some ("OR") | Some (")") => break,
+      _ if and_between_words && *pos < tokens . len () =>
+        operands . push ( parse_not_expr (tokens, pos, and_between_words) ? ),
+      _ => break, }}
   Ok ( if operands . len () == 1 { operands . pop () . unwrap () }
        else { RegexOpExpr::And (operands) } ) }
 
 fn parse_not_expr (
   tokens : &[QueryToken],
   pos    : &mut usize,
+  and_between_words : bool,
 ) -> Result < RegexOpExpr, String > {
   if word_at (tokens, *pos) == Some ("NOT") {
     *pos += 1;
     let inner : RegexOpExpr =
-      parse_not_expr (tokens, pos) ?;
+      parse_not_expr (tokens, pos, and_between_words) ?;
     Ok ( match inner {
       RegexOpExpr::Not (x) => *x, // double negation cancels
       other => RegexOpExpr::Not ( Box::new (other) ), } )
   } else {
-    parse_primary_expr (tokens, pos) }}
+    parse_primary_expr (tokens, pos, and_between_words) }}
 
 fn parse_primary_expr (
   tokens : &[QueryToken],
   pos    : &mut usize,
+  and_between_words : bool,
 ) -> Result < RegexOpExpr, String > {
   let Some (token) : Option<QueryToken> = tokens . get (*pos) . copied ()
     else { return Err ( "operator syntax: expected a pattern, found the \
@@ -640,7 +690,7 @@ fn parse_primary_expr (
     "(" => {
       *pos += 1;
       let inner : RegexOpExpr =
-        parse_or_expr (tokens, pos) ?;
+        parse_or_expr (tokens, pos, and_between_words) ?;
       if word_at (tokens, *pos) == Some (")") {
         *pos += 1;
         Ok (inner)

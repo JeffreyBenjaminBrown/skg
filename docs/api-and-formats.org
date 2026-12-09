@@ -65,7 +65,9 @@ So far there are these endpoints:
       ('server/serve/handlers/text_search/default_search.rs'), which
       names no axis (a request that does is refused with a
       =search-results= message). It searches titles and aliases, never
-      bodies: first literally (all three axes "false"), then, when the
+      bodies, words with no operator between them all required (AND,
+      'and_between_words' in 'SearchOptions'): first literally (all
+      three axes "false"), then, when the
       terms hold a character other than a letter, digit or
       whitespace, or a word =AND=, =OR= or =NOT=, as regex with
       operators (=regex= and =operators= "true"). Its hits are those
@@ -80,14 +82,17 @@ So far there are these endpoints:
       enclosing more than whitespace) is a phrase in both searches,
       its text tokenized as titles are, its words adjacent and in
       order ('phrase_query'); no character of it is syntax. Terms
-      holding one are read in both by skg's operator grammar
+      holding one, and terms that use the operators (a word AND,
+      OR or NOT, or a word '+' or '-' starts: 'holds_an_operator'),
+      are read in both by skg's operator grammar
       ('parse_regex_operator_query'), each phrase an operand, the
       literal search reading the other words literally
       ('quoted_search_options'); the pattern search runs only when a
       word outside the quotes holds a character other than a letter
       or digit ('literal_reading_of'). When the grammar cannot read
-      them, the literal search reads each token alone, OR between
-      them, each phrase still a phrase, and the notice says why. A
+      them, the literal search reads each token alone, AND between
+      them, each phrase still a phrase, a token holding no letter or
+      digit left out ('holds_no_token'), and the notice says why. A
       phrase counts its words for the threshold, and the threshold's
       notice names the interactive options =tn= for the literal
       reading.

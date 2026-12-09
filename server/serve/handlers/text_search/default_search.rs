@@ -7,7 +7,9 @@
 //! when reading the terms as a pattern could find something else
 //! ('literal_reading_of'), and when they can be read as one; else
 //! a notice says the search was literal only
-//! ('literal_only_notice'). How the searches' hits are joined is
+//! ('literal_only_notice'). Terms that use the operators (AND, OR,
+//! NOT, a '+' or '-' prefix: 'holds_an_operator') are read by them in
+//! both searches. How the searches' hits are joined is
 //! 'union_of_searches'. In both, each quoted group ('query_tokens')
 //! is a phrase, searched literally, its words adjacent and in order:
 //! so terms that hold one are read literally by skg's operator
@@ -27,32 +29,37 @@ use std::collections::HashSet;
 use std::error::Error;
 use tantivy::query::Query;
 
-/// The literal search: each typed word as text, OR between words,
-/// titles and aliases only.
+/// The literal search: each typed word as text, AND between words,
+/// titles and aliases only. Terms that use the operators, or hold a
+/// quoted group, are read by 'quoted_search_options' instead.
 pub fn literal_search_options (
   exclude_overPrivateText_telescope : bool,
 ) -> SearchOptions {
   SearchOptions { regex : false, body : false, operators : false,
-                  phrases : false, exclude_overPrivateText_telescope } }
+                  phrases : false, exclude_overPrivateText_telescope,
+                  and_between_words : true } }
 
 /// The pattern search: each word a regex ignoring case, combined by
-/// Tantivy syntax, titles and aliases only.
+/// Tantivy syntax, AND between words without an operator, titles and
+/// aliases only.
 pub fn pattern_search_options (
   exclude_overPrivateText_telescope : bool,
 ) -> SearchOptions {
   SearchOptions { regex : true, body : false, operators : true,
-                  phrases : false, exclude_overPrivateText_telescope } }
+                  phrases : false, exclude_overPrivateText_telescope,
+                  and_between_words : true } }
 
 /// The literal search of terms holding a quoted group: each group a
 /// phrase and every other word as the literal search reads it,
 /// titles and aliases only; with OPERATORS combined by skg's operator
-/// grammar, else each alone, OR between them.
+/// grammar, else each alone; AND between words without an operator.
 pub fn quoted_search_options (
   operators : bool,
   exclude_overPrivateText_telescope : bool,
 ) -> SearchOptions {
   SearchOptions { regex : false, body : false, operators,
-                  phrases : true, exclude_overPrivateText_telescope } }
+                  phrases : true, exclude_overPrivateText_telescope,
+                  and_between_words : true } }
 
 /// What the pattern search of some terms adds to their literal search.
 #[derive (Clone, Debug, PartialEq)]
@@ -78,16 +85,33 @@ pub fn literal_reading_of (
 ) -> ( SearchOptions, PatternReading ) {
   let may_differ = |differs : bool| -> PatternReading {
     if differs { PatternReading::MayDiffer } else { PatternReading::Same } };
-  if ! has_quoted_group (terms) {
+  let quoted : bool = has_quoted_group (terms);
+  if ! quoted && ! holds_an_operator (terms) {
     ( literal_search_options (exclude_overPrivateText_telescope),
       may_differ ( pattern_reading_differs (terms) ))
   } else { match parse_regex_operator_query (terms) {
     Ok (expr) =>
       ( quoted_search_options (true, exclude_overPrivateText_telescope),
         may_differ ( a_piece_is_more_than_letters_and_digits (&expr) )),
-    Err (error) =>
+    Err (error) if quoted =>
       ( quoted_search_options (false, exclude_overPrivateText_telescope),
+        PatternReading::Unreadable (error) ),
+    Err (error) =>
+      ( literal_search_options (exclude_overPrivateText_telescope),
         PatternReading::Unreadable (error) ), }} }
+
+/// Whether TERMS use the operators of the pattern search, so that the
+/// literal search must read them as operators too: a word AND, OR or
+/// NOT, or a word that '+' or '-' starts, a letter or digit after it.
+/// Read as words, the literal search would join every word by OR, and
+/// "heron AND egret" would find every heron.
+pub fn holds_an_operator (
+  terms : &str,
+) -> bool {
+  terms . split_whitespace () . any ( |word|
+    matches! (word, "AND" | "OR" | "NOT")
+    || ( ( word . starts_with ('+') || word . starts_with ('-') )
+         && word [1 ..] . chars () . next () . is_some_and (char::is_alphanumeric) )) }
 
 /// Whether a piece of EXPR (a word outside quotes, its sign and the
 /// operators aside) holds a character other than a letter or digit,

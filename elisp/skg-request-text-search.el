@@ -2,7 +2,8 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; Text search. 'skg-find-menu' (C-c f m) asks the server for its
+;;; Text search. 'skg-find-menu' (C-c f m) asks for options -- regex,
+;;; body text, Tantivy syntax -- and with none asks the server for its
 ;;; default search (docs/COMMANDS.org, "the default search": the
 ;;; literal search of the titles, then their pattern search's other
 ;;; hits, leaving out long titles); 'skg-find-advanced' (C-c f a)
@@ -36,8 +37,17 @@
   "Repo root, derived from this file's location at load time.
 Used to locate docs/COMMANDS.org for `skg-find-advanced' help.")
 
-(defun skg-find-menu (search-terms)
-  "The default text search, which the server defines: titles only
+(defconst skg--find-menu-options-prompt
+  "Options, or none for the default search: (r)egex, (b)ody, (t)antivy syntax: "
+  "The prompt for the options of `skg-find-menu'.")
+
+(defun skg-find-menu (search-terms &optional options)
+  "Text search. After SEARCH-TERMS it asks for OPTIONS, one character
+each: \"r\" for per-token regex, \"b\" to include body text, \"t\"
+for Tantivy phrase and operator syntax, as `skg-find-advanced' takes
+them; other characters are ignored. With none of them (an empty
+answer, or called from Lisp without OPTIONS) it is the default text
+search, which the server defines: titles only
 (no body), first as `skg-find-advanced' with no option searches
 them (literally), then the other hits of searching them as regex
 with Tantivy syntax; text that is no pattern is searched literally
@@ -51,8 +61,15 @@ whose title has at least the server's default title-length
 threshold (8) of words more than the search. Searches all nodes; prominent ones (roots,
 cycle members, link targets, hadID) are bumped in the ranking via
 their prominence multiplier."
-  (interactive "sSearch terms: ")
-  (skg--request-text-search search-terms 'default))
+  (interactive (list (read-string "Search terms: ")
+                     (read-string skg--find-menu-options-prompt)))
+  (skg--request-text-search
+   search-terms
+   (if (and options (string-match-p "[rbt]" options))
+       (list (and (string-search "r" options) t)
+             (and (string-search "b" options) t)
+             (and (string-search "t" options) t))
+     'default)))
 
 (defun skg-find-advanced (search-terms options
                                             &optional title-length-threshold)

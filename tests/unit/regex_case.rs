@@ -131,3 +131,27 @@ fn the_operator_grammar_reads_quoted_groups_as_phrases () {
       RegexOpExpr::Must ( Box::new ( phrase ("b OR") )) ] )));
   assert! ( parse_regex_operator_query ("\"a\" AND") . is_err () );
   assert! ( parse_regex_operator_query ("( \"a\"") . is_err () ); }
+
+/// With AND between words, words and phrases with no operator between
+/// them are joined by AND, binding as AND does, so OR still separates
+/// groups; without it, by OR.
+#[test]
+fn bare_adjacency_is_and_when_asked () {
+  let piece = |s : &str| RegexOpExpr::Piece ( s . to_string () );
+  assert_eq! ( parse_operator_query ("heron egret", true),
+               Ok ( RegexOpExpr::And ( vec! [ piece ("heron"), piece ("egret") ] )));
+  assert_eq! ( parse_operator_query ("heron egret", false),
+               Ok ( RegexOpExpr::Or ( vec! [ piece ("heron"), piece ("egret") ] )));
+  assert_eq! ( parse_operator_query ("heron egret OR stork", true),
+               Ok ( RegexOpExpr::Or ( vec! [
+                 RegexOpExpr::And ( vec! [ piece ("heron"), piece ("egret") ] ),
+                 piece ("stork") ] )));
+  assert_eq! ( parse_operator_query ("heron -egret \"grey heron\"", true),
+               Ok ( RegexOpExpr::And ( vec! [
+                 piece ("heron"),
+                 RegexOpExpr::Not ( Box::new ( piece ("egret") )),
+                 RegexOpExpr::Phrase ( "grey heron" . to_string () ) ] )));
+  assert_eq! ( parse_operator_query ("( heron egret ) OR stork", true),
+               Ok ( RegexOpExpr::Or ( vec! [
+                 RegexOpExpr::And ( vec! [ piece ("heron"), piece ("egret") ] ),
+                 piece ("stork") ] ))); }

@@ -13,9 +13,11 @@ body: |2-
 
   Prompts for search terms. The default search, in three sentences:
   1. It first finds what the literal search finds, in that search's
-     order: the words as typed, punctuation and all.
+     order: the words as typed, punctuation and all, every word
+     required (=heron egret= finds only titles holding both).
   2. After those come the other hits of the words read as patterns
-     (regex ignoring case, with =AND=, =OR=, =NOT=, =+= and =-=); words
+     (regex ignoring case, with =AND=, =OR=, =NOT=, =+= and =-=, every
+     word required where no =OR= stands between); words
      that are no pattern are searched literally only, and a notice says
      why.
   3. It searches titles and aliases, not bodies, and leaves out titles
@@ -40,18 +42,22 @@ body: |2-
   - ="love and happiness" OR "sex and drugs"= finds those and =sex and
     drugs=, not =pros or cons=;
   - ="love and happiness" -diet= finds the first three;
-  - =recipes "love and happiness"= finds the four and =soup recipes=;
-  - ="love and" happiness= finds the four and =happiness and love=.
-  Without a phrase, the first search reads the operators as words (so
-  =heron OR egret= finds the word "or" too); a phrase shows the terms
-  are written in the pattern search's syntax. When their operators
-  cannot be read (=Foo - "love and happiness"=), each word and each
-  phrase is searched alone, literally, and the notice says why. A
+  - =recipes "love and happiness"= finds none, no title holding both;
+  - ="love and" happiness= finds the four, not =happiness and love=.
+  Terms that use the operators -- a word =AND=, =OR= or =NOT=, or a
+  word =+= or =-= starts -- are read by them in both searches too, so
+  =heron OR egret= finds the titles holding either. Words with no
+  operator between them are all required, in both searches: =heron
+  egret= finds what =heron AND egret= finds, and an unquoted =and= is a
+  word like any other, so =heron and egret= requires it too. When their
+  operators cannot be read (=Foo - "love and happiness"=), each word
+  and each phrase is required, literally, a word with no letter or
+  digit (as that =-=) left out, and the notice says why. A
   quote opens a phrase only after no letter or digit, and closes one
   only before none, so =5" screen= holds none; the first quote that
   can close one does, so phrases do not nest, and ="a""b"= is two. A
-  quote nothing closes is text (="love and happiness= finds each word
-  alone), and so is a pair around nothing (=""=). Long titles are
+  quote nothing closes is text (="love and happiness= finds the titles
+  holding every word), and so is a pair around nothing (=""=). Long titles are
   left out as always, each phrase counting its words.
 
   So =Jeff's=, =e-mail=, =2026-11-27=, =C++ tips=, =[draft] plan= and a
@@ -60,7 +66,8 @@ body: |2-
   searched literally only, and the notice (a notification) says why:
   : Searched only literally: the terms cannot be read as a pattern (operator syntax: '-' needs a pattern attached).
   The answer is that of ':SkgSearchAdvanced' (below) with no
-  option, followed by what it adds with options =rt=; nothing marks
+  option, followed by what it adds with options =rt=, except that those join
+  words by =OR= where the default joins them by =AND=; nothing marks
   where the literal hits end. The two searches are one when the words
   hold only letters, digits and spaces, and no =AND=, =OR= or =NOT=.
   Read as patterns, the words match the words of titles, which hold

@@ -108,6 +108,23 @@ search that makes a link."
                     (lambda () (skg-mention-menu "dog")) '())))
     (setq skg--link-from-search-pending nil)))
 
+(ert-deftest test-skg-find-menu-asks-for-the-options ()
+  "C-c f m asks for the options after the terms: with some, it sends
+those axes; with none, the server's default search."
+  (should (equal
+           (concat "((request . \"text search\") (terms . \"dog\")"
+                   " (regex . \"true\") (body . \"true\")"
+                   " (operators . \"true\"))\n")
+           (test-skg-search--sent-by
+            (lambda () (call-interactively 'skg-find-menu))
+            '("dog" "tbr"))))
+  (should (equal
+           (concat "((request . \"text search\") (terms . \"dog\")"
+                   " (default . \"true\"))\n")
+           (test-skg-search--sent-by
+            (lambda () (call-interactively 'skg-find-menu))
+            '("dog" "")))))
+
 (ert-deftest test-skg-find-advanced-option-n-asks-for-the-threshold ()
   "Option n asks for the threshold until the answer is a whole number,
 0 or more, and sends its digits; without n no threshold is sent."

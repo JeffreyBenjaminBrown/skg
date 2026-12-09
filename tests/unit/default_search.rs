@@ -47,6 +47,31 @@ fn how_the_default_search_reads_terms_with_and_without_quoted_groups () {
                  PatternReading::Unreadable (
                    "operator syntax: '-' needs a pattern attached." . to_string () ))); }
 
+/// Terms that use the operators -- AND, OR or NOT, or a word '+' or
+/// '-' starts -- are read by them in the literal search too, so that
+/// "heron AND egret" does not find every heron; words that merely
+/// hold a '+' or '-' are no operators. When the operators cannot be
+/// read, the literal search reads the words as words, and the pattern
+/// reading is unreadable.
+#[test]
+fn terms_that_use_the_operators_are_read_by_them_in_both_searches () {
+  for operator in [ "heron AND egret", "heron OR egret", "NOT egret",
+                    "heron -egret", "+heron egret", "-2026 heron" ] {
+    assert! ( holds_an_operator (operator), "{:?}", operator ); }
+  for words in [ "heron and egret", "e-mail", "C++ tips", "Foo - Bar",
+                 "2026-11-27", "- heron", "ORegon" ] {
+    assert! ( ! holds_an_operator (words), "{:?}", words ); }
+  let reading = |terms : &str| literal_reading_of (terms, false);
+  assert_eq! ( reading ("heron AND egret"),
+               ( quoted_search_options (true, false), PatternReading::Same ));
+  assert_eq! ( reading ("histor.* -diet"),
+               ( quoted_search_options (true, false), PatternReading::MayDiffer ));
+  assert_eq! ( reading ("heron AND"),
+               ( literal_search_options (false),
+                 PatternReading::Unreadable (
+                   match parse_regex_operator_query ("heron AND") {
+                     Err (e) => e, Ok (_) => unreachable! (), } ))); }
+
 /// The reason quoted is one sentence on one line: the regex parser's
 /// "error:" line, else the first line.
 #[test]

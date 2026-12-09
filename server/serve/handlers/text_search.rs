@@ -418,7 +418,7 @@ fn text_search_queries (
     TextSearchKind::Chosen { regex, body, operators } => {
       let opts : SearchOptions = SearchOptions {
         regex, body, operators, phrases : false,
-        exclude_overPrivateText_telescope };
+        exclude_overPrivateText_telescope, and_between_words : false };
       let query : Box<dyn Query> =
         text_query (tantivy_index, search_terms, &opts)
         . map_err ( |error| query_error (

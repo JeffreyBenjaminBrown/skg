@@ -33,9 +33,9 @@ body: |2-
     literals, and a quoted phrase counts its words.
   - The default search reads the terms both literally and as regex
     with Tantivy syntax, and takes the larger of the two counts, so
-    that it leaves out fewer hits: =heron OR stood= counts 3 there
-    (literally, =OR= is a word), and =heron .*= counts 2 (literally,
-    =.*= holds no letter, so is no word).
+    that it leaves out fewer hits: =heron .*= counts 2 (literally,
+    =.*= holds no letter, so is no word). Terms that use the operators
+    are read by them in both, so =heron OR stood= counts 2.
   - A phrase (a balanced pair of double quotes), in every mode that
     reads one, counts its words: ="grey heron" OR egret= counts 3.
 
