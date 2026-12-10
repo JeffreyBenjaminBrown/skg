@@ -32,10 +32,10 @@ data SkgrepoLabel = SkgrepoLabel
   } deriving (Eq, Show)
 
 data Tables = Tables
-  { heraldStyles :: Json   -- ^ 'shared/herald-styles.json'
-  , relations :: Json      -- ^ 'shared/relations.json'
+  { heraldStyles   :: Json -- ^ 'shared/herald-styles.json'
+  , relations      :: Json -- ^ 'shared/relations.json'
   , metadataFields :: Json -- ^ 'shared/metadata-fields.json'
-  , skgrepoLabels :: [SkgrepoLabel]
+  , skgrepoLabels  :: [SkgrepoLabel]
   }
 
 -- | The tables from the files of 'shared/', by name, and the labels.
