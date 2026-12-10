@@ -1620,8 +1620,8 @@ headline is left alone unless its children need to be revealed.
 *** C-c v r : skg-toggle-rainbow-headlines
 Turns the rainbow of headline colors off in every view, or back on.
 On, each headline's stars and title are drawn in the color the herald
-script gives it: by default red at the view's top headlines, blue
-halfway down and green at its deepest, blending between. How far
+script gives it: by default red at the view's top headlines, green
+halfway down and blue at its deepest, blending between. How far
 down is measured against the deepest headline of the whole buffer,
 not of the headline's own branch, so the deepest headline of a short
 branch stays nearer red than green. The colors are the script's

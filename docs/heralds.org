@@ -501,11 +501,11 @@ scheme. 'heralds/Main.hs' colors them with =rainbow=:
 
 #+begin_src haskell
 rainbow :: Viewnode -> Maybe Color
-rainbow v = Just (gradient [red, blue, green] (depthFraction v))
+rainbow v = Just (gradient [red, green, blue] (depthFraction v))
   where
     red = rgb 255 96 96
-    blue = rgb 110 140 255
     green = rgb 96 230 96
+    blue = rgb 110 140 255
 #+end_src
 
 =depthFraction= is 0 at a headline with no parent and 1 at the view's

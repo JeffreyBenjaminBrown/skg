@@ -20,8 +20,8 @@ rgb r g b = Color (clamp r) (clamp g) (clamp b)
   where clamp = max 0 . min 255
 
 -- | The color at FRACTION, from 0 to 1, of the way along COLORS,
--- spaced evenly and blended between: 'gradient [red, blue, green] 0.5'
--- is blue. Black when COLORS is empty.
+-- spaced evenly and blended between: 'gradient [red, green, blue] 0.5'
+-- is green. Black when COLORS is empty.
 gradient :: [Color] -> Double -> Color
 gradient [] _ = Color 0 0 0
 gradient [c] _ = c
