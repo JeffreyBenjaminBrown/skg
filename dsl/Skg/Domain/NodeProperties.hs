@@ -80,37 +80,6 @@ properties =
   , notItsOwnMember, followeeNotContained, followerNotContained
   , noExtraIdRevoked, configuredRelRepos, noLeakShapedMembership ]
 
--- | The notes a rule judges: all of them at startup; the save's scope
--- at a save, judged in the graph as the save leaves it.
-notesToJudge :: Check Judging [Node]
-notesToJudge = do
-  j <- judged id
-  case phase j of
-    Startup -> pure (everyNote j)
-    AtSave p -> askGraph (within AfterTheSave (saveScope p))
-
--- | The notes a save could put in violation: those it touches, and
--- those one contains- or follows-hop away from them, either way. (A
--- pair rule like B10 has two ends; the touched note may be the end
--- the rule does not report.) In the graph after the save.
-saveScope :: Plan -> Q [Node]
-saveScope p = walkAll (hopsEitherWay 1 [Contains, Follows]) touched
-  where touched = map Node (nub (map gnidOf (instructions p)))
-
--- | Run F on each note to judge, in the graph after the save when
--- saving.
-eachNote :: (Node -> Check Judging ()) -> Check Judging ()
-eachNote f = notesToJudge >>= \ns -> forEach ns f
-
--- | Ask in the graph the rules judge: the graph after the save when
--- saving, the graph as loaded at startup.
-inJudgedGraph :: Q a -> Check Judging a
-inJudgedGraph q = do
-  j <- judged phase
-  askGraph (case j of
-    Startup -> q
-    AtSave _ -> within AfterTheSave q)
-
 --------------------------------------------------------------------------
 -- Identity (B2, B3, B12).
 
@@ -226,3 +195,37 @@ noLeakShapedMembership = rule "noLeakShapedMembership" $ eachNote $ \n -> do
       warnIf (ownedAgainst && leaks) [gnid (recorder m), member m]
         ("A membership kept in " ++ skgrepoName r ++ " names a note whose home "
          ++ skgrepoName against ++ " is more private. Move it with skg-set-relRepo (C-c s r).")
+
+--------------------------------------------------------------------------
+-- Helpers.
+
+-- | Run F on each note to judge, in the graph after the save when
+-- saving.
+eachNote :: (Node -> Check Judging ()) -> Check Judging ()
+eachNote f = notesToJudge >>= \ns -> forEach ns f
+
+-- | The notes a rule judges: all of them at startup; the save's scope
+-- at a save, judged in the graph as the save leaves it.
+notesToJudge :: Check Judging [Node]
+notesToJudge = do
+  j <- judged id
+  case phase j of
+    Startup -> pure (everyNote j)
+    AtSave p -> askGraph (within AfterTheSave (saveScope p))
+
+-- | The notes a save could put in violation: those it touches, and
+-- those one contains- or follows-hop away from them, either way. (A
+-- pair rule like B10 has two ends; the touched note may be the end
+-- the rule does not report.) In the graph after the save.
+saveScope :: Plan -> Q [Node]
+saveScope p = walkAll (hopsEitherWay 1 [Contains, Follows]) touched
+  where touched = map Node (nub (map gnidOf (instructions p)))
+
+-- | Ask in the graph the rules judge: the graph after the save when
+-- saving, the graph as loaded at startup.
+inJudgedGraph :: Q a -> Check Judging a
+inJudgedGraph q = do
+  j <- judged phase
+  askGraph (case j of
+    Startup -> q
+    AtSave _ -> within AfterTheSave q)

@@ -93,14 +93,14 @@ expect :: Char -> String -> String
 expect c (d : rest) | c == d = rest
 expect _ text = text
 
+-- | The value at a path of keys.
+path :: [String] -> Json -> Maybe Json
+path keys json = foldl (\found key -> found >>= field key) (Just json) keys
+
 -- | An object's member KEY.
 field :: String -> Json -> Maybe Json
 field key (JObject members) = lookup key members
 field _ _ = Nothing
-
--- | The value at a path of keys.
-path :: [String] -> Json -> Maybe Json
-path keys json = foldl (\found key -> found >>= field key) (Just json) keys
 
 -- | A string's text.
 text :: Json -> Maybe String

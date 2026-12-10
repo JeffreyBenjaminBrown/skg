@@ -72,27 +72,6 @@ relToken t rel form birth writeProtected inPlaceOf
 -- | A side's count, its ancestor generations, and its sub-forms.
 data Side = Side Integer [Integer] [Sexp]
 
-sideFacts :: Maybe Sexp -> String -> Maybe Side
-sideFacts form side = do
-  f <- form
-  s <- firstChildLabeled side f
-  let parts = children s
-  Just (Side (firstInteger parts) (ancestorsIn parts) parts)
-
-firstInteger :: [Sexp] -> Integer
-firstInteger parts = case mapMaybe atomInteger parts of
-  (n : _) -> n
-  [] -> 0
-
-ancestorsIn :: [Sexp] -> [Integer]
-ancestorsIn parts = case [a | a <- parts, label a == Just "ancestors"] of
-  (a : _) -> mapMaybe atomInteger (children a)
-  [] -> []
-
--- | Sorted distinct generations.
-gens :: [Integer] -> [Integer]
-gens = sort . nub
-
 sideText :: Tables -> String -> String -> Maybe Sexp -> [Sexp] -> Bool -> Styled
 sideText t rel side form birth writeProtected = case sideFacts form side of
   Nothing -> []
@@ -122,6 +101,23 @@ sideText t rel side form birth writeProtected = case sideFacts form side of
              _ -> tier)
       Nothing -> plainSideText t count ancestors tier
 
+sideFacts :: Maybe Sexp -> String -> Maybe Side
+sideFacts form side = do
+  f <- form
+  s <- firstChildLabeled side f
+  let parts = children s
+  Just (Side (firstInteger parts) (ancestorsIn parts) parts)
+
+firstInteger :: [Sexp] -> Integer
+firstInteger parts = case mapMaybe atomInteger parts of
+  (n : _) -> n
+  [] -> 0
+
+ancestorsIn :: [Sexp] -> [Integer]
+ancestorsIn parts = case [a | a <- parts, label a == Just "ancestors"] of
+  (a : _) -> mapMaybe atomInteger (children a)
+  [] -> []
+
 -- | Whether the side's only members are ancestors its birth accounts for.
 birthExplained :: String -> String -> Integer -> [Integer] -> [Sexp] -> Bool
 birthExplained rel side count ancestors birth =
@@ -135,6 +131,22 @@ birthExplained rel side count ancestors birth =
         (n : _) -> atomInteger n == Just g
         [] -> False
     fact _ _ = False
+
+-- | A side with a subset of its own tier: NUMERATOR of TOTAL. The
+-- slash shows the side's tier.
+fractionText :: Tables -> Integer -> [Integer] -> Integer -> [Integer] -> Style -> Style -> Styled
+fractionText t total totalGens numerator numeratorGens sideT subsetT
+  | numerator > total = error ("Herald subset " ++ show numerator ++ " exceeds total " ++ show total)
+  | total == 0 = []
+  | numerator == 0 = plainSideText t total tg sideT
+  | otherwise =
+      partText t numerator ng subsetT Nothing
+      ++ styled sideT "/"
+      ++ (if numerator == total then []
+          else partText t total (tg \\ ng) sideT (Just tg))
+  where
+    tg = gens totalGens
+    ng = gens numeratorGens
 
 plainSideText :: Tables -> Integer -> [Integer] -> Style -> Styled
 plainSideText t count ancestors tier
@@ -164,18 +176,6 @@ ancestorText t gs carrier = concatMap flag (gens gs)
       | g >= 1 && g <= 26 = [toEnum (fromEnum 'a' + fromIntegral g - 1)]
       | otherwise = "{" ++ show g ++ "}"
 
--- | A side with a subset of its own tier: NUMERATOR of TOTAL. The
--- slash shows the side's tier.
-fractionText :: Tables -> Integer -> [Integer] -> Integer -> [Integer] -> Style -> Style -> Styled
-fractionText t total totalGens numerator numeratorGens sideT subsetT
-  | numerator > total = error ("Herald subset " ++ show numerator ++ " exceeds total " ++ show total)
-  | total == 0 = []
-  | numerator == 0 = plainSideText t total tg sideT
-  | otherwise =
-      partText t numerator ng subsetT Nothing
-      ++ styled sideT "/"
-      ++ (if numerator == total then []
-          else partText t total (tg \\ ng) sideT (Just tg))
-  where
-    tg = gens totalGens
-    ng = gens numeratorGens
+-- | Sorted distinct generations.
+gens :: [Integer] -> [Integer]
+gens = sort . nub

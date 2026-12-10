@@ -125,6 +125,26 @@ import Skg.Core.Instruction (Role (..))
 import Skg.Core.Path
 import Skg.Core.Query (filterM)
 
+-- | C32: the order the folders under an occurrence stand in, when the
+-- server draws them. (A folder the user moved keeps its place; this
+-- is where a newly drawn one goes.) The illegal-edit folder first, so
+-- that a refusal's cause is the first thing under the note.
+descriptorOrder :: [String]
+descriptorOrder =
+  [ "illegalEditFolder", "aliasFolder", "idFolder", "flagsFolder"
+  , "integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"
+  , "flockFolder", "mirroredContentFolder", "containerFolder", "mentionerFolder"
+  , "hiderFolder", "hiddenFolder", "acquiredFolder", "acquiredByFolder" ]
+
+-- | The position a headline's children stand in: for a folder, the
+-- folder's own position; for anything else, the position of its
+-- content. Nothing: no position accepts it there, and validation
+-- refuses ('Skg.Domain.Validation', "unsayable").
+positionFor :: InContext -> Maybe Position
+positionFor c = case filter (\p -> matches (under p) c) grammar of
+  (p : _) -> Just p
+  [] -> Nothing
+
 -- | Every position the server draws, in the order 'positionFor' tries
 -- them: the first whose 'under' matches is the one. The order matters
 -- only where two patterns overlap, and each overlap is commented at the
@@ -150,26 +170,6 @@ grammar =
   , acquiredFolder, acquiredByFolder
   ]
 
--- | C32: the order the folders under an occurrence stand in, when the
--- server draws them. (A folder the user moved keeps its place; this
--- is where a newly drawn one goes.) The illegal-edit folder first, so
--- that a refusal's cause is the first thing under the note.
-descriptorOrder :: [String]
-descriptorOrder =
-  [ "illegalEditFolder", "aliasFolder", "idFolder", "flagsFolder"
-  , "integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"
-  , "flockFolder", "mirroredContentFolder", "containerFolder", "mentionerFolder"
-  , "hiderFolder", "hiddenFolder", "acquiredFolder", "acquiredByFolder" ]
-
--- | The position a headline's children stand in: for a folder, the
--- folder's own position; for anything else, the position of its
--- content. Nothing: no position accepts it there, and validation
--- refuses ('Skg.Domain.Validation', "unsayable").
-positionFor :: InContext -> Maybe Position
-positionFor c = case filter (\p -> matches (under p) c) grammar of
-  (p : _) -> Just p
-  [] -> Nothing
-
 --------------------------------------------------------------------------
 -- The positions. Each comment names the catalog entry it translates.
 
@@ -181,6 +181,18 @@ bufferRoot = (contentPosition "bufferRoot" noGoal)
   { under = AtTheRoot
   , extent = NoExtent
   , accepts = \k -> k `elem` [Occurrence, Ghost, Unknown, Restricted, Tombstone]
+  }
+
+-- | C3. The content of a write-protected occurrence (a search hit, a
+-- member of a folder): the same goal, but nothing is drawn that is not
+-- already there, and nothing is read back.
+contentOfWriteProtected :: Position
+contentOfWriteProtected = contentOfEditable
+  { name = "contentOfWriteProtected"
+  , under = Under [isKind Occurrence] (\c -> not (editableOccurrence (here c)) && not (memberAsSuch c))
+  , readBack = ReadsNothing
+  , extent = NoExtent
+  , stray = Stays
   }
 
 -- | C2. The content of an editable occurrence: what its note
@@ -198,16 +210,15 @@ contentOfEditable = (contentPosition "contentOfEditable" (pathGoal contentP))
   , stray = ClaimingVanishes
   }
 
--- | C3. The content of a write-protected occurrence (a search hit, a
--- member of a folder): the same goal, but nothing is drawn that is not
--- already there, and nothing is read back.
-contentOfWriteProtected :: Position
-contentOfWriteProtected = contentOfEditable
-  { name = "contentOfWriteProtected"
-  , under = Under [isKind Occurrence] (\c -> not (editableOccurrence (here c)) && not (memberAsSuch c))
-  , readBack = ReadsNothing
-  , extent = NoExtent
-  , stray = Stays
+-- | C5. A follower "as such": the same goal, claiming nothing. Cutting
+-- a child from under it hides that child in the note, and makes the
+-- note follow the follower (the engine's "forker-visibility step",
+-- 'Skg.Domain.Save.followerVisibility').
+contentOfFollowerAsSuch :: Position
+contentOfFollowerAsSuch = contentOfFolloweeAsSuch
+  { name = "contentOfFollowerAsSuch"
+  , under = Under [isKind Occurrence, isFolderKind "flockFolder", isKind Occurrence]
+                  (not . claims . here)
   }
 
 -- | C4. A followee "as such": an occurrence standing in a flock folder
@@ -223,17 +234,6 @@ contentOfFolloweeAsSuch = (contentPosition "contentOfFolloweeAsSuch" whatAMember
   , ordered = True
   , readBack = ReadsAsSuch
   , stray = ClaimingVanishes
-  }
-
--- | C5. A follower "as such": the same goal, claiming nothing. Cutting
--- a child from under it hides that child in the note, and makes the
--- note follow the follower (the engine's "forker-visibility step",
--- 'Skg.Domain.Save.followerVisibility').
-contentOfFollowerAsSuch :: Position
-contentOfFollowerAsSuch = contentOfFolloweeAsSuch
-  { name = "contentOfFollowerAsSuch"
-  , under = Under [isKind Occurrence, isFolderKind "flockFolder", isKind Occurrence]
-                  (not . claims . here)
   }
 
 -- | C6. The containerward chain: under a write-protected member of a
@@ -392,31 +392,6 @@ hiddenOutsideOfFollowPartnersFolder =
   , stray = ClaimingVanishes
   }
 
--- | C21. The mirrored-content folder: what the note's follow partners
--- show that no editable partner already shows, in reverse priority.
--- It claims, but nothing is read back from it as a list: two gestures
--- against the baseline are ('Skg.Domain.Save.mirroredContentGestures').
--- Content view only.
-mirroredContentFolder :: Position
-mirroredContentFolder =
-  (folderPosition "mirroredContentFolder" $ \p -> do
-     partners <- map itemNode <$> flockMembers (noteN p)
-     let notEditable = [m | m <- partners, gnid m `notElem` editableFlockMembers p]
-         editable = [m | m <- partners, gnid m `elem` editableFlockMembers p]
-     shownByEditable <- concat <$> traverse (\m -> map itemNode <$> showsOf m (noteN p)) editable
-     shown <- concat <$> traverse (\m -> map itemNode <$> showsOf m (noteN p)) notEditable
-     pure (map item (reverse (nub (filter (`notElem` shownByEditable) shown)))))
-  { modes = [ContentView]
-  , ordered = True
-  , readBack = ReadsGestures
-  , appears = OnRequest "mirroredContent"
-  , whenEmpty = KeptWhenEmpty
-  , stray = Vanishes
-  , accepts = \k -> isMemberKind k
-                    || k `elem` map (Folder . FolderKind)
-                         ["hiddenMirroredContentFolder", "integratedMirroredContentFolder"]
-  }
-
 -- | C22. Under the mirrored-content folder: what the note hides that
 -- a non-editable partner contains and no editable partner does.
 hiddenMirroredContentFolder :: Position
@@ -458,6 +433,31 @@ integratedMirroredContentFolder =
   , appears = UnaskedWhenNonEmpty, whenEmpty = Goes, stray = Vanishes
   , draws = WriteProtectedClaimingNothing }
 
+-- | C21. The mirrored-content folder: what the note's follow partners
+-- show that no editable partner already shows, in reverse priority.
+-- It claims, but nothing is read back from it as a list: two gestures
+-- against the baseline are ('Skg.Domain.Save.mirroredContentGestures').
+-- Content view only.
+mirroredContentFolder :: Position
+mirroredContentFolder =
+  (folderPosition "mirroredContentFolder" $ \p -> do
+     partners <- map itemNode <$> flockMembers (noteN p)
+     let notEditable = [m | m <- partners, gnid m `notElem` editableFlockMembers p]
+         editable = [m | m <- partners, gnid m `elem` editableFlockMembers p]
+     shownByEditable <- concat <$> traverse (\m -> map itemNode <$> showsOf m (noteN p)) editable
+     shown <- concat <$> traverse (\m -> map itemNode <$> showsOf m (noteN p)) notEditable
+     pure (map item (reverse (nub (filter (`notElem` shownByEditable) shown)))))
+  { modes = [ContentView]
+  , ordered = True
+  , readBack = ReadsGestures
+  , appears = OnRequest "mirroredContent"
+  , whenEmpty = KeptWhenEmpty
+  , stray = Vanishes
+  , accepts = \k -> isMemberKind k
+                    || k `elem` map (Folder . FolderKind)
+                         ["hiddenMirroredContentFolder", "integratedMirroredContentFolder"]
+  }
+
 -- | C24. The alias folder: the note's aliases, read back as its alias
 -- list. Its members are 'AliasMember's, not notes.
 aliasFolder :: Position
@@ -494,17 +494,17 @@ illegalEditFolder = (folderPosition "illegalEditFolder" noGoal)
   { modes = [ContentView], appears = UnaskedWhenNonEmpty, whenEmpty = KeptWhenEmpty
   , stray = Stays }
 
--- | C28. In the diff view, the notes this one acquired by a merge
--- since HEAD, each drawn as a ghost.
-acquiredFolder :: Position
-acquiredFolder = (folderPosition "acquiredFolder" noGoal)
-  { modes = [DiffView], appears = UnaskedWhenNonEmpty, whenEmpty = Goes }
-
 -- | C29. In the diff view, under a ghost: the note that acquired it.
 acquiredByFolder :: Position
 acquiredByFolder = acquiredFolder
   { name = "acquiredByFolder"
   , under = Under [isFolderKind "acquiredByFolder", isKind Ghost] (const True) }
+
+-- | C28. In the diff view, the notes this one acquired by a merge
+-- since HEAD, each drawn as a ghost.
+acquiredFolder :: Position
+acquiredFolder = (folderPosition "acquiredFolder" noGoal)
+  { modes = [DiffView], appears = UnaskedWhenNonEmpty, whenEmpty = Goes }
 
 -- | C30. A property member (an alias, an ID, a flag) as a parent:
 -- nothing under it is anything.
@@ -536,136 +536,6 @@ followersContainersFolder :: Position
 followersContainersFolder =
   (folderPosition "followersContainersFolder" (pathGoal (containersP . followersP)))
   { appears = OnRequest "followersContainers", whenEmpty = Goes }
-
---------------------------------------------------------------------------
--- Words the positions share.
-
--- | Whether this headline stands in a flock folder as one of its
--- note's partners, "as such": its viewparent is a flock folder whose
--- viewparent is an occurrence, and the graph warrants it there.
-memberAsSuch :: InContext -> Bool
-memberAsSuch c = case ancestors c of
-  (f : n : _) -> kind (meta f) == Folder (FolderKind "flockFolder")
-                 && kind (meta n) == Occurrence
-                 && warrantOf (here c) == ByGraph
-  _ -> False
-
--- | Whether a headline stands somewhere below a flock folder.
-insideAFlock :: InContext -> Bool
-insideAFlock c = any ((== Folder (FolderKind "flockFolder")) . kind . meta) (ancestors c)
-
--- | An occurrence the user may edit.
-editableOccurrence :: Headline -> Bool
-editableOccurrence h = kind (meta h) == Occurrence && not (writeProtected (meta h))
-
--- | Whether the position under H reads its children's claims: an
--- editable occurrence, or a folder that reads back, under one.
-readsClaims :: InContext -> Bool
-readsClaims c = case positionFor c of
-  Just p -> readBack p /= ReadsNothing && ownerEditable
-  Nothing -> False
-  where
-    ownerEditable = case filter ((== Occurrence) . kind . meta) (here c : ancestors c) of
-      (o : _) -> editableOccurrence o
-      [] -> False
-
--- | Whether a headline claims to be a member of what it stands under.
-claims :: Headline -> Bool
-claims = not . noClaim . meta
-
--- | The notes other than M, owned by the user, that contain C: who
--- "keeps C elsewhere".
-keepersElsewhere :: Node -> Node -> Q [Node]
-keepersElsewhere c m = do
-  ks <- containers c
-  filterM isMine (filter (/= m) ks)
-
--- | C12's members: the note's followees, then its followers it does
--- not follow (and does not hide), then the indirect partners.
-flockMembers :: Node -> Q [Item]
-flockMembers n = do
-  followees <- follows n
-  theirFollowers <- followers n
-  hidden <- hides n
-  indirect <- walk (upTo 3 (followsP <> followersP)) n
-  let direct = followees ++ theirFollowers
-      others = [ k | k <- theirFollowers, k `notElem` followees, k `notElem` hidden ]
-      further = [ m | m <- indirect, m /= n, m `notElem` direct, m `notElem` hidden ]
-  -- Only a followee claims: the folder reads back as the note's
-  -- follows ('ReadsAs (ListOf Follows)'), so a follower drawn claiming
-  -- would be read back as followed.
-  pure (map item followees ++ map unclaimable others ++ map unclaimable further)
-  where unclaimable m = (item m) { claimable' = False }
-
--- | C4's goal: what a member as such shows of its note: what it
--- contains that the note neither hides nor contains, and that no
--- other note the user owns keeps.
-whatAMemberShows :: Parties -> Q [Item]
-whatAMemberShows p = case memberM p of
-  Nothing -> pure []
-  Just m -> map item <$> showsOfNodes m (noteN p)
-
-showsOf :: Node -> Node -> Q [Item]
-showsOf m n = map item <$> showsOfNodes m n
-
-showsOfNodes :: Node -> Node -> Q [Node]
-showsOfNodes m n = do
-  kids <- content m
-  hidden <- hides n
-  mine <- content n
-  filterM (\c -> null <$> keepersElsewhere c m)
-          [c | c <- kids, c `notElem` hidden, c `notElem` mine]
-
-splitEditable :: Parties -> [Node] -> ([Node], [Node])
-splitEditable p ms =
-  ( [m | m <- ms, gnid m `elem` editableFlockMembers p]
-  , [m | m <- ms, gnid m `notElem` editableFlockMembers p] )
-
-hasFollowPartner :: Parties -> Q Bool
-hasFollowPartner p = not . null <$> flockMembers (noteN p)
-
-holdsChain :: InContext -> Bool
-holdsChain c = not (editableOccurrence (here c)) && case ancestors c of
-  (parent : _) -> case kind (meta parent) of
-    Folder (FolderKind f) -> f `elem` chainCarryingFolders
-    Occurrence -> containerwardChain (viewFacts (meta parent))
-    _ -> False
-  [] -> False
-
-chainCarryingFolders :: [String]
-chainCarryingFolders =
-  [ "hiderFolder", "hiddenFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"
-  , "hiddenOutsideOfFollowPartnersFolder", "containerFolder", "mentionerFolder" ]
-
-inContentPosition :: InContext -> Bool
-inContentPosition c = case ancestors c of
-  [] -> True
-  (parent : _) -> kind (meta parent) `elem` [Occurrence, Ghost]
-
--- | A folder NAME under a member of a flock folder: the folder, the
--- member, the flock folder, the note.
-underAMemberAsSuch :: String -> Under
-underAMemberAsSuch n =
-  Under [isFolderKind n, isKind Occurrence, isFolderKind "flockFolder", isKind Occurrence]
-        (const True)
-
-warrantOf :: Headline -> Warrant
-warrantOf = warrant . viewFacts . meta
-
-isKind :: Kind -> Kind -> Bool
-isKind = (==)
-
-isFolderKind :: String -> Kind -> Bool
-isFolderKind f = (== Folder (FolderKind f))
-
-isChange :: Kind -> Bool
-isChange (Change _) = True
-isChange _ = False
-
--- | A kind that may stand as a folder's member: a note, or a
--- gnid-only viewnode, or a tombstone.
-isMemberKind :: Kind -> Bool
-isMemberKind k = k `elem` [Occurrence, Unknown, Restricted, Tombstone]
 
 --------------------------------------------------------------------------
 -- What a position is.
@@ -742,9 +612,6 @@ data Item = Item
     -- other partners do not).
   } deriving (Eq, Show)
 
-item :: Node -> Item
-item n = Item n Nothing True
-
 -- | Where a position stands.
 data Under
   = AtTheRoot
@@ -820,22 +687,6 @@ data Stray
 
 type Accepts = Kind -> Bool
 
--- | A content slot, with the defaults: under an occurrence, read-only,
--- unordered, everything a note may hold accepted.
-contentPosition :: String -> (Parties -> Q [Item]) -> Position
-contentPosition n g = Position
-  { name = n, isFolderPosition = False
-  , under = Under [isKind Occurrence] (const True)
-  , modes = [ContentView, DiffView]
-  , goal = g, ordered = False, readBack = ReadsNothing
-  , draws = WriteProtectedClaimingNothing, appears = Never
-  , whenEmpty = KeptWhenEmpty, extent = All, stray = Stays
-  , accepts = \k -> isMemberKind k || k == Ghost || isFolderK k || isChange k
-  , acceptsClaimingOnly = False
-  , once = False, distinct = True, refusesEdits = False }
-  where isFolderK (Folder _) = True
-        isFolderK _ = False
-
 -- | A folder, with the defaults: under an occurrence, unique among its
 -- siblings, members are notes, read-only, drawn on request.
 --
@@ -852,9 +703,158 @@ folderPosition n g = (contentPosition n g)
   , once = True
   , appears = OnRequest n }
 
+-- | A content slot, with the defaults: under an occurrence, read-only,
+-- unordered, everything a note may hold accepted.
+contentPosition :: String -> (Parties -> Q [Item]) -> Position
+contentPosition n g = Position
+  { name = n, isFolderPosition = False
+  , under = Under [isKind Occurrence] (const True)
+  , modes = [ContentView, DiffView]
+  , goal = g, ordered = False, readBack = ReadsNothing
+  , draws = WriteProtectedClaimingNothing, appears = Never
+  , whenEmpty = KeptWhenEmpty, extent = All, stray = Stays
+  , accepts = \k -> isMemberKind k || k == Ghost || isFolderK k || isChange k
+  , acceptsClaimingOnly = False
+  , once = False, distinct = True, refusesEdits = False }
+  where isFolderK (Folder _) = True
+        isFolderK _ = False
+
 -- | A goal that is the notes a path leads to from N.
 pathGoal :: Path Node Node -> Parties -> Q [Item]
 pathGoal path p = map item <$> walk path (noteN p)
 
 noGoal :: Parties -> Q [Item]
 noGoal _ = pure []
+
+--------------------------------------------------------------------------
+-- Words the positions share.
+
+-- | Whether this headline stands in a flock folder as one of its
+-- note's partners, "as such": its viewparent is a flock folder whose
+-- viewparent is an occurrence, and the graph warrants it there.
+memberAsSuch :: InContext -> Bool
+memberAsSuch c = case ancestors c of
+  (f : n : _) -> kind (meta f) == Folder (FolderKind "flockFolder")
+                 && kind (meta n) == Occurrence
+                 && warrantOf (here c) == ByGraph
+  _ -> False
+
+-- | Whether a headline stands somewhere below a flock folder.
+insideAFlock :: InContext -> Bool
+insideAFlock c = any ((== Folder (FolderKind "flockFolder")) . kind . meta) (ancestors c)
+
+-- | Whether the position under H reads its children's claims: an
+-- editable occurrence, or a folder that reads back, under one.
+readsClaims :: InContext -> Bool
+readsClaims c = case positionFor c of
+  Just p -> readBack p /= ReadsNothing && ownerEditable
+  Nothing -> False
+  where
+    ownerEditable = case filter ((== Occurrence) . kind . meta) (here c : ancestors c) of
+      (o : _) -> editableOccurrence o
+      [] -> False
+
+-- | Whether a headline claims to be a member of what it stands under.
+claims :: Headline -> Bool
+claims = not . noClaim . meta
+
+-- | C4's goal: what a member as such shows of its note: what it
+-- contains that the note neither hides nor contains, and that no
+-- other note the user owns keeps.
+whatAMemberShows :: Parties -> Q [Item]
+whatAMemberShows p = case memberM p of
+  Nothing -> pure []
+  Just m -> map item <$> showsOfNodes m (noteN p)
+
+showsOf :: Node -> Node -> Q [Item]
+showsOf m n = map item <$> showsOfNodes m n
+
+showsOfNodes :: Node -> Node -> Q [Node]
+showsOfNodes m n = do
+  kids <- content m
+  hidden <- hides n
+  mine <- content n
+  filterM (\c -> null <$> keepersElsewhere c m)
+          [c | c <- kids, c `notElem` hidden, c `notElem` mine]
+
+-- | The notes other than M, owned by the user, that contain C: who
+-- "keeps C elsewhere".
+keepersElsewhere :: Node -> Node -> Q [Node]
+keepersElsewhere c m = do
+  ks <- containers c
+  filterM isMine (filter (/= m) ks)
+
+splitEditable :: Parties -> [Node] -> ([Node], [Node])
+splitEditable p ms =
+  ( [m | m <- ms, gnid m `elem` editableFlockMembers p]
+  , [m | m <- ms, gnid m `notElem` editableFlockMembers p] )
+
+hasFollowPartner :: Parties -> Q Bool
+hasFollowPartner p = not . null <$> flockMembers (noteN p)
+
+-- | C12's members: the note's followees, then its followers it does
+-- not follow (and does not hide), then the indirect partners.
+flockMembers :: Node -> Q [Item]
+flockMembers n = do
+  followees <- follows n
+  theirFollowers <- followers n
+  hidden <- hides n
+  indirect <- walk (upTo 3 (followsP <> followersP)) n
+  let direct = followees ++ theirFollowers
+      others = [ k | k <- theirFollowers, k `notElem` followees, k `notElem` hidden ]
+      further = [ m | m <- indirect, m /= n, m `notElem` direct, m `notElem` hidden ]
+  -- Only a followee claims: the folder reads back as the note's
+  -- follows ('ReadsAs (ListOf Follows)'), so a follower drawn claiming
+  -- would be read back as followed.
+  pure (map item followees ++ map unclaimable others ++ map unclaimable further)
+  where unclaimable m = (item m) { claimable' = False }
+
+holdsChain :: InContext -> Bool
+holdsChain c = not (editableOccurrence (here c)) && case ancestors c of
+  (parent : _) -> case kind (meta parent) of
+    Folder (FolderKind f) -> f `elem` chainCarryingFolders
+    Occurrence -> containerwardChain (viewFacts (meta parent))
+    _ -> False
+  [] -> False
+
+-- | An occurrence the user may edit.
+editableOccurrence :: Headline -> Bool
+editableOccurrence h = kind (meta h) == Occurrence && not (writeProtected (meta h))
+
+chainCarryingFolders :: [String]
+chainCarryingFolders =
+  [ "hiderFolder", "hiddenFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"
+  , "hiddenOutsideOfFollowPartnersFolder", "containerFolder", "mentionerFolder" ]
+
+inContentPosition :: InContext -> Bool
+inContentPosition c = case ancestors c of
+  [] -> True
+  (parent : _) -> kind (meta parent) `elem` [Occurrence, Ghost]
+
+-- | A folder NAME under a member of a flock folder: the folder, the
+-- member, the flock folder, the note.
+underAMemberAsSuch :: String -> Under
+underAMemberAsSuch n =
+  Under [isFolderKind n, isKind Occurrence, isFolderKind "flockFolder", isKind Occurrence]
+        (const True)
+
+warrantOf :: Headline -> Warrant
+warrantOf = warrant . viewFacts . meta
+
+isKind :: Kind -> Kind -> Bool
+isKind = (==)
+
+isFolderKind :: String -> Kind -> Bool
+isFolderKind f = (== Folder (FolderKind f))
+
+isChange :: Kind -> Bool
+isChange (Change _) = True
+isChange _ = False
+
+-- | A kind that may stand as a folder's member: a note, or a
+-- gnid-only viewnode, or a tombstone.
+isMemberKind :: Kind -> Bool
+isMemberKind k = k `elem` [Occurrence, Unknown, Restricted, Tombstone]
+
+item :: Node -> Item
+item n = Item n Nothing True

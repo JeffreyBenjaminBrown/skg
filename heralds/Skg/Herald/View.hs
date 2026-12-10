@@ -57,34 +57,6 @@ outline t rows = [byId Map.! v | (v, _, _) <- rows]
     deepest = maximum (1 : map depth (Map.elems byId))
     childrenOf v = [byId Map.! c | (c, Just p, _) <- rows, p == v]
 
--- | The headline's kind: 'node', 'ghost', 'alias', a folder's atom
--- ('aliasFolder', 'containerFolder', ...), a change viewnode's
--- ('oldText', 'flag', ...), and so on ('shared/metadata-fields.json'):
--- the first part of its metadata after its viewnode ID and position
--- atoms, an atom or a list's label.
-kind :: Viewnode -> String
-kind = kindOf . metadata
-
-kindOf :: Sexp -> String
-kindOf sexp = case filter (not . positional) (Sexp.children sexp) of
-  (Atom k : _) -> k
-  (List (Atom k : _) : _) -> k
-  _ -> ""
-  where
-    positional (Atom a) = a `elem` ["focused", "folded", "bodyFolded"]
-    positional item = label item == Just "vnid"
-
--- | The node the headline shows, if it shows one: a node, a ghost, an
--- unknown or a restricted one.
-node :: Viewnode -> Maybe Node
-node v = do
-  form <- firstChildLabeled "gnid" (metadata v)
-  value <- listToMaybe (Sexp.children form)
-  case value of
-    Atom g -> Just (Node g)
-    Str g -> Just (Node g)
-    _ -> Nothing
-
 -- | Whether the metadata carries the atom A, at its top level or in
 -- its '(view ...)': 'has "writeProtected" v'.
 has :: String -> Viewnode -> Bool
@@ -99,15 +71,20 @@ fact labels v = go labels (metadata v)
     go [] sexp = Just sexp
     go (l : ls) sexp = firstChildLabeled l sexp >>= go ls
 
--- | Its ancestors, its parent first.
-ancestors :: Viewnode -> [Viewnode]
-ancestors v = case parent v of
-  Nothing -> []
-  Just p -> p : ancestors p
-
 -- | The nodes its ancestors show, its parent's (if it shows one) first.
 ancestorNodes :: Viewnode -> [Node]
 ancestorNodes = mapMaybe node . ancestors
+
+-- | The node the headline shows, if it shows one: a node, a ghost, an
+-- unknown or a restricted one.
+node :: Viewnode -> Maybe Node
+node v = do
+  form <- firstChildLabeled "gnid" (metadata v)
+  value <- listToMaybe (Sexp.children form)
+  case value of
+    Atom g -> Just (Node g)
+    Str g -> Just (Node g)
+    _ -> Nothing
 
 -- | The headline at the top of its tree.
 root :: Viewnode -> Viewnode
@@ -119,10 +96,6 @@ siblings v = case parent v of
   Nothing -> []
   Just p -> [c | c <- children p, vnid c /= vnid v]
 
--- | How deep it stands: 1 for a headline with no parent.
-depth :: Viewnode -> Int
-depth = (+ 1) . length . ancestors
-
 -- | How far down the view it stands, from 0 at a headline with no
 -- parent to 1 at the view's deepest headlines: by the whole view's
 -- depth, not its own branch's, so the deepest headline of a shallow
@@ -131,6 +104,16 @@ depthFraction :: Viewnode -> Double
 depthFraction v
   | viewDepth v <= 1 = 0
   | otherwise = fromIntegral (depth v - 1) / fromIntegral (viewDepth v - 1)
+
+-- | How deep it stands: 1 for a headline with no parent.
+depth :: Viewnode -> Int
+depth = (+ 1) . length . ancestors
+
+-- | Its ancestors, its parent first.
+ancestors :: Viewnode -> [Viewnode]
+ancestors v = case parent v of
+  Nothing -> []
+  Just p -> p : ancestors p
 
 -- | Whether it is a folder ('shared/metadata-fields.json').
 isFolder :: Viewnode -> Bool
@@ -168,6 +151,23 @@ pendingDetachment v =
             >>= firstChildLabeled "in"
           gens = maybe [] Sexp.children (inSide >>= firstChildLabeled "ancestors")
       in Atom "2" `elem` gens
+
+-- | The headline's kind: 'node', 'ghost', 'alias', a folder's atom
+-- ('aliasFolder', 'containerFolder', ...), a change viewnode's
+-- ('oldText', 'flag', ...), and so on ('shared/metadata-fields.json'):
+-- the first part of its metadata after its viewnode ID and position
+-- atoms, an atom or a list's label.
+kind :: Viewnode -> String
+kind = kindOf . metadata
+
+kindOf :: Sexp -> String
+kindOf sexp = case filter (not . positional) (Sexp.children sexp) of
+  (Atom k : _) -> k
+  (List (Atom k : _) : _) -> k
+  _ -> ""
+  where
+    positional (Atom a) = a `elem` ["focused", "folded", "bodyFolded"]
+    positional item = label item == Just "vnid"
 
 -- | A node's occurrence that is not write-protected.
 editableOccurrence :: Viewnode -> Bool

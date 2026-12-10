@@ -54,6 +54,19 @@ world ns owned' foreign' = World (Map.fromList ns) owned' foreign' []
 sameEverywhere :: World -> Graph -> World
 sameEverywhere w _ = w
 
+-- | Run a computation against the worlds, one per version.
+runIn :: (Graph -> World) -> Q a -> a
+runIn ws q = runIdentity (runQuery (\g question -> Identity (answerIn (ws g) question)) q)
+
+-- | Run it, and count its rounds: how many times it had to wait on the
+-- graph. Independent questions share a round ('Skg.Core.Query').
+roundsIn :: (Graph -> World) -> Q a -> (a, Int)
+roundsIn ws = go 0
+  where
+    go k (Done a) = (a, k)
+    go k (Blocked batch) =
+      go (k + 1) (runIdentity (runBatch (\g question -> Identity (answerIn (ws g) question)) batch))
+
 -- | Answer one question in one world.
 answerIn :: World -> Question a -> a
 answerIn w q = case q of
@@ -93,16 +106,3 @@ answerIn w q = case q of
       Hides -> recHides rec
       LinksTo -> recLinks rec
     isJust' = maybe False (const True)
-
--- | Run a computation against the worlds, one per version.
-runIn :: (Graph -> World) -> Q a -> a
-runIn ws q = runIdentity (runQuery (\g question -> Identity (answerIn (ws g) question)) q)
-
--- | Run it, and count its rounds: how many times it had to wait on the
--- graph. Independent questions share a round ('Skg.Core.Query').
-roundsIn :: (Graph -> World) -> Q a -> (a, Int)
-roundsIn ws = go 0
-  where
-    go k (Done a) = (a, k)
-    go k (Blocked batch) =
-      go (k + 1) (runIdentity (runBatch (\g question -> Identity (answerIn (ws g) question)) batch))

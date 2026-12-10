@@ -82,12 +82,6 @@ step :: Query a -> Step a
 step (Done a) = Finished a
 step (Blocked qs k) = Waiting qs k
 
--- | Ask QUESTION; read its answer with READ.
-ask :: Sexp -> (Sexp -> a) -> Query a
-ask question readAnswer = Blocked [question] $ \answers -> case answers of
-  (answer : _) -> Done (readAnswer answer)
-  [] -> Done (readAnswer (Atom "nil"))
-
 -- | The most questions one headline's herald may ask.
 questionBudget :: Int
 questionBudget = 1000
@@ -99,25 +93,6 @@ questionNode :: Sexp -> Maybe String
 questionNode (List (Atom _ : Str g : _)) = Just g
 questionNode _ = Nothing
 
-about :: String -> Node -> Sexp
-about question (Node g) = List [Atom question, Str g]
-
-nodesAnswer :: Sexp -> [Node]
-nodesAnswer (List items) = [Node g | Str g <- items]
-nodesAnswer _ = []
-
-stringsAnswer :: Sexp -> [String]
-stringsAnswer (List items) = [t | Str t <- items]
-stringsAnswer _ = []
-
-stringAnswer :: Sexp -> String
-stringAnswer (Str t) = t
-stringAnswer _ = ""
-
-boolAnswer :: Sexp -> Bool
-boolAnswer (Atom "t") = True
-boolAnswer _ = False
-
 -- | The nodes that contain N.
 containers :: Node -> Query [Node]
 containers = nodes "containers"
@@ -125,10 +100,6 @@ containers = nodes "containers"
 -- | N's content, in its order.
 content :: Node -> Query [Node]
 content = nodes "content"
-
--- | The nodes N's title or body links to.
-mentions :: Node -> Query [Node]
-mentions = nodes "mentions"
 
 -- | The nodes whose title or body links to N.
 mentioners :: Node -> Query [Node]
@@ -155,12 +126,20 @@ followers = nodes "followers"
 mirrors :: Node -> Query [Node]
 mirrors = nodes "mirrors"
 
-nodes :: String -> Node -> Query [Node]
-nodes question n = ask (about question n) nodesAnswer
-
 -- | Whether A's title or body links to B.
 linksTo :: Node -> Node -> Query Bool
 linksTo a b = elem b <$> mentions a
+
+-- | The nodes N's title or body links to.
+mentions :: Node -> Query [Node]
+mentions = nodes "mentions"
+
+nodes :: String -> Node -> Query [Node]
+nodes question n = ask (about question n) nodesAnswer
+
+nodesAnswer :: Sexp -> [Node]
+nodesAnswer (List items) = [Node g | Str g <- items]
+nodesAnswer _ = []
 
 -- | The skgrepo N lives in.
 skgrepo :: Node -> Query String
@@ -173,6 +152,10 @@ isMine n = ask (about "isMine" n) boolAnswer
 title :: Node -> Query String
 title n = ask (about "title" n) stringAnswer
 
+stringAnswer :: Sexp -> String
+stringAnswer (Str t) = t
+stringAnswer _ = ""
+
 aliases :: Node -> Query [String]
 aliases n = ask (about "aliases" n) stringsAnswer
 
@@ -183,8 +166,25 @@ extraIds n = ask (about "extraIds" n) stringsAnswer
 flags :: Node -> Query [String]
 flags n = ask (about "flags" n) stringsAnswer
 
+stringsAnswer :: Sexp -> [String]
+stringsAnswer (List items) = [t | Str t <- items]
+stringsAnswer _ = []
+
 hasBody :: Node -> Query Bool
 hasBody n = ask (about "hasBody" n) boolAnswer
+
+-- | Ask QUESTION; read its answer with READ.
+ask :: Sexp -> (Sexp -> a) -> Query a
+ask question readAnswer = Blocked [question] $ \answers -> case answers of
+  (answer : _) -> Done (readAnswer answer)
+  [] -> Done (readAnswer (Atom "nil"))
+
+about :: String -> Node -> Sexp
+about question (Node g) = List [Atom question, Str g]
+
+boolAnswer :: Sexp -> Bool
+boolAnswer (Atom "t") = True
+boolAnswer _ = False
 
 -- | Whether P holds for any of XS; the questions asked together.
 anyM :: (a -> Query Bool) -> [a] -> Query Bool

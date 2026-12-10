@@ -9,18 +9,6 @@ module Main (main) where
 
 import Skg.Herald
 
--- | Red at the view's top headlines, green halfway down, blue at its
--- deepest: red, green, blue, the spectrum without its purple. How far down is the whole view's measure ('depthFraction'),
--- so the deepest headline of a short branch stays nearer red. Give
--- 'Nothing' to leave a headline the color of its level; C-c v r turns
--- the colors off and on.
-rainbow :: Viewnode -> Maybe Color
-rainbow v = Just (gradient [red, green, blue] (depthFraction v))
-  where
-    red = rgb 255 96 96
-    green = rgb 96 230 96
-    blue = rgb 110 140 255
-
 main :: IO ()
 main = runSchemesColoring rainbow
   [ ("default", defaultScheme)
@@ -48,3 +36,15 @@ main = runSchemesColoring rainbow
         pure (spaced [ count mine <> "/" <> count cs <> letter "C"
                        <> count linking <> "/" <> count others
                      , defaultHerald v ])) ]
+
+-- | Red at the view's top headlines, green halfway down, blue at its
+-- deepest: red, green, blue, the spectrum without its purple. How far down is the whole view's measure ('depthFraction'),
+-- so the deepest headline of a short branch stays nearer red. Give
+-- 'Nothing' to leave a headline the color of its level; C-c v r turns
+-- the colors off and on.
+rainbow :: Viewnode -> Maybe Color
+rainbow v = Just (gradient [red, green, blue] (depthFraction v))
+  where
+    red = rgb 255 96 96
+    green = rgb 96 230 96
+    blue = rgb 110 140 255

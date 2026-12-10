@@ -82,26 +82,26 @@ atomInteger (Atom ('-' : digits@(_ : _))) | all isDigit digits = Just (negate (r
 atomInteger (Atom digits@(_ : _)) | all isDigit digits = Just (read digits)
 atomInteger _ = Nothing
 
--- | A list's label: its first element, when that is an atom.
-label :: Sexp -> Maybe String
-label (List (Atom name : _)) = Just name
-label _ = Nothing
-
--- | Everything after a list's first element.
-children :: Sexp -> [Sexp]
-children (List (_ : rest)) = rest
-children _ = []
-
--- | The children of a list that are lists labeled NAME.
-childrenLabeled :: String -> Sexp -> [Sexp]
-childrenLabeled name sexp = [child | child <- children sexp, label child == Just name]
-
 -- | The first child list labeled NAME, as Emacs's 'assq' finds it.
 firstChildLabeled :: String -> Sexp -> Maybe Sexp
 firstChildLabeled name sexp = case childrenLabeled name sexp of
   (child : _) -> Just child
   [] -> Nothing
 
+-- | The children of a list that are lists labeled NAME.
+childrenLabeled :: String -> Sexp -> [Sexp]
+childrenLabeled name sexp = [child | child <- children sexp, label child == Just name]
+
+-- | A list's label: its first element, when that is an atom.
+label :: Sexp -> Maybe String
+label (List (Atom name : _)) = Just name
+label _ = Nothing
+
 -- | Whether the atom NAME is among a list's children.
 hasAtom :: String -> Sexp -> Bool
 hasAtom name sexp = Atom name `elem` children sexp
+
+-- | Everything after a list's first element.
+children :: Sexp -> [Sexp]
+children (List (_ : rest)) = rest
+children _ = []

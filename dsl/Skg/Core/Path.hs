@@ -77,6 +77,10 @@ import qualified Data.Set as Set
 import Skg.Core.Graph
 import Skg.Core.Query (concatMapM)
 
+-- | 'walk' from each of several notes, the questions asked together.
+walkAll :: Path Node Node -> [Node] -> Q [Node]
+walkAll p ns = nub <$> concatMapM (walk p) ns
+
 -- | The notes PATH leads to from N, each once, in the order first
 -- reached.
 walk :: Path Node Node -> Node -> Q [Node]
@@ -102,10 +106,6 @@ walk p n = nub <$> go p n
             then pure found
             else reach (subtract 1 <$> budget)
                        (foldr Set.insert seen new) new (found ++ new)
-
--- | 'walk' from each of several notes, the questions asked together.
-walkAll :: Path Node Node -> [Node] -> Q [Node]
-walkAll p ns = nub <$> concatMapM (walk p) ns
 
 -- | The path that leads back: if 'walk' P leads from A to B, 'walk'
 -- (inverse P) leads from B to A. (A test is its own inverse; it is
@@ -140,10 +140,6 @@ stepName Hides In = "hiders"
 stepName Follows Out = "followees"
 stepName Follows In = "followers"
 
--- | One step along a relation.
-step :: Relation -> Direction -> Path Node Node
-step = Step
-
 -- | Keep only the notes that pass the test: XPath's @[...]@.
 --
 -- > ownedContainers = whereP isMine . containersP
@@ -155,10 +151,6 @@ whereP = Where
 closure :: Path Node Node -> Path Node Node
 closure = Closure Nothing
 
--- | Zero to K steps of P.
-upTo :: Int -> Path Node Node -> Path Node Node
-upTo k = Closure (Just k)
-
 -- | Every note within K hops along the given relations, in either
 -- direction, the start included: Jeff's example of a graph-aware search
 -- ("for every node n with 'skg', find all nodes within 1 hop in either
@@ -167,6 +159,10 @@ upTo k = Closure (Just k)
 -- > hopsEitherWay 1 allRelations
 hopsEitherWay :: Int -> [Relation] -> Path Node Node
 hopsEitherWay k rs = upTo k (foldr1 (<>) [step r d | r <- rs, d <- [Out, In]])
+
+-- | Zero to K steps of P.
+upTo :: Int -> Path Node Node -> Path Node Node
+upTo k = Closure (Just k)
 
 containersP, contentP, mentionsP, mentionersP, hidesP, hidersP, followsP, followersP
   :: Path Node Node
@@ -178,6 +174,10 @@ hidesP = step Hides Out
 hidersP = step Hides In
 followsP = step Follows Out
 followersP = step Follows In
+
+-- | One step along a relation.
+step :: Relation -> Direction -> Path Node Node
+step = Step
 
 -- | A path from an A to a set of Bs. In this language A and B are
 -- always 'Node'; the type parameters exist so that 'Path' can be a

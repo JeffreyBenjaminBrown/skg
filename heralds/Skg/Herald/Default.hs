@@ -66,12 +66,6 @@ homeRepo v = case [ b | view <- childrenLabeled "view" (metadata v)
 -- with no space.
 data Tok = Tok Styled Bool
 
--- | The tokens, a space between each two but before one that abuts.
-joinToks :: [Tok] -> Styled
-joinToks = foldl add []
-  where
-    add out (Tok t abut) = out ++ (if null out || abut then [] else S.plain " ") ++ t
-
 -- | The default herald of a headline with metadata SEXP: DETACH when
 -- the next save detaches it, CHANGE when it is a folder whose members'
 -- relationships changed.
@@ -86,6 +80,12 @@ defaultText t detach change sexp
   where
     obj = List (Atom "skg" : children sexp ++ [Atom "pendingDetachment" | detach])
     toks = positionGlyphs t obj ++ byKind t sexp obj (kindOf sexp)
+
+-- | The tokens, a space between each two but before one that abuts.
+joinToks :: [Tok] -> Styled
+joinToks = foldl add []
+  where
+    add out (Tok t abut) = out ++ (if null out || abut then [] else S.plain " ") ++ t
 
 -- | ᗣ on a ghost and on what HEAD alone warrants; ⊥ on what the graph
 -- does not relate to its viewparent as its position implies.

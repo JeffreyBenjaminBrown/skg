@@ -71,6 +71,10 @@ data Role = ListOf Relation | AliasList | MirroredContentShown
 roleOfRelation :: Relation -> Role
 roleOfRelation = ListOf
 
+-- | The instructions about one note.
+instructionsAbout :: Gnid -> Plan -> [Instruction]
+instructionsAbout g (Plan is) = filter ((== g) . gnidOf) is
+
 -- | The note an instruction is about (its first gnid).
 gnidOf :: Instruction -> Gnid
 gnidOf i = case i of
@@ -87,7 +91,3 @@ gnidOf i = case i of
   RestoreNode g -> g
   RestoreRel g _ _ -> g
   MarkProcessed g _ _ -> g
-
--- | The instructions about one note.
-instructionsAbout :: Gnid -> Plan -> [Instruction]
-instructionsAbout g (Plan is) = filter ((== g) . gnidOf) is

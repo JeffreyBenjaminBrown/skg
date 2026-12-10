@@ -45,12 +45,6 @@ import Skg.Core.Query (Graph (..), within)
 nearSearchHits :: Int -> [Node] -> Q [Node]
 nearSearchHits k = walkAll (hopsEitherWay k allRelations)
 
--- | A note's flock: the notes it follows or is followed by, and theirs,
--- up to three hops (the server's bound, so that a long chain of
--- follows does not draw the whole graph).
-flock :: Path Node Node
-flock = upTo 3 (followsP <> followersP)
-
 -- | Jeff's example of a user-defined folder's goal: the containers of a
 -- note's followers ("(forkers . containers)", now that forkers are
 -- followers). Composition reads right to left, as functions do: first
@@ -58,12 +52,9 @@ flock = upTo 3 (followsP <> followersP)
 followersContainers :: Path Node Node
 followersContainers = containersP . followersP
 
--- | The containerward chain the view draws above a note: its
--- containers, theirs, and so on, until none. Not the note itself:
--- 'closure' is zero or more hops (it includes where it starts), so the
--- chain is one hop and then the closure: "one or more".
-containerwardChain :: Path Node Node
-containerwardChain = closure containersP . containersP
+-- | Every note this one contains at any depth: the inverse.
+descendants :: Path Node Node
+descendants = inverse ancestry
 
 -- | Every note that contains this one at any depth: the same walk as
 -- 'containerwardChain'. Two names for one path, because the view and
@@ -72,9 +63,12 @@ containerwardChain = closure containersP . containersP
 ancestry :: Path Node Node
 ancestry = containerwardChain
 
--- | Every note this one contains at any depth: the inverse.
-descendants :: Path Node Node
-descendants = inverse ancestry
+-- | The containerward chain the view draws above a note: its
+-- containers, theirs, and so on, until none. Not the note itself:
+-- 'closure' is zero or more hops (it includes where it starts), so the
+-- chain is one hop and then the closure: "one or more".
+containerwardChain :: Path Node Node
+containerwardChain = closure containersP . containersP
 
 -- | The update-relevant neighbourhood of a save (catalog B, section
 -- 6): the notes it touches, one hop along every relation but links
@@ -102,6 +96,12 @@ collateralRedraw seeds = do
   after <- within AfterTheSave (walkAll near seeds)
   pure (before ++ filter (`notElem` before) after)
   where near = hopsEitherWay 1 allRelations <> flock
+
+-- | A note's flock: the notes it follows or is followed by, and theirs,
+-- up to three hops (the server's bound, so that a long chain of
+-- follows does not draw the whole graph).
+flock :: Path Node Node
+flock = upTo 3 (followsP <> followersP)
 
 -- | A walk, in words, for an error message or a folder's herald.
 explain :: Path Node Node -> String

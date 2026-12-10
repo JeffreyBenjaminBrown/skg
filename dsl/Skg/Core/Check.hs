@@ -88,15 +88,15 @@ data Severity
   | Warn     -- ^ Written, with a warning.
   deriving (Eq, Ord, Show)
 
--- | The problems RULE finds in ENV.
-runRule :: env -> Rule env -> Q [Problem]
-runRule env (Rule name check) =
-  map (\p -> p { problemRule = name }) <$> execWriterT (runReaderT check env)
-
 -- | The problems of all the rules, every rule's questions asked
 -- together (one batch per round for the whole set, not per rule).
 runRules :: env -> [Rule env] -> Q [Problem]
 runRules env rs = concat <$> traverse (runRule env) rs
+
+-- | The problems RULE finds in ENV.
+runRule :: env -> Rule env -> Q [Problem]
+runRule env (Rule name check) =
+  map (\p -> p { problemRule = name }) <$> execWriterT (runReaderT check env)
 
 -- | Something of what is judged: @judged saved@.
 judged :: (env -> a) -> Check env a
@@ -105,14 +105,6 @@ judged = asks
 -- | Ask the graph.
 askGraph :: Q a -> Check env a
 askGraph = lift . lift
-
-report :: Severity -> [String] -> String -> Check env ()
-report s at says = tell [Problem "" s at says]
-
-refuse, warn, confirm :: [String] -> String -> Check env ()
-refuse = report Refuse
-warn = report Warn
-confirm = report Confirm
 
 refuseIf :: Bool -> [String] -> String -> Check env ()
 refuseIf c at says = when c (refuse at says)
@@ -123,11 +115,6 @@ warnIf c at says = when c (warn at says)
 -- | Run the check unless the condition holds.
 unless' :: Bool -> Check env () -> Check env ()
 unless' c k = if c then pure () else k
-
--- | Check each, their questions asked together: "for every x in
--- XS, ...".
-forEach :: [a] -> (a -> Check env ()) -> Check env ()
-forEach xs f = traverse_ f xs
 
 -- | Check each that passes the test: "for every x in XS such that
 -- P x, ...".
@@ -140,6 +127,11 @@ forEachGroup :: Ord k => (a -> k) -> [a] -> (k -> [a] -> Check env ()) -> Check 
 forEachGroup key xs f =
   forEach (Map.toList (Map.fromListWith (flip (++)) [(key x, [x]) | x <- xs]))
           (uncurry f)
+
+-- | Check each, their questions asked together: "for every x in
+-- XS, ...".
+forEach :: [a] -> (a -> Check env ()) -> Check env ()
+forEach xs f = traverse_ f xs
 
 -- | Jeff's "if any save satisfies P, no other save should": refuse
 -- when P holds of one of XS and another of XS exists. NAME names each.
@@ -158,3 +150,11 @@ noTwoDisagree name field xs says =
     ((a, b) : _) -> refuse [name a, name b] says
     [] -> pure ()
   where numbered = zip [0 :: Int ..] xs
+
+refuse, warn, confirm :: [String] -> String -> Check env ()
+refuse = report Refuse
+warn = report Warn
+confirm = report Confirm
+
+report :: Severity -> [String] -> String -> Check env ()
+report s at says = tell [Problem "" s at says]

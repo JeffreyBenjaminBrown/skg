@@ -79,34 +79,38 @@ checks =
     check n ok = pure (n, ok)
 
 --------------------------------------------------------------------------
--- The graph.
+-- Running.
 
--- | 1 contains 2 and 3; 2 contains 4; 5 follows 2.
-small :: World
-small = world
-  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
-  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
-  , ("3", blankNote "three" "pub")
-  , ("4", blankNote "four" "pub")
-  , ("5", (blankNote "five" "pub") { recFollows = ["2"] }) ]
-  ["pub", "priv"] ["theirs"]
+-- | The plan's changes: everything but the signals.
+changes :: Plan -> [Instruction]
+changes = filter (not . signal) . instructions
+  where
+    signal i = case i of
+      Shown {} -> True
+      _ -> False
 
--- | As 'small', but 2 also contains 5, which follows it (B10).
-cyclic :: World
-cyclic = withRecord "2" (\r -> r { recContains = ["4", "5"] }) small
+validated :: Buffer -> [Problem]
+validated b = runIn (sameEverywhere small) (validate (Saving b drawn (planOf b drawn) [] []))
 
--- | As 'cyclic', with 5 homed in a foreign skgrepo.
-cyclicForeign :: World
-cyclicForeign = withRecord "5" (\r -> r { recHome = "theirs" }) cyclic
+planOf :: Buffer -> Buffer -> Plan
+planOf saved' baseline' = runIn (sameEverywhere small) (savePlan saved' baseline')
 
-withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
-withRecord g f w = w { notes = Map.adjust f g (notes w) }
+severities :: World -> [Severity]
+severities w = map severity (runIn (sameEverywhere w) (checkGraph (Judging Startup (map Node ["1", "2", "3", "4", "5"]))))
+
+heraldText :: Gnid -> String
+heraldText g = joinTokens (runIn (sameEverywhere small) (heraldOf defaultScheme c))
+  where c = head [ x | x <- everyHeadline drawn, standsFor (meta (here x)) == Just g ]
+
+-- | A buffer's titles, as a tree: what a reader sees.
+shape :: Buffer -> [Tree String]
+shape = map (fmap headlineTitle)
+
+subForestLabels :: Tree a -> [a]
+subForestLabels = map rootLabel . subForest
 
 --------------------------------------------------------------------------
 -- Buffers.
-
-drawn :: Buffer
-drawn = runIn (sameEverywhere small) (drawFresh 10 (Node "1"))
 
 -- | The drawn buffer with "three" deleted by the user.
 withoutThree :: Buffer
@@ -128,33 +132,29 @@ misfiled = [ t { subForest = [T.Node folder [three]] } | t <- drawn ]
     folder = Headline (plainMeta (Folder (FolderKind "aliasFolder"))) "" Nothing
     three = head [ s | s <- subForest (head drawn), headlineTitle (rootLabel s) == "three" ]
 
+drawn :: Buffer
+drawn = runIn (sameEverywhere small) (drawFresh 10 (Node "1"))
+
 --------------------------------------------------------------------------
--- Running.
+-- The graph.
 
-planOf :: Buffer -> Buffer -> Plan
-planOf saved' baseline' = runIn (sameEverywhere small) (savePlan saved' baseline')
+-- | As 'cyclic', with 5 homed in a foreign skgrepo.
+cyclicForeign :: World
+cyclicForeign = withRecord "5" (\r -> r { recHome = "theirs" }) cyclic
 
--- | The plan's changes: everything but the signals.
-changes :: Plan -> [Instruction]
-changes = filter (not . signal) . instructions
-  where
-    signal i = case i of
-      Shown {} -> True
-      _ -> False
+-- | As 'small', but 2 also contains 5, which follows it (B10).
+cyclic :: World
+cyclic = withRecord "2" (\r -> r { recContains = ["4", "5"] }) small
 
-validated :: Buffer -> [Problem]
-validated b = runIn (sameEverywhere small) (validate (Saving b drawn (planOf b drawn) [] []))
+-- | 1 contains 2 and 3; 2 contains 4; 5 follows 2.
+small :: World
+small = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
+  , ("3", blankNote "three" "pub")
+  , ("4", blankNote "four" "pub")
+  , ("5", (blankNote "five" "pub") { recFollows = ["2"] }) ]
+  ["pub", "priv"] ["theirs"]
 
-severities :: World -> [Severity]
-severities w = map severity (runIn (sameEverywhere w) (checkGraph (Judging Startup (map Node ["1", "2", "3", "4", "5"]))))
-
-heraldText :: Gnid -> String
-heraldText g = joinTokens (runIn (sameEverywhere small) (heraldOf defaultScheme c))
-  where c = head [ x | x <- everyHeadline drawn, standsFor (meta (here x)) == Just g ]
-
--- | A buffer's titles, as a tree: what a reader sees.
-shape :: Buffer -> [Tree String]
-shape = map (fmap headlineTitle)
-
-subForestLabels :: Tree a -> [a]
-subForestLabels = map rootLabel . subForest
+withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
+withRecord g f w = w { notes = Map.adjust f g (notes w) }

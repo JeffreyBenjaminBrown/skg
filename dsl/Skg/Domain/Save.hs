@@ -163,13 +163,6 @@ homeOf c = case [ r | h <- here c : ancestors c, Just r <- [nodeRepo (meta h)] ]
 readsBackAs :: Headline -> Gnid
 readsBackAs h = fromMaybe (fromMaybe ("new:" ++ headlineTitle h) (standsFor (meta h))) (inPlaceOf (meta h))
 
-ownerGnid :: InContext -> Maybe Gnid
-ownerGnid c = case kind (meta (here c)) of
-  Occurrence -> standsFor (meta (here c))
-  _ -> case filter ((== Occurrence) . kind . meta) (ancestors c) of
-    (o : _) -> standsFor (meta o)
-    [] -> Nothing
-
 ownerEditable :: InContext -> Bool
 ownerEditable c = case filter ((== Occurrence) . kind . meta) (here c : ancestors c) of
   (o : _) -> editableOccurrence o && DeleteReq `notElem` editRequests (meta o)
@@ -184,6 +177,15 @@ data Inference = Inference
   { inferenceName :: String
   , inference :: Buffer -> Plan -> Q Plan
   }
+
+-- | Run the inferences in order, each seeing what the earlier added.
+infer :: Buffer -> Plan -> Q Plan
+infer baseline emitted = go inferences emitted
+  where
+    go [] plan = pure (Plan (drop (length (instructions emitted)) (instructions plan)))
+    go (i : rest) plan = do
+      more <- inference i baseline plan
+      go rest (plan <> more)
 
 -- | The inferences, in the server's order (catalog E, P10 then P21).
 -- Order matters: each reads the plan the earlier ones left. A user may
@@ -200,15 +202,6 @@ inferences =
   , Inference "mirroredContentGestures (EI7, EI8)" mirroredContentGestures
   , Inference "foreignEditsBecomeFollows (EI9, EI12)" foreignEditsBecomeFollows
   ]
-
--- | Run the inferences in order, each seeing what the earlier added.
-infer :: Buffer -> Plan -> Q Plan
-infer baseline emitted = go inferences emitted
-  where
-    go [] plan = pure (Plan (drop (length (instructions emitted)) (instructions plan)))
-    go (i : rest) plan = do
-      more <- inference i baseline plan
-      go rest (plan <> more)
 
 -- | EI0. Two parts of the buffer that disagree on whether a note shows
 -- another (one hides it, one shows it) refuse the save. A refusal, so
@@ -452,6 +445,17 @@ orphans b = [ c | c <- everyHeadline b
                 , kind (meta (here c)) == Occurrence
                 , (p : _) <- [ancestors c]
                 , contentInPart (meta p) ]
+
+
+--------------------------------------------------------------------------
+-- Helpers.
+
+ownerGnid :: InContext -> Maybe Gnid
+ownerGnid c = case kind (meta (here c)) of
+  Occurrence -> standsFor (meta (here c))
+  _ -> case filter ((== Occurrence) . kind . meta) (ancestors c) of
+    (o : _) -> standsFor (meta o)
+    [] -> Nothing
 
 contentLists :: Plan -> [(Gnid, [Gnid])]
 contentLists plan = [ (h, map fst ms) | Members h (ListOf Contains) ms <- instructions plan ]

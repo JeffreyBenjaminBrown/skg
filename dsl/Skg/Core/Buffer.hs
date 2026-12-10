@@ -248,6 +248,23 @@ data InContext = InContext
   , depth :: Int              -- ^ 1 for a headline with no parent.
   }
 
+-- | Pair each saved headline with the headline it was drawn as (the
+-- baseline headline with the same viewnode ID), or Nothing for one
+-- the user typed. The validation draft's gap A ("two forests").
+pairWithBaseline :: Buffer -> Buffer -> [(InContext, Maybe Headline)]
+pairWithBaseline saved baseline =
+  [ (c, vnid (meta (here c)) >>= (`Map.lookup` drawn)) | c <- everyHeadline saved ]
+  where
+    drawn = Map.fromList (mapMaybe keyed (concatMap flattenT baseline))
+    keyed h = (\v -> (v, h)) <$> vnid (meta h)
+    flattenT (Node h kids) = h : concatMap flattenT kids
+
+-- | Every headline in context, parents before children, in buffer
+-- order: what a rule that judges headlines one at a time ranges over.
+everyHeadline :: Buffer -> [InContext]
+everyHeadline = concatMap flatten' . withContext
+  where flatten' (Node x kids) = x : concatMap flatten' kids
+
 -- | Each headline of the buffer in its context, in tree shape.
 --
 -- This is the "thread the context down" walk: a fold can only pass
@@ -262,23 +279,6 @@ withContext roots = map (go [] roots) roots
                       [rootLabel s | s <- level, rootLabel s /= h]
                       (length above + 1))
            (map (go (h : above) kids) kids)
-
--- | Every headline in context, parents before children, in buffer
--- order: what a rule that judges headlines one at a time ranges over.
-everyHeadline :: Buffer -> [InContext]
-everyHeadline = concatMap flatten' . withContext
-  where flatten' (Node x kids) = x : concatMap flatten' kids
-
--- | Pair each saved headline with the headline it was drawn as (the
--- baseline headline with the same viewnode ID), or Nothing for one
--- the user typed. The validation draft's gap A ("two forests").
-pairWithBaseline :: Buffer -> Buffer -> [(InContext, Maybe Headline)]
-pairWithBaseline saved baseline =
-  [ (c, vnid (meta (here c)) >>= (`Map.lookup` drawn)) | c <- everyHeadline saved ]
-  where
-    drawn = Map.fromList (mapMaybe keyed (concatMap flattenT baseline))
-    keyed h = (\v -> (v, h)) <$> vnid (meta h)
-    flattenT (Node h kids) = h : concatMap flattenT kids
 
 -- | Give every headline a viewnode ID, in buffer order: what the
 -- server does to a view it sends. (A headline the user types has
