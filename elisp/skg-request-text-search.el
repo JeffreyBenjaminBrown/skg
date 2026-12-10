@@ -245,6 +245,7 @@ the other."
     (when content
       (with-current-buffer
           (get-buffer-create (skg-search-buffer-name search-terms))
+        (setq skg-view-id view-id) ;; first, as 'skg-open-org-buffer-from-text' says
         (let ((inhibit-read-only t))
           (skg--replace-search-content
            content
@@ -252,7 +253,6 @@ the other."
              (skg-content-view-mode)
              (heralds-minor-mode)
              (skg-link-annotations-mode 1))))
-        (setq skg-view-id view-id)
         ;; The server draws a search afresh, from its root homes,
         ;; even into a buffer an earlier search of the same terms
         ;; switched to another perspective.

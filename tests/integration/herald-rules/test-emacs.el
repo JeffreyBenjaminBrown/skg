@@ -22,6 +22,30 @@
                         (overlays-at (match-beginning 0)))))
       (and ov (substring-no-properties (overlay-get ov 'display))))))
 
+(defun integration-test--title-is-colored (title)
+  "Fail unless the headline titled TITLE, in this buffer, is drawn in
+the color the herald script gave it: the heralds of a view, colors
+and all, are not lost to the buffer's setup."
+  (font-lock-ensure)
+  (save-excursion
+    (goto-char (point-min))
+    (re-search-forward (concat "^\\*+ (skg .*) \\(" (regexp-quote title) "\\)$"))
+    (let ((face (get-text-property (match-beginning 1) 'face)))
+      (unless (and (consp face) (stringp (plist-get face :foreground)))
+        (skg-test-fail "%s is not drawn in the color the script gave it: face %S, colors %S"
+                       title face heralds--colors)))))
+
+(defun integration-test-heralds-of-a-search ()
+  "A search's headlines, as a content view's, are drawn in the colors
+the script gives them."
+  (skg--request-text-search "Integration" '(nil nil nil))
+  (let ((buffer (skg-test-wait-for-buffer (skg-search-buffer-name "Integration") 15)))
+    (unless buffer (skg-test-fail "no search buffer"))
+    (with-current-buffer buffer
+      (unless (skg-test-wait-for-heralds 60)
+        (skg-test-fail "the server sent no heralds for the search"))
+      (integration-test--title-is-colored "Integration Test Node"))))
+
 (defun integration-test-heralds-of-a-view ()
   "The server sends a view's heralds once it draws the view; after
 \"set herald scheme\" it sends them drawn by the new scheme, which
@@ -37,6 +61,7 @@ asks about the graph: 'test' contains 'a', which 'c' contains too, and
       (let ((root (integration-test--herald-on-line "Integration Test Node")))
         (unless (and root (string-match-p "C1" root))
           (skg-test-fail "the root's herald is %S" root)))
+      (integration-test--title-is-colored "Integration Test Node")
       (skg-heralds-use-scheme "ownership")
       (unless (skg-test-wait-for
                (lambda () (let ((a (integration-test--herald-on-line "A")))
@@ -82,6 +107,7 @@ asks about the graph: 'test' contains 'a', which 'c' contains too, and
       (unless (equal herald "C3")
         (skg-test-fail "the scheme \"relationships\" drew %S" herald))))
   (integration-test-heralds-of-a-view)
+  (integration-test-heralds-of-a-search)
   (message "PASS: Integration test successful!")
   (kill-emacs 0))
 

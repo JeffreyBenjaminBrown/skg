@@ -468,6 +468,11 @@ baseline get the text without them."
          (buffer (skg--generate-contentView-buffer buffer-name skgrepo))
         (view-id (or view-id (org-id-uuid))))
     (with-current-buffer buffer
+      ;; The view's ID comes first: so 'heralds-minor-mode' knows the
+      ;; buffer for a view, whose heralds, with their colors, the server
+      ;; sends, and the heralds that come while the modes are entered
+      ;; find their buffer. (It is permanent-local, so the modes keep it.)
+      (setq skg-view-id view-id)
       (let ((inhibit-read-only t)
             (skg--inhibit-dirty-view-confirmation t))
         (erase-buffer)
@@ -477,7 +482,6 @@ baseline get the text without them."
            (skg-content-view-mode)
            (heralds-minor-mode)
            (skg-link-annotations-mode 1))))
-      (setq skg-view-id view-id)
       (setq skg-contentView-initialRoot-repo skgrepo)
       (add-hook 'kill-buffer-hook #'skg-send-close-view nil t)
       (add-hook 'kill-buffer-hook
