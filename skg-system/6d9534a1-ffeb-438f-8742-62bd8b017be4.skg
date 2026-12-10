@@ -3,11 +3,12 @@ pid: 6d9534a1-ffeb-438f-8742-62bd8b017be4
 body: |2-
   Turns the rainbow of headline colors off in every view, or back on.
   On, each headline's stars and title are drawn in the color the herald
-  script gives it: by default red at the view's top headlines, green
-  halfway down and blue at its deepest, blending between. How far
-  down is measured against the deepest headline of the whole buffer,
-  not of the headline's own branch, so the deepest headline of a short
-  branch stays nearer red than green. The colors are the script's
+  script gives it: by default a wheel of sixteen colors that repeats
+  down the view, one color per level. The top headlines are red, the
+  next level red-orange, then orange, and so on through red, orange,
+  yellow, green, indigo, blue, purple and pink, with a color halfway
+  in hue between each two neighbors. The seventeenth level is red again.
+  The colors are the script's
   =rainbow=, in 'heralds/Main.hs' (see [[./heralds.org::*Herald
   schemes][Herald schemes]]). A headline the server has not drawn yet,
   as one typed since the last save, takes the color of the headlines

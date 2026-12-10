@@ -32,17 +32,34 @@ body: |2-
 
   #+begin_src haskell
   rainbow :: Viewnode -> Maybe Color
-  rainbow v = Just (gradient [red, green, blue] (depthFraction v))
+  rainbow v = Just (wheel !! ((depth v - 1) `mod` length wheel))
     where
-      red = rgb 255 96 96
-      green = rgb 96 230 96
-      blue = rgb 110 140 255
+      wheel = [ rgb 255  85  85   -- red
+              , rgb 255 125  60
+              , rgb 255 165  40   -- orange
+              , rgb 255 205  50
+              , rgb 245 240  70   -- yellow
+              , rgb 170 235  60
+              , rgb  80 225  90   -- green
+              , rgb  60 210 190
+              , rgb 110  95 255   -- indigo
+              , rgb  85 140 255
+              , rgb  60 185 255   -- blue
+              , rgb 150 150 255
+              , rgb 185  90 245   -- purple
+              , rgb 225  95 230
+              , rgb 255 120 200   -- pink
+              , rgb 255 100 140 ]
   #+end_src
 
-  =depthFraction= is 0 at a headline with no parent and 1 at the view's
-  deepest headlines (=viewDepth=), so the deepest headline of a short
-  branch stays short of green. =gradient= blends evenly spaced colors;
-  =rgb= makes one. =Nothing= leaves a headline its level's color, as
+  =depth= is 1 at a headline with no parent, so the colors repeat every
+  sixteen levels: red, orange, yellow, green, indigo, blue, purple and
+  pink, each followed by a color halfway in hue to the next. Those are
+  chosen, not blended: =gradient= blends evenly spaced colors, but a
+  blend of two distant hues goes gray. =rgb= makes a color. For a color that
+  follows how far down the whole view a headline stands, use
+  =depthFraction=: 0 at a headline with no parent and 1 at the view's
+  deepest headlines (=viewDepth=). =Nothing= leaves a headline its level's color, as
   does =runSchemes=. =C-c v r= turns the colors off and on.
 
   This one draws, before
