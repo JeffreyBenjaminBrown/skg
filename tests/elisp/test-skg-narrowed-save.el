@@ -310,3 +310,30 @@ the whole view, and the recovery document archives the whole view."
         (delete-file recovery)))))
 
 (provide 'test-skg-narrowed-save)
+
+(ert-deftest test-skg-redraw-keeps-the-point-a-window-remembers ()
+  "A view redrawn while another buffer shows in its window keeps the
+point that window remembers for it: switching back lands where point
+was, not at the view's top (Jeff's 'point jumping for no reason')."
+  (let ((view (generate-new-buffer "test-view"))
+        (other (generate-new-buffer "test-other"))
+        (text (concat "* (skg (vnid 1) node (gnid r)) root\n"
+                      "** (skg (vnid 2) node (gnid k)) kid one\nbody line\n"
+                      "** (skg (vnid 3) node (gnid l)) kid two\n")))
+    (unwind-protect
+        (save-window-excursion
+          (let ((switch-to-buffer-obey-display-actions nil)
+                (switch-to-buffer-preserve-window-point t))
+            (switch-to-buffer view)
+            (insert text)
+            (org-mode)
+            (goto-char (point-min))
+            (search-forward "kid tw")
+            (switch-to-buffer other)
+            (with-current-buffer view
+              (skg--replace-buffer-keeping-viewnode-points-and-folds text))
+            (switch-to-buffer view)
+            (should (equal (buffer-substring (line-beginning-position) (point))
+                           "** (skg (vnid 3) node (gnid l)) kid tw"))))
+      (kill-buffer view)
+      (kill-buffer other))))

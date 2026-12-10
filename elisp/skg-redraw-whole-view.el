@@ -110,7 +110,12 @@ headline that remains. A point whose headline has no viewnode ID (one
 typed since the last save, which a save held back marks focused) goes
 to the focused headline, as the server drew it.
 A narrowed view is redrawn whole, then narrowed again to the same
-headlines (`skg--call-with-view-widened')."
+headlines (`skg--call-with-view-widened').
+A window that showed the buffer earlier remembers its point and start
+there in markers (`window-prev-buffers'), which `switch-to-buffer'
+returns to; replacing the text would leave them at its start, so that
+coming back to the view lands at its top. They are kept as the
+windows' points are (`skg--remembered-window-positions')."
   (skg--call-with-view-widened
    (lambda ()
      (skg--replace-buffer-keeping-viewnode-points-and-folds-widened
@@ -129,7 +134,8 @@ run with the buffer widened."
                     (cons window
                           (skg--viewnode-point-position
                            (window-point window) window old-headlines)))
-                  (get-buffer-window-list (current-buffer) nil t))))
+                  (get-buffer-window-list (current-buffer) nil t)))
+         (remembered (skg--remembered-window-positions old-headlines)))
     (skg-replace-buffer-with-new-content
      nil (skg--content-with-fold-atoms new-content
                                        fold-states-by-viewnode-id))
@@ -143,7 +149,51 @@ run with the buffer widened."
         (with-selected-window (car window-and-position)
           (skg--goto-viewnode-point-position
            (cdr window-and-position)
-           headline-starts focused-headline-start))))))
+           headline-starts focused-headline-start)))
+      (skg--restore-remembered-window-positions
+       remembered headline-starts focused-headline-start))))
+
+(defun skg--remembered-window-positions (headlines)
+  "Each place a window that once showed this buffer remembers in it
+\(`window-prev-buffers'), as (START-MARKER POINT-MARKER POSITION
+LINES): POSITION where its point stands
+\(`skg--viewnode-point-position', HEADLINES the buffer's
+`skg--viewnode-id-headlines'), LINES how many lines its start lies
+above its point."
+  (let ((buffer (current-buffer))
+        (remembered nil))
+    (dolist (window (window-list-1 nil 'nomini t) remembered)
+      (dolist (entry (window-prev-buffers window))
+        (when (eq (car entry) buffer)
+          (let ((start (nth 1 entry))
+                (point (nth 2 entry)))
+            (when (and (markerp start) (markerp point))
+              (push (list start point
+                          (skg--viewnode-point-position
+                           (marker-position point) nil headlines)
+                          (count-lines (min start point) point))
+                    remembered))))))))
+
+(defun skg--restore-remembered-window-positions (remembered
+                                                  headline-starts
+                                                  focused-headline-start)
+  "Move the markers of REMEMBERED (`skg--remembered-window-positions')
+to where their positions stand in the new text: each point as a
+window's point is restored (`skg--goto-viewnode-point-position'), each
+start as many lines above it as before."
+  (dolist (entry remembered)
+    (cl-destructuring-bind (start-marker point-marker position lines) entry
+      (let ((point (save-excursion
+                     (if position
+                         (skg--goto-viewnode-point-position
+                          position headline-starts focused-headline-start)
+                       (goto-char focused-headline-start))
+                     (point))))
+        (set-marker point-marker point)
+        (set-marker start-marker
+                    (save-excursion (goto-char point)
+                                    (forward-line (- lines))
+                                    (point)))))))
 
 (defun skg--fold-states-by-viewnode-id (headlines)
   "A table from the viewnode ID of each of HEADLINES
