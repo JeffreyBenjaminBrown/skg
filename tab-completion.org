@@ -1,0 +1,22 @@
+* tab completion for search and for making links.
+** Tab completion extends the search string however is mandatory.
+If the user types a and all substrings starting that way
+continue "x", whether or not "ax" is itself a title,
+it extends that far. If it's not a title, after it appears
+"(does not exist yet)". The user can press Enter here,
+to make it exist. (If they were searching, they go there;
+if they just wrote a link, the link appears, and then
+they are taken to the new, empty node it refers to.)
+** Tab completion can suggest longer complete titles from a complete title.
+If ax is a substring of axb and axc and all three are in the graph,
+ and nothing else starts with a,
+then tab-completing from a yields ax and suggests those other two, one per line.
+
+The set of tab-completed titles stops beyond five space-separated tokens. Tab
+completion approaches from both sides -- ax might offer the expansions njax and
+nmax alongside axb and axc. If there's something in the minibuffer and only one
+node exists with that title, we go directly there, skipping the search results
+buffer.
+** Tab-complete from across but not from within tokens.
+A token "nmas" will not be offered from "as",
+but "justice & love" will be suggested from "love".

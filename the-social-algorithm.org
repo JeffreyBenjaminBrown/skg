@@ -1,0 +1,102 @@
+* a data structure, a writing system, that I suggest we share
+We only need to share one kind of thing, files called 'atoms' here.
+Writing your own client for viewing them is easy now with AI.
+I provided one, an ugly but effective program, here:
+https://github.com/JeffreyBenjaminBrown/skg
+
+This essay is not about that, which I don't strongly recommend,
+but about the kind of file I want us to share.
+** Define good atoms.
+Atoms are atomic expressions. The things there are to think about.
+Atoms are the things we share.
+
+Each atom is a collection of words.
+They can rely on other atoms, which they can mention
+as described in the section on relationships.
+
+An atom "is" its title, its body text,
+and the relationships it defines (see below).
+(Each relationship has two member atoms,
+and the definer is one of them.)
+
+Stories can be broken down into atoms or not, and each atom be filed under (presented or linked to by) atoms. A hierarchy of concepts, each an atom, can be built to unite all the atoms. Privacy can be as granular as atoms are many.
+** Atoms have authors.
+You and you alone define what love is to you.
+
+You can split and merge your own nodes,
+and they can present others' nodes.
+** Use these relations on the atoms.
+Among the atoms, permit:
+*** contantaining/presenting another atom
+To present is to offer to unfold.
+
+Books present chapters present subchapters ...
+Atoms present each other.
+For example, love presents love & humility, which presents some stories. Some of the stories might be private. but nothing enforces that -- we can keep whatever private thoughts we want. We are probably dumber for not sharing the category structure above the stories.
+**** presentation can proceed within a presented atom
+"Within this atom, in particular I would present these of its content."
+*** linking to another atom
+We already do this.
+**** DONE more detail
+Effectively a mention. Should provide a clickable hyperlink.
+'Here you might want to see more of [related thing]."
+*** subscribing to another atom
+To subscribe means to have filed things away from it.
+One's categories for viewing another's nodes are:
+**** unintegrated
+The subscribing atom's subscriptions folder presents these of the subscribee's content.
+**** hidden
+The subscriber's author has chosen not to follow these of the subscribee's content.
+**** ? integrated
+The subscriber's author has integrated them into their notes.
+Integrated is currently represented as hidden --
+the subscriber's author moved the node from the unintegrated
+to at least one of their own atoms, perhaps not the subscriber atom.
+*** overriding another atom
+When unfolding a view (which could begin at an overridee),
+replace the overridee of
+  ( any links target,
+    and any content in a contains relationship ),
+with the corresponding overrider.
+This is safe, presumably, when the user subscribes to the overridee.
+*** hide another atom
+A consumed content's "subscription to container".
+** follow this process
+*** Write notes.
+*** Read peoples' notes. Think of them as overlapping trees.
+*** Keep some in your own notes.
+To keep another's note is to subscribe to and override it.
+You can also subscribe without overriding,
+if you intend to follow their thinking however they structure it
+without (re)structuring it yourself,
+but it is natural to be able to edit
+what you keep of their thoughts.
+
+Your atom and the ones it subscribes to are fused.
+You see what your subscribee's write,
+and integrate some of it into your notes,
+and hide the rest.
+*** Review your notes.
+You owe yourself this.
+*** Edit your notes.
+This includes editing your geometry:
+Which categories you know, how ideas present each other.
+*** Share some of them.
+Help others structure the world, and read the structure others see.
+** I wrote an app for doing this.
+It is difficult, and not well-written, but it works.
+I can't recommend most people try it.
+But the data we end up sharing,
+however we each choose to view and manipulate it,
+would be enough to express and efficiently proces everything.
+** Technical : Relationships between atoms can have authors.
+This might have advantages for granular privacy.
+It might be more natural that
+relationships be defined by one of the atoms involved,
+usually the left member:
+- the container,
+- link source
+- the subscriber
+- the overrider
+- the subscriber connected (via a subscribee)
+                 to a hidden node (which the subscribee contains)

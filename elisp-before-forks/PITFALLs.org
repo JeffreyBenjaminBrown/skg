@@ -1,0 +1,103 @@
+* Programmatic metadata edits must be performed ignoring fragility checks
+
+Naïvely replacing an org headline line via =delete-region= + =insert=
+crashes (or silently clobbers text) when the line's body or subtree
+is folded right beneath it.
+
+When =delete-region= touches a fold boundary, org-fold's fragility
+check (=org-fold-core--fix-folded-region= →
+=org-fold--reveal-outline-maybe=) fires and does one of two things:
+
+- signals =beginning-of-buffer=, which aborts the caller partway
+  through its work, or
+- expands the deletion to cover the entire hidden subtree,
+  clobbering its contents.
+
+Either way, the visible behavior is "the headline vanishes and the
+fold's text is destroyed." This is extra dangerous because the
+error can fire during the OUTBOUND save (=skg-add-focused-metadata=
+editing the root before any TCP round-trip), leaving the buffer
+in a corrupted state that the user cannot recover from.
+
+** What to use instead
+
+Route every per-line headline rewrite through
+=skg-replace-current-line= in =skg-metadata.el=. It wraps the
+=delete-region= + =insert= in =org-fold-core-ignore-fragility-checks=,
+which tells org-fold "the caller is aware of the fold and is
+rewriting the line verbatim; skip the reveal-on-touch heuristic."
+Suppressing the check is safe there because the stars and title
+round-trip unchanged, only the metadata s-expr is updated, and the
+fold overlays around the line remain intact.
+
+Do NOT call =delete-region= + =insert= directly on a headline line
+whose fold state you do not control.
+
+** Where this matters
+
+Any code that rewrites a headline line in place while keeping the
+surrounding fold state. Currently, every such call site in the
+skg client goes through =skg-replace-current-line=:
+
+- =skg-edit-metadata-at-point= — merge or create metadata
+- =skg-strip-fork-requests-in-buffer= — remove fork requests
+- =skg--around-org-todo= — lift the metadata off while =org-todo= runs
+
+If you add another metadata-editing function, route it through
+=skg-replace-current-line= for the same reason.
+
+* Find the end of skg metadata by counting parentheses
+
+Every form the server writes in a headline's metadata holds only
+symbols, numbers and parentheses, so =forward-sexp= finds its end.
+(A throwaway check confirmed it over every metadata line of
+=tests/shared/herald-rendering-cases.txt=.) Metadata the user types
+need not be so tame: org-mode's syntax table pairs =<= with =>=, and
+Emacs pairs =[= with =]= and ={= with =}= and reads ="= as a string
+delimiter, so one unmatched such character inside the metadata makes
+=forward-sexp= signal =scan-error= (checked too).
+
+** What to use instead
+
+=skg-find-sexp-end= in =skg-sexpr/skg-sexpr-search.el= counts
+parentheses alone, ignoring every other character. Use it (or
+=skg--read-sexp-at-point-on-line=, which wraps it) instead of
+=forward-sexp= when finding the extent of an =(skg ...)= sexp in a
+buffer or string. Currently:
+
+- =skg-first-sexpr-on-line= — returns the first sexp on the line
+- =skg-sexp-at-or-after-point= — returns the sexp at/after point
+- =skg-split-as-stars-metadata-title= — splits a headline into
+  stars, metadata and title
+- =skg--metadata-on-line= — reads the metadata of a headline, or at
+  a position, and so every headline's metadata
+  (=skg--metadata-sexp-at-point-or-nil=) and the heralds' overlays
+* Strip Emacs properties from text before sending them to the server.
+
+They are gibberish outside Emacs.
+
+* skg-readable-ids overlays break home/end navigation when lines are truncated
+
+=after-string= overlays (used to show titles after UUIDs) add
+invisible-to-git text that makes lines visually longer. When the
+total visual length exceeds the window width and =truncate-lines=
+is =t= (lines cut off at the window edge), =home= can fail to
+return point to column 0.
+
+** Mitigation in place
+
+- =skg-readable-ids-mode= sets =truncate-lines= to =nil=
+  (lines wrap to the next screen line). With wrapping enabled,
+  =home= works correctly.
+
+- The overlay uses =after-string= (not =display=), so it does
+  not alter the buffer text. Staging, committing, and other
+  git operations are unaffected.
+
+** What does NOT cause this
+
+- =field= text properties: overlays' =after-string= does not
+  create field boundaries.
+- =cursor-intangible=: magit only uses this on collapsed
+  (invisible) sections.
+- =front-advance= on the overlay: irrelevant to point movement.

@@ -1,0 +1,12 @@
+  1. [[id:5551d7d3-a87d-4841-a974-83af6a5e5a44][introduction]], in jeff-public: the introduction to "essay: the skg format for quantum information sharing",
+     under the "docs" branch of your skg note. It says "the geometry of most human writing now and throughout history relies on only four concepts": title,
+     body, the contains relation, and the mentions/links relation. It then says skg adds only two more relations. The essay's next sections, "title, body, and
+     the containment relationship" and "the mention relationship", define the two relationships, with "Most literature and most of the internet look like this".
+  2. [[id:05a14ad7-816b-41d0-bf9b-90155297d7a1][The traditional knowledge mapping data model: Linked trees]], in skg-system, exported as
+     docs/data-model-trees-with-links.org. It opens: "This data model is dirt-simple. Ordinary books with citations use it. So do Wikipedia, most of the rest of
+     the internet…" It then says each document is a tree of text, with links, and ends "That's the whole model."
+  3. [[id:05cc4bcd-6819-4b6c-a811-00955220612e][Trees and links: Some simple but important definitions]], in skg-system, exported as docs/vocabulary.org. It
+     says each document is a tree with links, and defines node, root, mentioner, target, branch, and a graph as a collection of documents.
+  4. [[id:18f9f60a-1f1b-4301-974d-e04b99d1f6f2][the presents|contains relationship, an introduction to]], in jeff-public. This one covers only the containment
+     half: "Books present chapters, which present subchapters…" and "Most writing throughout history has been hierarchical, but two atoms can present the same
+     atom."

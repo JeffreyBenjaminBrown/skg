@@ -1,0 +1,171 @@
+#+title: What the total-diff-view branch has done since main
+#+date: 2026-11-12
+
+* The numbers
+- 680 commits since the branch split from =main= (merge base =68ceef04=), made 2026-10-17 to 2026-11-06.
+- 1,658 files changed, +155,921 / −51,068 lines.
+- About a third of the change is tests and fixtures
+  (=tests/=, =tests/git_diff_view/=, =tests/integration/=, =tests/pruned_change_view/fixtures/=).
+  The rest is =server/=, =elisp/=, =nvim/lua/skg/=, and plans and docs under =TODO/= and =docs/=.
+- =main= has 3 commits the branch lacks, but they're only plans, the first sketch of =TODO/total-diff-view/=, and a merge:
+  - =bf36b6cd= Merge remote-tracking branch 'origin/main'
+  - =dfea9715= plans
+  - =90461a89= sketch TODO/total-diff-view/ (discussion pending)
+
+The work came in five stretches, each run from numbered plan files.
+
+* 1. The total diff view (Oct 17–24)
+Plans 2 to 19 in [[file:./][TODO/total-diff-view/]].
+- The new diff view replaced the old git diff view in both clients.
+  It has an "all changes" buffer (the PCSVF), commit-readiness gestures and a readiness summary,
+  and a "stage and commit" request.
+- Emacs dropped its own analysis of stranded relationships;
+  the clients now answer the server's strand confirmation instead.
+- Rules settled:
+  - Write-protected occurrences are checked against the graph alone.
+  - A removed relationship has one encoding: a non-member with =(diff rel-)=.
+  - Reconcilers convert nodes and never detach them; folders accept what they convert.
+  - Every viewnode carries a view ID.
+  - Unknown viewnode IDs are dropped.
+  - The editability walk prefers a member to a non-member.
+- Cleanup:
+  - Duplicate helpers were merged (drawing helpers, streaming-command prologue, "which ID does this folder child stand for").
+  - A warning was added for unknown config keys, and the server serves the warnings.
+  - Emacs's role-tree commands were removed.
+  - The code, tests and scripts now cite =docs/= instead of plan files.
+- In passing, dependencies were upgraded ([[file:../dependency-upgrade/][TODO/dependency-upgrade/]], e.g. rand 0.10;
+  a corpus check for replacing serde).
+
+* 2. Rewriting and tidying the refresh (Oct 26–31)
+Plans 04.1, 06, 08 and 10 in [[file:../simplify-refresh/][TODO/simplify-refresh/]].
+- =FoldAndFocus= replaced the three position fields.
+- A hidden node's occurrence becomes a tombstone.
+- =skgid= was renamed to =gnid=.
+- Both clients show each view's corrections in their warnings buffer.
+- The save restores only the records the buffer couldn't show.
+- =diff_view/completion.rs= became =diff_view/refresh.rs=; the stats passes moved under =refresh/=.
+- Neovim's modules and functions now use the Emacs names.
+- =GoalItem::restricted= is gone.
+- A child the graph no longer relates vanishes.
+- Deleting a node asks before it strips restricted records.
+- The clients show each skgrepo by its name, the most private with " (no restriction)".
+- A glossary was added and the technical data model now states the refresh.
+
+* 3. Getting ready for a team (Nov 1–2)
+Plans 1 to 11 in [[file:../team/Ed/][TODO/team/Ed/]].
+- Ownership is now a per-repo =foreign= flag; =owned_folder= is retired.
+  Only owned files can leak. Foreign repos left the privacy ladder,
+  and illegal edits to foreign nodes are defined.
+- The server watches every repo and loads changed files.
+  The old word "integrate" was split into "reload" and "extend";
+  a clean diff buffer extends after a reload, and rerender-all skips dirty buffers.
+- New tool =tools/skg-for-ai=: compact views a model can read, through a daemon that holds one connection.
+  - It uses viewnode-ID handles and catches a retyped headline exactly or fuzzily.
+  - It can save an edited compact view, make a new node (=new TITLE REPO=), review through the diff view,
+    and commit (=commit --yes=) via the daemon.
+  - It now covers every command in =COMMANDS.org=.
+- The server started refusing stale saves (later reworked; see section 4).
+- Rebuild reloads the config; a killed server reruns.
+- The manifest-order warning fires only for a node that spans the disagreeing repos.
+- Stage-and-commit leaves the dependency manifest to a manual commit.
+- A withheld post-save rerender is approved by "rerender views", not by re-sending the save.
+- Ed's repo and config were renamed (=data/ed/first=, =skgconfig-ed.toml=).
+
+* 4. Reworking stale saves (Nov 5–6)
+Plans 2_2, 4 and 5 in [[file:../merge-save-refused/][TODO/merge-save-refused/]].
+- Every save carries its buffer's baseline, and staleness is decided by that baseline rather than by the clock.
+  The generation and rendered-at machinery is gone.
+- A merge is built on the save's own edits.
+  The save's coherence check counts only the last instruction per ID.
+- A view only counts as dirty if what it shows changed, not what it merely names, and links are ignored.
+  A save never redraws a dirty view.
+- An untouched outdated graphnode is left out of the save instead of causing a refusal.
+- A nodeMerge of two siblings no longer makes their container stale.
+- Write-protected occurrences are judged by the baseline's occurrences.
+- A view request skips buffers of the diff view.
+- The save's phases and passes are named for what they are.
+- Settled vocabulary: "stale" means the graph changed under the buffer,
+  and each stale graphnode is either "edited" or "unedited".
+- Views survive a rebuild and remember the skgrepo restriction they were rendered under.
+- Fold restore ends on a top-level =folded= headline.
+- =skg-for-ai='s stale-view check leaves an unedited stale graphnode and refuses an edited one.
+- Each plan ended with a review, a review-reports folder and a glossary (=3_2_glossary.org=).
+
+* 5. Latest (Nov 6)
+Plan 5's review was closed. The last commit, =19b802ba=, marks its two agreed items done.
+
+* Not committed yet
+- Edits to all 13 =data/bash/*.sh= repo-loop scripts (+60 / −33).
+  =lib.sh= replaces =skg_all_repos= and =skg_owned_repos= with a single =skg_repos=:
+  owned repos by default, every repo with =-f=; any other leading =-= argument is an error.
+- New untracked files:
+  - =data/bash/trim-node-bodies.sh=
+  - =docs/en-espanol.org=
+  - =the-social-algorithm.org=
+  - =unsaved-edits.org=
+
+* The unstaged changes, in detail
+Written 2026-11-12. Nothing is staged; the unstaged changes are all in =data/bash/=:
+13 tracked scripts, +60 / −33 lines.
+They make one change: a single =-f= flag replaces the split between "owned" and "all" scripts.
+
+** What changed in =lib.sh=
+- =skg_all_repos= and =skg_owned_repos= (and the private =_skg_repos= behind them)
+  are replaced by one function, =skg_repos=.
+- =lib.sh= now reads its caller's first argument when sourced:
+  - =-f= sets =SKG_REPO_SCOPE=all= and =shift=​s it out of the calling script's ="$@"=.
+  - Any other argument starting with =-= prints "unknown option" and exits 2.
+  - Otherwise the scope is =owned= (every repo whose entry doesn't say =foreign = true=).
+- New: if the scope selects no repos, =skg_repos= warns on stderr
+  ("lib.sh: no owned repos in …") instead of letting the loop print nothing.
+
+** What changed in the 12 scripts
+Each now loops over =skg_repos= and says in its header comment that =-f= also includes foreign repos.
+
+| Script                             | Before     | Now, by default | With =-f= |
+|------------------------------------+------------+-----------------+-----------|
+| =add-all.sh=                       | owned      | owned           | all       |
+| =commit-all.sh=                    | owned      | owned           | all       |
+| =discard-latest-changes-to-all.sh= | owned      | owned           | all       |
+| =init-all.sh=                      | owned      | owned           | all       |
+| =push-all.sh=                      | owned      | owned           | all       |
+| =stage-all.sh=                     | owned      | owned           | all       |
+| =status-all.sh=                    | owned      | owned           | all       |
+| =id-histories.sh=                  | owned      | owned           | all       |
+| =count-commits.sh=                 | *all*      | *owned*         | all       |
+| =log-all.sh=                       | *all*      | *owned*         | all       |
+| =pull-all.sh=                      | *all*      | *owned*         | all       |
+| =remote-all.sh=                    | *all*      | *owned*         | all       |
+
+=id-histories.sh='s usage line is now =id-histories.sh [-f] <id> [git-log-args...]=;
+=-f= must come before the ID.
+
+** What I checked
+Run against the real =data/skgconfig.toml=, and against a test config in the scratchpad that has only a foreign repo:
+- =remote-all.sh= and =remote-all.sh -f= each list 6 repos.
+  The real config has no foreign repos, so today the flag makes no difference.
+- =remote-all.sh -q= prints "unknown option: -q (only -f is accepted)" and exits 2.
+- With the test config, the default run prints "lib.sh: no owned repos in …"; =-f= lists the foreign repo.
+- =id-histories.sh -f= with no ID prints the usage line and exits 1, so the shift works.
+
+** Things to decide before committing
+- *Four scripts now cover less by default.* =pull-all.sh=, =log-all.sh=, =remote-all.sh= and =count-commits.sh=
+  used to cover every repo, foreign ones included. Now they need =-f= for that.
+  =pull-all.sh= matters most: foreign repos are other people's, so they're the ones most likely to need pulling.
+  If you want =pull-all.sh= to keep covering every repo, that needs a per-script default, which this design doesn't have.
+- *=discard-latest-changes-to-all.sh -f= now resets and cleans foreign repos too*, with no undo.
+  Its header still says "Each owned repo is left exactly at its last commit." just above the new =-f= line.
+- *A failure still exits 0.* If the config is missing or selects nothing, the error goes to stderr,
+  the =for= loop runs zero times, and the script exits 0. (A missing config behaved that way before too.)
+- Two plan files still mention =skg_owned_repos=:
+  =TODO/team/Ed/2_plan.org:35= and =TODO/DONE/privacy-telescope/progress.org:197=.
+  Both record history, so they can probably stay as they are.
+
+** Untracked files (not part of the unstaged changes)
+- =data/bash/trim-node-bodies.sh= (from 2026-06-22): asks for a folder and runs =cargo run --bin trim-node-bodies= on it.
+  That binary target exists in =Cargo.toml=. The script has no shebang and isn't executable.
+- =docs/en-espanol.org= (2026-09-10): five lines of Spanish introducing Skg.
+- =the-social-algorithm.org= (2026-10-01): an essay draft about atoms, their relationships, and how to share them.
+- =unsaved-edits.org= (2026-10-01): a recovery dump from the =*skg outreach*= buffer.
+  The only edit in its diff retitles node =89aea07d…= from "Define good atoms." to "Divide your writing into atoms."
+- =TODO/total-diff-view/since-main.org=: this file.

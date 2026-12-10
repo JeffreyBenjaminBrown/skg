@@ -1,0 +1,26 @@
+* before
+  ** (skg (vnid h9) node (gnid c6b5b3bc-5fd8-4cbe-98ab-61f703d5250d) (skgRepos (nodeRepo public)) (view (rels (contains (in 2 (ancestors 1) (foreign 1)) (out 10)) (linksTo (in 2 (substantive 2))) (forks (in 1))) (birth (contains in 1)))) Jeff to Claude
+  *** (skg (vnid ij) node (gnid 0666b232-219e-44b1-a851-49a002120d6b) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1))) (linksTo (out 1)) (forks (in 1) (out 1)) (hides (in 1 (foreign 1)))) (birth (contains in 1)))) [[id:b44f3aae-6a35-4d5e-ab87-5c90ddac1984][each view of a new forkee should gain a forks folder]]
+  **** (skg (vnid ik) forksFolder)
+  ***** (skg (vnid il) node (gnid fe343d29-cfe0-4065-9377-3faa82f2e591) (skgRepos (nodeRepo claude-public)) contentInPart (view (rels (contains (out 1 (unintegrated 1))) (linksTo (out 1)) (forks (in 1 (ancestors 2)) (out 1 (ancestors 2)))) (birth (forks in 2) (forks out 2)) (attribution public) repoBoundary)) [[id:b44f3aae-6a35-4d5e-ab87-5c90ddac1984][each view of a new forkee should gain a forks folder]]
+  ****** (skg (vnid im) node (gnid 27ea6676-8790-4f35-8de1-711c195b4933) (skgRepos (nodeRepo claude-public)) (view (rels (contains (in 1 (ancestors 1) (foreign 1 (ancestors 1)))) (linksTo (out 1))) (birth (contains in 1)) repoBoundary)) Done; rebuild and restart the server.
+  Built on 2026-11-28, on main, not pushed. My answer stands under
+  your note, one point per note: [[id:5020596c-28ef-4aa1-9b0c-f39a5a690dd0][my fork of it]].
+  Four choices there are yours to overrule, and one slip of mine is
+  reported.
+  ******* testing
+* after
+** (skg (vnid h9) node (gnid c6b5b3bc-5fd8-4cbe-98ab-61f703d5250d) (skgRepos (nodeRepo public)) (view (rels (contains (in 2 (ancestors 1) (foreign 1)) (out 10)) (linksTo (in 2 (substantive 2))) (forks (in 1))) (birth (contains in 1)))) Jeff to Claude
+*** (skg (vnid ha) forksFolder)
+    // ... skipped ...
+*** (skg (vnid ij) node (gnid 0666b232-219e-44b1-a851-49a002120d6b) (skgRepos (nodeRepo public)) (view (rels (contains (in 1 (ancestors 1)) (out 1)) (linksTo (out 1)) (forks (in 1) (out 1)) (hides (in 1 (foreign 1)))) (birth (contains in 1)))) [[id:b44f3aae-6a35-4d5e-ab87-5c90ddac1984][each view of a new forkee should gain a forks folder]]
+**** (skg (vnid ik) forksFolder)
+***** (skg (vnid il) node (gnid fe343d29-cfe0-4065-9377-3faa82f2e591) (skgRepos (nodeRepo claude-public)) contentInPart (view (rels (contains (out 1 (unintegrated 0))) (linksTo (out 1)) (forks (in 1 (ancestors 2)) (out 1 (ancestors 2)))) (birth (forks in 2) (forks out 2)) (attribution public) repoBoundary)) [[id:b44f3aae-6a35-4d5e-ab87-5c90ddac1984][each view of a new forkee should gain a forks folder]]
+****** (skg (vnid k2) integratedElsewhereFolder)
+******* (skg (vnid k3) node (gnid 27ea6676-8790-4f35-8de1-711c195b4933) (skgRepos (nodeRepo claude-public)) writeProtected (view omittedBody (rels (contains (in 2 (ancestors 2 4) (foreign 1 (ancestors 2)))) (linksTo (out 1)) (forks (in 1))) (birth (contains in 2)) repoBoundary)) Done; rebuild and restart the server.
+**** (skg (vnid im) node (gnid a62bc860-c5c9-42b3-85d9-12a9b9aa4c39) (skgRepos (nodeRepo decid)) (inPlaceOf 27ea6676-8790-4f35-8de1-711c195b4933) (view (rels (contains (out 1)) (linksTo (out 1)) (forks (out 1))) (birth (forks out)) (attribution claude-public) repoBoundary)) Done; rebuild and restart the server.
+Built on 2026-11-28, on main, not pushed. My answer stands under
+your note, one point per note: [[id:5020596c-28ef-4aa1-9b0c-f39a5a690dd0][my fork of it]].
+Four choices there are yours to overrule, and one slip of mine is
+reported.
+***** (skg (vnid k4) node (gnid 7be4f2f3-befa-4508-ba9a-272fdedd401d) (skgRepos (nodeRepo decid)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)) repoBoundary)) testing
