@@ -107,8 +107,9 @@ data Meta = Meta
   , folded :: Bool
   , bodyFolded :: Bool
   , kind :: Kind
-  , gnid :: Maybe Gnid
-    -- ^ The note it stands for, if it stands for one ('isGnidBearing').
+  , standsFor :: Maybe Gnid
+    -- ^ '(gnid X)': the note it stands for, if it stands for one
+    -- ('isGnidBearing').
   , nodeRepo :: Maybe Skgrepo
     -- ^ '(skgRepos (nodeRepo R))': the note's home as drawn, or as the
     -- user asks for it (a home skgrepo move is an edit of this).
@@ -135,7 +136,7 @@ data Meta = Meta
 plainMeta :: Kind -> Meta
 plainMeta k = Meta
   { vnid = Nothing, focused = False, folded = False, bodyFolded = False
-  , kind = k, gnid = Nothing, nodeRepo = Nothing, relRepoRequest = Nothing
+  , kind = k, standsFor = Nothing, nodeRepo = Nothing, relRepoRequest = Nothing
   , noClaim = False, writeProtected = False, contentInPart = False
   , inPlaceOf = Nothing, editRequests = [], viewRequests = []
   , viewFacts = noViewFacts, diffFacts = Nothing }

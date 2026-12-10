@@ -16,3 +16,5 @@ library
     Skg.Core.Path
     Skg.Core.Buffer
     Skg.Core.Check
+    Skg.Core.Instruction
+    Skg.Domain.Grammar
