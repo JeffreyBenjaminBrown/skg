@@ -1,0 +1,237 @@
+{-# LANGUAGE GADTs #-}
+{-# LANGUAGE KindSignatures #-}
+
+-- | PROPOSAL, not wired to the server.
+--
+-- The graph, as rules see it: the questions they may ask about notes
+-- ('Question'), and the words built on them.
+--
+-- A SIMPLIFICATION. The herald library asks eight relation questions
+-- ('containers', 'content', 'mentions', 'mentioners', 'hides',
+-- 'hiders', 'follows', 'followers'). They are four relations, each read
+-- in two directions. Here there is one question, 'Related', with a
+-- 'Relation' and a 'Direction'; the eight names remain, as one-line
+-- definitions. A user who adds nothing new gains nothing, but every
+-- rule that is "the same for each relation" (the self-containment
+-- rules, the leak-shaped-membership warnings, the herald's counts, the
+-- relRepo of a membership) is written once, over 'Relation', instead
+-- of four times.
+--
+-- The notes themselves: a note ('Node') is its primary ID. Everything
+-- else about it is a question, so that a rule reads only what it needs
+-- and the engine can batch what many rules need ('Skg.Core.Query').
+module Skg.Core.Graph
+  ( -- * Asking the graph
+    Q
+  , Question (..)
+    -- * Notes and skgrepos
+  , Node (..)
+  , Gnid
+  , Skgrepo (..)
+  , Relation (..)
+  , allRelations
+  , orderedRelations
+  , Direction (..)
+  , Membership (..)
+    -- * The relations, by their usual names
+  , related
+  , containers
+  , content
+  , mentions
+  , mentioners
+  , hides
+  , hiders
+  , follows
+  , followers
+  , memberships
+    -- * A note's own fields
+  , exists
+  , title
+  , body
+  , aliases
+  , extraIds
+  , flags
+  , home
+  , attribution
+  , Attribution (..)
+  , echoes
+  , EchoedField (..)
+    -- * The configuration and the session
+  , configured
+  , owned
+  , isForeign
+  , morePublicThan
+  , shownNow
+  , isMine
+    -- * Identity
+  , resolve
+  ) where
+
+import Data.Kind (Type)
+import Skg.Core.Query
+
+-- | The questions this module asks, in 'Query'. Every rule's type
+-- mentions 'Q'; nothing else in the language talks to the server.
+type Q = Query Question
+
+-- | A note's primary ID.
+type Gnid = String
+
+-- | A note, by its primary ID ('pid' in its '.skg' file).
+newtype Node = Node { gnid :: Gnid }
+  deriving (Eq, Ord, Show)
+
+-- | A skgrepo, by its name in the config ('[[repos]] name').
+newtype Skgrepo = Skgrepo { skgrepoName :: String }
+  deriving (Eq, Ord, Show)
+
+-- | The relations a note records about other notes. Each is stored at
+-- the note that holds it (the "recorder"), as a list in its '.skg'
+-- file; 'LinksTo' is not a list but the links in its title and body.
+data Relation = Contains | Follows | Hides | LinksTo
+  deriving (Eq, Ord, Show, Enum, Bounded)
+
+allRelations :: [Relation]
+allRelations = [minBound .. maxBound]
+
+-- | The relations whose members a recorder lists in an order of its
+-- choosing ('contains' and 'follows'); 'Hides' is a set, and
+-- 'LinksTo' is ordered by where the links stand in the text.
+orderedRelations :: [Relation]
+orderedRelations = [Contains, Follows]
+
+-- | Which way to read a relation: 'Out' from the recorder to its
+-- members, 'In' from a member back to the notes that record it.
+data Direction = Out | In
+  deriving (Eq, Ord, Show, Enum, Bounded)
+
+-- | One recorded membership: RECORDER relates MEMBER, the record kept
+-- in the skgrepo 'relRepo'. Every relation's records carry one, aliases
+-- too ('docs/telescopes.org'); a rule about where a membership is kept
+-- (the leak-shaped-membership warnings, the relRepo requests, the
+-- skgrepo floors) reads this, not just 'related'.
+data Membership = Membership
+  { recorder :: Node
+  , relation :: Relation
+  , member :: Gnid
+    -- ^ As written: it may name no note ('exists' says), or name one
+    -- by an extra ID ('resolve' says which).
+  , relRepo :: Skgrepo
+  } deriving (Eq, Show)
+
+-- | A follower's record of the note it was followed from, when that
+-- note lived in another skgrepo ('docs/follows.org', "Attribution").
+data Attribution = Attribution
+  { original :: Gnid
+  , originalSkgrepo :: String
+  , remoteHash :: Maybe String
+  , commit :: Maybe String
+  , uncommitted :: Bool
+  } deriving (Eq, Show)
+
+-- | A field a note may echo from its followee instead of storing it.
+data EchoedField = EchoesTitle | EchoesBody
+  deriving (Eq, Show)
+
+-- | The questions. The answer to a 'Question a' has type 'a'.
+data Question :: Type -> Type where
+  -- About the graph's notes.
+  Related :: Relation -> Direction -> Node -> Question [Node]
+  Memberships :: Node -> Question [Membership]
+  Exists :: Gnid -> Question Bool
+  Resolve :: Gnid -> Question (Maybe Node)
+  Title :: Node -> Question String
+  Body :: Node -> Question (Maybe String)
+  Aliases :: Node -> Question [String]
+  ExtraIds :: Node -> Question [Gnid]
+  Flags :: Node -> Question [String]
+  Home :: Node -> Question Skgrepo
+  AttributionOf :: Node -> Question (Maybe Attribution)
+  Echoes :: Node -> Question [EchoedField]
+  -- About the configuration and the session.
+  Configured :: Skgrepo -> Question Bool
+  Owned :: Skgrepo -> Question Bool
+  MorePublicThan :: Skgrepo -> Skgrepo -> Question Bool
+  ShownNow :: Skgrepo -> Question Bool
+
+-- | The notes N relates to (Out) or that relate to N (In), in the
+-- recorder's order where it has one.
+related :: Relation -> Direction -> Node -> Q [Node]
+related r d n = ask (Related r d n)
+
+-- | The usual names. 'content' is what N contains, in N's order.
+containers, content, mentions, mentioners, hides, hiders, follows, followers
+  :: Node -> Q [Node]
+containers = related Contains In
+content = related Contains Out
+mentions = related LinksTo Out
+mentioners = related LinksTo In
+hides = related Hides Out
+hiders = related Hides In
+follows = related Follows Out
+followers = related Follows In
+
+-- | Every membership N records, with each one's relRepo.
+memberships :: Node -> Q [Membership]
+memberships = ask . Memberships
+
+-- | Whether some note has this ID, as its pid or an extra ID.
+exists :: Gnid -> Q Bool
+exists = ask . Exists
+
+-- | The note an ID names: by its pid, or by an extra ID it acquired in
+-- a merge.
+resolve :: Gnid -> Q (Maybe Node)
+resolve = ask . Resolve
+
+-- | N's title, or, if N echoes its title, its followee's (the
+-- "unreachable-text placeholder" if that cannot be read).
+title :: Node -> Q String
+title = ask . Title
+
+body :: Node -> Q (Maybe String)
+body = ask . Body
+
+aliases :: Node -> Q [String]
+aliases = ask . Aliases
+
+extraIds :: Node -> Q [Gnid]
+extraIds = ask . ExtraIds
+
+flags :: Node -> Q [String]
+flags = ask . Flags
+
+-- | N's home: its most public section's skgrepo.
+home :: Node -> Q Skgrepo
+home = ask . Home
+
+attribution :: Node -> Q (Maybe Attribution)
+attribution = ask . AttributionOf
+
+echoes :: Node -> Q [EchoedField]
+echoes = ask . Echoes
+
+-- | Whether the config names R.
+configured :: Skgrepo -> Q Bool
+configured = ask . Configured
+
+-- | Whether the user owns R: configured, and not 'foreign = true'.
+owned :: Skgrepo -> Q Bool
+owned = ask . Owned
+
+isForeign :: Skgrepo -> Q Bool
+isForeign r = (&&) <$> configured r <*> (not <$> owned r)
+
+-- | Whether A stands strictly more public than B on the privacy
+-- ladder (both owned; the ladder is the config's order of owned
+-- skgrepos).
+morePublicThan :: Skgrepo -> Skgrepo -> Q Bool
+morePublicThan a b = ask (MorePublicThan a b)
+
+-- | Whether the session's skgrepo restriction shows R now.
+shownNow :: Skgrepo -> Q Bool
+shownNow = ask . ShownNow
+
+-- | Whether N lives in a skgrepo the user owns.
+isMine :: Node -> Q Bool
+isMine n = home n >>= owned

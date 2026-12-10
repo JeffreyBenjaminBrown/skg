@@ -1,0 +1,26 @@
+* DSL proposal: progress (for Claude across context resets; Jeff may delete)
+Branch claude/2026-12-10-dsl-all-domains, worktree .worktrees/search-keys.
+Request: Jeff's note 3bbf901e 'asking Claude : try all domains' (public).
+Plus (2026-12-10, mid-turn): "rewrite the herald code however you want in light of new information."
+Sources: data/claude/latent-grammar-catalogs/catalog-{A..E}*.md; heralds/Skg/{Herald,Validate}.
+** Design
+- dsl/ is a stand-alone package, not built by the server. Typecheck: dsl/typecheck.sh.
+- Core: Query (batching), Tree (recursion schemes), Path (relation algebra), Check.
+- Central: Skg.Domain.Grammar: one Position per kind of slot; each says
+  what it shows (view), how it reads back (save), which children it allows (validation).
+** Steps
+- [x] core modules (Query, Graph, Path, Buffer, Check)
+- [ ] Grammar + View (catalog C)
+- [ ] Save (catalog E)
+- [ ] Validation (A, B)
+- [ ] NodeProperties + Traversals (B section A; DSL notes)
+- [ ] Heralds rewrite (D)
+- [ ] README: per-domain omissions, monads vs standard libraries, silly distinctions, superfluous tests
+- [ ] retire heralds/Skg/Validate (superseded)
+- [ ] commit, all tests, ff Jeff's main
+- [ ] Libby: replies under 3bbf901e, the domain nodes, the herald request 94db7128; mail
+** Decisions so far
+- Jeff 2026-12-10: main is mine to pilot (he only waits to commit .skg files); put this on main.
+- Jeff: cabal may download libraries; done (free, recursion-schemes). docker.nix updated (other-projects/docker-typedb-rust 0a2eb7b).
+- Vocabulary: today's (follow/follower/followee, flock folder), not the catalogs' fork words.
+- Ordering rule (Jeff): callers before callees in every file. Do a reorder pass at the end.
