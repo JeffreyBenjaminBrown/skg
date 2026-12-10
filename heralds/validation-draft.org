@@ -1,0 +1,140 @@
+* Save validation in the herald DSL: a draft, and what it shows
+Written 2026-12-10 on the branch claude/2026-12-09-validation-dsl-draft.
+Nothing here is wired to the server.
+- 'Skg/Validate/Rules.hs' (about 660 lines) holds the save's refusals
+  as rules, each named for the Rust error it raises.
+- 'Skg/Validate/Vocabulary.hs' holds the words the rules need that the
+  DSL lacks. Each word is a typed stub that fails if it is ever run.
+- GHC type-checks both modules with -Wall, and they compile with no
+  warnings. So every rule is a well-typed expression over the DSL plus
+  those stubs. The stubs are the gaps.
+
+** Coverage
+Of the 35 kinds of BufferValidationError, 3 are never raised
+(DuplicatedContent, SkgrepoNotInConfig and EmptyTitle; an empty title is
+reported as a LocalStructureViolation). Of the other 32:
+- The draft writes these as rules. Each rule is about as long as the
+  Rust it replaces, or shorter:
+  - the tree's shape ('local.rs'), as one table, 'grammar'
+  - Multiple_Defining_Viewnodes and AmbiguousDeletion
+  - ContradictoryProcessedRequests
+  - the editable-view requests and the view roots
+  - relRepo requests that no save reads
+  - Body_of_NonVognode and EditRequestOnWriteProtectedOccurrence
+  - IDFolder_Edited and InPlaceOf_Mismatch
+  - the merge-request rules
+  - EditedWriteProtectedOccurrence and FlagsSurfaceEdited
+  - MadeEditableByTheirLines
+  - the mirrored-content folders' three rules
+  - ChangedSinceRendered and RenderedUnderAnotherSkgrepoRestriction
+  - the foreign-write rules (ModifiedForeignNode, CreatedForeignNode,
+    CannotMoveToOrFromForeignSkgrepo), the move/delete-and-merge rules,
+    and FlagEditOnForeignNode and FlagEditOnUnknownNode
+  - the restricted-record rules
+  - the follow rules
+  - a flock folder's foreign members as such
+- The draft only reads these. The Rust's algorithms decide them, and the
+  DSL sees only the result:
+  - FollowskgrepoUnresolved: which skgrepo a follower's clone gets
+  - the visibility-resolution conflicts ('resolve_visibility/'): two
+    edits of one follower's visibility, or two hidden-outside edits for
+    one hider. These are found while the save's field intents are
+    being built, and the DSL sees no field intents.
+  - FollowRuleViolation's scope: which notes a save can change the
+    answer for
+
+** Linguistic gaps
+A herald answers "how should this one headline, as last drawn, look?".
+Validation asks "may this whole save happen?". The gaps all follow from
+that difference:
+- A. *Two forests.*
+  - A herald sees one view, the one the server last drew. Validation
+    needs both the buffer being saved and that baseline.
+  - It also needs a way to pair a headline of one with the same
+    headline in the other ('drawnAs').
+  - Viewnode has no identity that survives from one forest to the
+    other. Viewnodes don't even have Eq, so a rule cannot ask whether
+    two headlines are the same one.
+- B. *Headline text.* A herald reads only metadata. Validation also
+  reads each headline's title and body, and names headlines the way
+  clients jump to them ('headlineName').
+- C. *The plan.* About half the rules judge what the save would do,
+  not what the buffer says: its writes, deletes, merges, the
+  relationship records with their skgrepos, and the follows it would
+  make. These come out of Rust extraction (field intents, visibility
+  resolution, filling in from disk). The DSL can be handed them but
+  cannot make them.
+- D. *The configuration and the session:*
+  - whether a skgrepo is named in the config, and whether you own it
+    (the DSL has 'isMine' only for a node)
+  - which skgrepos the skgrepo restriction shows now, and which it
+    showed when the view was drawn
+- E. *Which graph a question asks.* Herald questions ask the current
+  graph under the view's restriction. Validation also asks:
+  - under no restriction ('unrestricted', which the inPlaceOf check
+    needs)
+  - of the graph as the save would leave it ('afterTheSave', which the
+    follow rules need)
+  - whether a note exists, what title it reads as (its followee's, if
+    it echoes it), whether one note is a mirror of another, and how the
+    graph's copy of a note differs from the baseline's.
+- F. *The diff view's model.* Which change leaves a processed request
+  names, where an 'all' request covers a set that only the change
+  forest knows.
+- G. *Smaller gaps*, which the draft worked around:
+  - The result type is a list of 'Problem's (headlines plus text), not
+    one 'Herald' per headline.
+  - Query has no Semigroup instance, so two rules' results join as
+    '(++) <$> a <*> b'.
+  - The kind tables ('folderIsWriteProtected', which folders read
+    claims) sit behind the library's interface. The draft repeats them
+    as lists.
+  - Whether a headline claims membership (noClaim, plus whether its
+    parent reads claims) is computed privately in 'View.hs'. The draft
+    writes its own version.
+  - The containerward chain of the diff view is not in the metadata.
+    The draft assumes a '(view ... containerwardChain)' atom.
+
+** What these rules leave out
+These are visible from the rules, but no rule can change them:
+- Parsing: Org text into headlines, and malformed metadata.
+- Extraction: making the plan from the buffer: field intents, claims,
+  visibility resolution, the mirrored-content gestures turned into
+  hides, and where a child added under a member as such goes in its
+  list.
+- Filling in from disk: an unspecified field keeps the disk's value.
+- What validation does besides refusing. Some checks change the plan:
+  - an edit of a foreign note becomes a follow, a new note under it is
+    rehomed, and unchanged foreign notes are dropped
+  - writes to restricted notes are suppressed, with a warning
+  - stale but unedited notes are left out
+  A rule list can refuse, but cannot do any of these.
+- Building the graph the save would leave, and the follow-rule scope.
+- The order of refusals, their deduplication, and the warnings that go
+  with them.
+- The advice text. The Rust tailors it to where the refusal is shown
+  (for example 'MirroredContentFolderName'); the draft's messages are
+  plain.
+- Checks that are not save checks: the whole-graph validation at
+  startup and rebuild ('complete_validation.rs',
+  'internal_index_validation.rs'), the save lock, and concurrency.
+
+** Where the draft is looser than the Rust
+- Membership claims: simplified, as described under the smaller gaps.
+- Distinct members: the Rust exempts a folder whose parent reads no
+  claims. The draft leaves the exemption out.
+- Write-protected aliases: the draft checks the aliases' text and
+  order, not their skgrepo requests.
+- Mirrored content: the draft counts places per node more coarsely than
+  the Rust does.
+- ContradictoryProcessedRequests: leaves are compared as text, not as
+  overlapping sets.
+
+** Next steps, if we go on
+1. Give the DSL gaps A, B, D and E. With those it can run all the rules
+   about the buffer's shape and the graph beside the Rust, comparing
+   their answers on every save, before any Rust is deleted.
+2. Then gap C: the server hands the script the plan, and the plan-level
+   rules move.
+3. The transformations and extraction stay in Rust under any plan; at
+   most the DSL could be shown them.
