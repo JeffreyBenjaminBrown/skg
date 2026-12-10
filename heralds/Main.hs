@@ -37,29 +37,19 @@ main = runSchemesColoring rainbow
                        <> count linking <> "/" <> count others
                      , defaultHerald v ])) ]
 
--- | A wheel of sixteen colors that repeats down the view: a headline
--- with no parent is red, its children red-orange, theirs orange, and
--- so on through red, orange, yellow, green, indigo, blue, purple and
--- pink, with a color halfway between each two neighbors (halfway in
--- hue, not a blend, which goes gray); the seventeenth level is red
--- again. Give 'Nothing' to leave a headline the color of its level;
--- C-c v r turns the colors off and on.
+-- | A wheel of eight colors that repeats down the view: a headline
+-- with no parent is red, its children orange, then yellow, green,
+-- indigo, blue, purple and pink; the ninth level is red again. Give
+-- 'Nothing' to leave a headline the color of its level; C-c v r turns
+-- the colors off and on.
 rainbow :: Viewnode -> Maybe Color
 rainbow v = Just (wheel !! ((depth v - 1) `mod` length wheel))
   where
     wheel = [ rgb 255  85  85   -- red
-            , rgb 255 125  60
             , rgb 255 165  40   -- orange
-            , rgb 255 205  50
             , rgb 245 240  70   -- yellow
-            , rgb 170 235  60
             , rgb  80 225  90   -- green
-            , rgb  60 210 190
             , rgb 110  95 255   -- indigo
-            , rgb  85 140 255
             , rgb  60 185 255   -- blue
-            , rgb 150 150 255
             , rgb 185  90 245   -- purple
-            , rgb 225  95 230
-            , rgb 255 120 200   -- pink
-            , rgb 255 100 140 ]
+            , rgb 255 120 200 ] -- pink
