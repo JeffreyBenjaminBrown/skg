@@ -89,7 +89,12 @@ take the view's default face; the heralds keep their colors.
 with the color the herald script gave the headline over it
 \(`heralds-apply-to-line' leaves it on the line's overlays as
 `skg-headline-color'). Org calls this as font-lock matches the
-headline, so the match begins at it."
+headline, so the match begins at it.
+
+PITFALL: `:inherit' comes first. Emacs merges an anonymous face's
+attributes in order, so an `:inherit' after `:foreground' would put the
+level face's own color back over the headline's, and every view would
+show its levels' colors, whatever the herald script said."
   (or (and skg-rainbow-headlines
            (derived-mode-p 'skg-content-view-mode)
            (memq face org-level-faces)
@@ -98,7 +103,7 @@ headline, so the match begins at it."
                           (seq-some (lambda (ov) (overlay-get ov 'skg-headline-color))
                                     (overlays-in (line-beginning-position)
                                                  (line-end-position))))))
-             (and color (list :foreground color :inherit face))))
+             (and color (list :inherit face :foreground color))))
       face))
 
 (with-eval-after-load 'org
