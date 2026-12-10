@@ -511,6 +511,32 @@ without one takes it away."
       (should-not (funcall color-on-line 2))
       (should (equal (funcall color-on-line 1) "#ff6060")))))
 
+(ert-deftest test-heralds-a-new-headline-takes-its-levels-color ()
+  "A headline the server has not drawn, as one just typed, takes the
+color of its level's headlines; deeper than any colored level, that of
+the deepest; and none when no headline has a color. A full redraw
+forgets the levels' colors."
+  (require 'skg-buffer)
+  (test-heralds--in-a-view
+      '("* (skg (vnid 1) node (gnid a)) a"
+        "** (skg (vnid 2) node (gnid b)) b"
+        "** typed, at level 2"
+        "**** typed, at level 4")
+    (let ((face-on-line
+           (lambda (line level)
+             (cl-letf (((symbol-function 'derived-mode-p) (lambda (&rest _) t)))
+               (goto-char (point-min))
+               (forward-line (1- line))
+               (looking-at "\\*+ ")
+               (skg--headline-color-face (intern (format "org-level-%d" level)))))))
+      (should (eq (funcall face-on-line 3 2) 'org-level-2)) ;; no colors yet
+      (test-heralds--send '((view "v") (complete t)
+                            (heralds ("1" nil "#ff6060") ("2" nil "#60e660"))))
+      (should (equal (funcall face-on-line 3 2) '(:inherit org-level-2 :foreground "#60e660")))
+      (should (equal (funcall face-on-line 4 4) '(:inherit org-level-4 :foreground "#60e660")))
+      (test-heralds--send '((view "v") (complete t) (heralds ("1" nil) ("2" nil))))
+      (should (eq (funcall face-on-line 3 2) 'org-level-2)))))
+
 (ert-deftest test-heralds-a-headline-is-drawn-in-its-color-over-its-level-face ()
   "On a terminal, a headline's title is drawn in the color the server
 gave it, though its level's face has a color of its own: what the eye

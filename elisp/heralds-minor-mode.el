@@ -126,6 +126,27 @@ by its metadata, a string; and by its viewnode ID, for while the user
 edits the metadata: (BY-METADATA . BY-VNID), two hash tables.")
 (put 'heralds--colors 'permanent-local t)
 
+(defvar-local heralds--color-by-level nil
+  "The color of each level of this buffer's headlines, as the server
+last gave a headline of that level one: a hash table from a level, the
+count of its stars, to \"#rrggbb\". The default coloring depends on
+depth alone, so a headline the server has not drawn yet, one the user
+just typed, takes its level's color (`heralds--color-of-level').")
+(put 'heralds--color-by-level 'permanent-local t)
+
+(defun heralds--color-of-level (level)
+  "The color of LEVEL's headlines (`heralds--color-by-level'), or, when
+none of them has one, that of the deepest shallower level that has
+one; nil if none does."
+  (when heralds--color-by-level
+    (or (gethash level heralds--color-by-level)
+        (let ((best nil))
+          (maphash (lambda (other color)
+                     (when (and (< other level) (or (null best) (> other (car best))))
+                       (setq best (cons other color))))
+                   heralds--color-by-level)
+          (cdr best)))))
+
 (defun heralds--color-of (text)
   "The color the server gave the headline whose metadata is TEXT, or
 that had TEXT's viewnode ID; nil if none."
@@ -255,6 +276,7 @@ user edits it (`heralds--by-vnid'). COLORS, an alist of (METADATA
               heralds--by-vnid (make-hash-table :test 'equal)
               heralds--colors (cons (make-hash-table :test 'equal)
                                     (make-hash-table :test 'equal))
+              heralds--color-by-level (make-hash-table)
               heralds--edits-asked nil))
       (dolist (entry drawn) ;; a headline drawn anew loses its old color
         (remhash (car entry) (car heralds--colors))
@@ -271,7 +293,9 @@ user edits it (`heralds--by-vnid'). COLORS, an alist of (METADATA
           (when (and vnid of-headlines)
             (puthash vnid (cons (car entry) display) heralds--by-vnid))))
       (when (bound-and-true-p heralds-minor-mode)
-        (heralds--redraw-buffer)))))
+        (heralds--redraw-buffer)
+        (when colors ;; the headlines typed meanwhile take their levels' colors
+          (font-lock-flush))))))
 
 (defun heralds--receive-view-heralds (_tcp-proc payload)
   "Keep the heralds of PAYLOAD, a view-heralds message the server sends
@@ -668,6 +692,10 @@ is none."
                   (overlay-put ov 'heralds t)
                   (overlay-put ov 'skg-headline-color color)
                   (overlay-put ov 'evaporate t))
+                (unless heralds--color-by-level
+                  (setq heralds--color-by-level (make-hash-table)))
+                (puthash (save-excursion (goto-char bol) (skip-chars-forward "*"))
+                         color heralds--color-by-level)
                 (font-lock-flush bol eol)))))))))
 
 (defun heralds-reapply-to-line ()

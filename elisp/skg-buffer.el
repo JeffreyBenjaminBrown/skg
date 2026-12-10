@@ -88,8 +88,10 @@ take the view's default face; the heralds keep their colors.
   "FACE, the one Org gives a headline's stars or title for its level,
 with the color the herald script gave the headline over it
 \(`heralds-apply-to-line' leaves it on the line's overlays as
-`skg-headline-color'). Org calls this as font-lock matches the
-headline, so the match begins at it.
+`skg-headline-color'), or, for a headline the server has not drawn
+yet, such as one just typed, its level's (`heralds--color-of-level').
+Org calls this as font-lock matches the headline, so the match begins
+at it.
 
 PITFALL: `:inherit' comes first. Emacs merges an anonymous face's
 attributes in order, so an `:inherit' after `:foreground' would put the
@@ -100,9 +102,11 @@ show its levels' colors, whatever the herald script said."
            (memq face org-level-faces)
            (let ((color (save-excursion
                           (goto-char (match-beginning 0))
-                          (seq-some (lambda (ov) (overlay-get ov 'skg-headline-color))
-                                    (overlays-in (line-beginning-position)
-                                                 (line-end-position))))))
+                          (or (seq-some (lambda (ov) (overlay-get ov 'skg-headline-color))
+                                        (overlays-in (line-beginning-position)
+                                                     (line-end-position)))
+                              (heralds--color-of-level
+                               (save-excursion (skip-chars-forward "*")))))))
              (and color (list :inherit face :foreground color))))
       face))
 

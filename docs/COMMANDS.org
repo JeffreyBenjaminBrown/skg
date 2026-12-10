@@ -1626,8 +1626,10 @@ down is measured against the deepest headline of the whole buffer,
 not of the headline's own branch, so the deepest headline of a short
 branch stays nearer red than green. The colors are the script's
 =rainbow=, in 'heralds/Main.hs' (see [[./heralds.org::*Herald
-schemes][Herald schemes]]); a headline the script gives no color,
-as one typed since the last save, takes its level's.
+schemes][Herald schemes]]). A headline the server has not drawn yet,
+as one typed since the last save, takes the color of the headlines
+of its level, or, when none of them has one, of the deepest
+shallower level that has one; failing that, its level's own face.
 Off, each headline's stars and title are drawn in the view's default
 face (white on black), whatever their level; the heralds, links and
 TODO keywords keep their colors. On is the default; to start with it
