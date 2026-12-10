@@ -8,8 +8,8 @@
 --    stands there too, an
 --    indirect member, editable, its herald with neither bK nor Kb,
 --    showing Y and Z, what R neither contains nor hides; no member
---    shows a flock folder; each containers folder's member (Shelf) is
---    folded.
+--    shows a flock folder or a containers folder, each mirror being
+--    drawn to a depth of one.
 -- 2. X4, which N shows there, is deleted ('dd') and the view saved
 --    (':w'): X4 stands in N's folder of what R hides in it, right after
 --    N's folder of what the user keeps elsewhere.
@@ -160,22 +160,8 @@ do
           and not folds.line_invisible_p(z_line),
           'T shows Z, which R does not hide')
 end
-do
-  local containers_folders = 0
-  local at = folder_line(r_buf, 'containerFolder')
-  while at do
-    containers_folders = containers_folders + 1
-    T.check(not folds.line_invisible_p(at),
-            "a containers folder's headline shows")
-    T.check(line_at(r_buf, at + 1):find('(gnid Shelf)', 1, true)
-            and folds.line_invisible_p(at + 1),
-            "a containers folder's member, Shelf, is folded")
-    at = folder_line(r_buf, 'containerFolder', at + 1)
-  end
-  T.check(containers_folders == 2,
-          'N and T each carry a containers folder; found '
-          .. containers_folders)
-end
+T.check(not folder_line(r_buf, 'containerFolder'),
+        'no member carries a containers folder: each mirror is drawn to a depth of one')
 print("PASS [phase 1]: R's view")
 
 -- ── phase 2: cut X4 from N in R's view ────────────────────────────

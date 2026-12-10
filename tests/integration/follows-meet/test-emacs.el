@@ -7,8 +7,8 @@
 ;;;    follows N, stands there too,
 ;;;    an indirect member, editable, its herald with neither bK nor Kb,
 ;;;    showing Y and Z, what R neither contains nor hides; no member
-;;;    shows a flock folder; each containers folder's member (Shelf)
-;;;    is folded.
+;;;    shows a flock folder or a containers folder, each mirror being
+;;;    drawn to a depth of one.
 ;;; 2. X4, which N shows there, is cut (org-cut-subtree) and the view
 ;;;    saved: X4 stands in N's folder of what R hides in it, right
 ;;;    after N's folder of what the user keeps elsewhere.
@@ -61,14 +61,6 @@ herald script has drawn it."
                           (overlay-get overlay 'display)))
                    (overlays-in (line-beginning-position) (line-end-position)))))
     (and herald (substring-no-properties herald))))
-
-(defun follows-meet-drawn-folded-p ()
-  "Whether the headline at point is drawn folded: hidden, or, in a view
-just opened, still carrying the server's 'folded' atom: the Emacs
-client opens a view's text as the server sent it, folding nothing,
-and acts on the atoms only when a save redraws the buffer."
-  (or (invisible-p (point))
-      (string-match-p "^\\*+ (skg \\((vnid [^)]*) \\)?folded " (follows-meet-line))))
 
 (defun follows-meet-next-line ()
   "Move point to the next line, folded or not."
@@ -129,18 +121,8 @@ and acts on the atoms only when a save redraws the buffer."
                    (not (invisible-p (point))))
         (test-fail "T should show Z, which R does not hide")))
     (goto-char (point-min))
-    (let ((containers-folders 0))
-      (while (re-search-forward "^\\*+ (skg .*containerFolder" nil t)
-        (setq containers-folders (1+ containers-folders))
-        (when (invisible-p (line-beginning-position))
-          (test-fail "a containers folder's headline should show"))
-        (forward-line 1)
-        (unless (and (string-match-p "(gnid Shelf)" (follows-meet-line))
-                     (follows-meet-drawn-folded-p))
-          (test-fail "a containers folder's member, Shelf, should be folded")))
-      (unless (= containers-folders 2)
-        (test-fail "N and T should each carry a containers folder; found %d"
-                   containers-folders)))
+    (when (re-search-forward "^\\*+ (skg .*containerFolder" nil t)
+      (test-fail "no member should carry a containers folder: each mirror is drawn to a depth of one"))
     (message "✓ PASS [phase 1]: R's view")))
 
 (defun phase-2-cut-x4-from-n ()
@@ -168,11 +150,8 @@ and acts on the atoms only when a save redraws the buffer."
                    (invisible-p (point)))
         (test-fail "that folder should hold X4, folded")))
     (goto-char (point-min))
-    (while (re-search-forward "^\\*+ (skg .*containerFolder" nil t)
-      (forward-line 1)
-      (unless (and (string-match-p "(gnid Shelf)" (follows-meet-line))
-                   (invisible-p (point)))
-        (test-fail "after the redraw, a containers folder's member should be hidden")))
+    (when (re-search-forward "^\\*+ (skg .*containerFolder" nil t)
+      (test-fail "after the redraw, no member should carry a containers folder"))
     (message "✓ PASS [phase 2]: X4 stands in N's folder of what R hides in it")))
 
 (defun phase-3-move-y-from-t-into-n ()

@@ -2,7 +2,9 @@ title: Writing in an unintegrated child integrates it
 pid: 49067800-a66f-4d03-a201-3ecf9f5a3c31
 body: |2-
   Writing anything within an unintegrated child, where the
-  followee as such draws it, integrates that child for you: typing
+  followee as such draws it, integrates that child for you, once you
+  have asked for its editable view there (=C-c s e=; the followee draws
+  it write-protected, each mirror being drawn to a depth of one): typing
   a reply under it (which follows it, if it is foreign), editing it, or
   editing anything below it. The save appends the child to the
   follower's content, by the ID the original's list names, and moves

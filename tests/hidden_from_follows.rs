@@ -904,18 +904,18 @@ async fn test_followee_and_compound_partner_folders (
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid hidden-in-E1) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) hidden-in-E1
        ****** (skg node (gnid E1) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 2 (ancestors 1))) (follows (in 1))) cycle)) followee-1
-       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
+       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
        *** (skg node (gnid E2) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 2 (unintegrated 1))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-2
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid hidden-in-E2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) hidden-in-E2
        ****** (skg node (gnid E2) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 2 (ancestors 1))) (follows (in 1))) cycle)) followee-2
-       **** (skg node (gnid E21) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E21
+       **** (skg node (gnid E21) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E21
        *** (skg hiddenOutsideOfFollowPartnersFolder)
        **** (skg folded node (gnid hidden-for-no-reason) (skgRepos (nodeRepo main)) writeProtected (view (rels (hides (in 1 (ancestors 3)))) (birth (hides in 3)))) hidden-for-no-reason
        ** (skg node (gnid R1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) R1
        "};
     assert_metadata_eq!(initial_view, expected_view,
-      "Initial view from R: each followee as such drawn editable, showing what it shows");
+      "Initial view from R: each followee as such drawn editable, showing what it shows, write-protected (each mirror to a depth of one)");
 
     let extended = { // save unchanged: each followee as such is editable already
       let modified_view : String =
@@ -960,12 +960,12 @@ async fn test_hidden_within_but_none_without (
        **** (skg hiddenInFollowPartnerFolder)
        ***** (skg folded node (gnid H) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 2))) (hides (in 1 (ancestors 4)))) (birth (contains in 2) (hides in 4)))) H
        ****** (skg node (gnid E1) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (out 3 (ancestors 1))) (follows (in 1))) cycle)) followee-1
-       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
-       **** (skg node (gnid E12) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E12
+       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
+       **** (skg node (gnid E12) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E12
        ** (skg node (gnid R1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) R1
        "};
     assert_metadata_eq!(initial_view, expected_view,
-      "Initial view from R: each followee as such drawn editable, showing what it shows");
+      "Initial view from R: each followee as such drawn editable, showing what it shows, write-protected (each mirror to a depth of one)");
 
     let extended = { // save unchanged: each followee as such is editable already
       let modified_view : String =
@@ -1141,7 +1141,8 @@ async fn test_deleting_from_hiddenin_folder_does_not_unhide (
 /// - E2 has no content
 ///
 /// Tests two views:
-/// - Initial view from R: E1, E2 drawn editable, H in hiddenOutsideOfFollowPartnersFolder
+/// - Initial view from R: E1, E2 drawn editable, H in hiddenOutsideOfFollowPartnersFolder;
+///   E1's content write-protected, and E121 not drawn (each mirror to a depth of one)
 /// - The view after a save that asks to extend each followee: the same, since each is editable already
 ///
 /// No hiddenInFollowPartnerFolder in either state (H is not in any followee's content).
@@ -1156,16 +1157,15 @@ async fn test_hidden_without_but_none_within (
       "* (skg node (gnid R) (skgRepos (nodeRepo main)) (view (rels (contains (out 1)) (follows (out 2)) (hides (out 1))))) R
        ** (skg flockFolder)
        *** (skg node (gnid E1) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 2 (unintegrated 2))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-1
-       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
-       **** (skg node (gnid E12) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) E12
-       ***** (skg node (gnid E121) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E121
+       **** (skg node (gnid E11) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) E11
+       **** (skg node (gnid E12) (skgRepos (nodeRepo main)) writeProtected (view (rels (contains (in 1 (ancestors 1)) (out 1))) (birth (contains in 1)))) E12
        *** (skg node (gnid E2) (skgRepos (nodeRepo main)) contentInPart (view (rels (contains (out 0 (unintegrated 0))) (follows (in 1 (ancestors 2)))) (birth (follows in 2)))) followee-2
        *** (skg hiddenOutsideOfFollowPartnersFolder)
        **** (skg folded node (gnid H) (skgRepos (nodeRepo main)) writeProtected (view (rels (hides (in 1 (ancestors 3)))) (birth (hides in 3)))) H
        ** (skg node (gnid R1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) R1
        "};
     assert_metadata_eq!(initial_view, expected_view,
-      "Initial view from R: each followee as such drawn editable, showing what it shows");
+      "Initial view from R: each followee as such drawn editable, showing what it shows, write-protected (each mirror to a depth of one)");
     let with_followees_extended = {
       let modified_view : String =
         initial_view . clone ();
@@ -1282,7 +1282,7 @@ async fn test_overlapping_hidden_within (
        ** (skg node (gnid R1) (skgRepos (nodeRepo main)) (view (rels (contains (in 1 (ancestors 1)))) (birth (contains in 1)))) R1
        "};
     assert_metadata_eq!(initial_view, expected_view,
-      "Initial view from R: each followee as such drawn editable, showing what it shows");
+      "Initial view from R: each followee as such drawn editable, showing what it shows, write-protected (each mirror to a depth of one)");
     let extended = {
       let modified_view : String =
         initial_view . clone ();

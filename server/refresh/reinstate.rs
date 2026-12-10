@@ -14,7 +14,7 @@ use crate::refresh::ancestry::{parent_reads_claims, view_ancestor_gnids};
 use crate::refresh::chain::draw_containerward_chain;
 use crate::refresh::claims::vanish;
 use crate::refresh::editability::{
-  DrawnEditability, EditabilityAndClaim, carries_editableView_request,
+  DrawnEditability, EditabilityAndClaim,
   drawn_occurrence_editability};
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child, partnerFolder_members_in_graph};
@@ -77,7 +77,9 @@ pub(super) fn reinstate (
 /// Book what a drawn child is: an editable occurrence holds its
 /// node's editability ('Walk::hold_editability'); a write-protected
 /// folder member carries its chain, but for a member of a flock folder in a content
-/// view, or of a folder of what a member as such, or the mirrored
+/// view, which carries none, the view drawing each mirror to a depth
+/// of one ('under_a_flock_folders_member' in 'editability.rs'), and
+/// for a member of a folder of what a member as such, or the mirrored
 /// content of a note, holds that the user keeps elsewhere, which
 /// carries it in a containers folder
 /// ('add_containers_folder_under_member'); under a folder
@@ -100,8 +102,7 @@ pub(super) fn after_drawing (
       ViewnodeKind::Folder (folder) =>
         ( write_protected
           && folder . members_carry_containerward_chain (walk . is_diff_view ()),
-          ( matches! ( folder, Folder::Follows ) && ! walk . is_diff_view () )
-          || keeps_its_members_containers (folder) ),
+          keeps_its_members_containers (folder) ),
       _ => (false, false), }};
   if carries_chain {
     draw_containerward_chain (tree, treeid, walk) ?; }
@@ -138,9 +139,9 @@ fn stands_drawn_folded (
   ! others . is_empty ()
   && others . iter () . all ( |child| child . value () . foldAndFocus . folded ) }
 
-/// Under the occurrence at 'member', just drawn into a flock folder of
-/// a content view (or into a folder of what the user keeps elsewhere,
-/// where it shows where the user keeps it), a containers folder, drawn folded
+/// Under the occurrence at 'member', just drawn into a folder of what
+/// the user keeps elsewhere, where it shows where the user keeps it, a
+/// containers folder, drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'), whose members
 /// carry their chains: the member's containers but its view-ancestors
 /// ('Folder::omits_view_ancestors'). Where it would hold nothing its
@@ -168,19 +169,17 @@ pub(crate) fn add_containers_folder_under_member (
 /// A member that stood in the buffer before gets, at its visit, the
 /// containers folder a freshly drawn member gets
 /// ('add_containers_folder_under_member'), so that the view is the
-/// one a fresh view draws:
-/// - a member of a content view's flock folder that an
-///   editable-view request extends (one standing write-protected and
-///   bare, extended by C-c s e on its note);
-/// - a member of a folder of what the user keeps elsewhere (of what a
-///   member as such contains, or of a note's mirrored content),
-///   whenever its containers folder would name
-///   a keeper ('names_a_container_outside_its_view_ancestors'): one
-///   whose only keeper was a view-ancestor stood there with none, and
-///   a save can give it another. Such a member that has become a
-///   repeat ('Walk::is_a_repeat': the note, say, contains it now)
-///   loses the containers folder it had, as a fresh view draws none
-///   there.
+/// one a fresh view draws: a member of a folder of what the user keeps
+/// elsewhere (of what a member as such contains, or of a note's
+/// mirrored content), whenever its containers folder would name
+/// a keeper ('names_a_container_outside_its_view_ancestors'): one
+/// whose only keeper was a view-ancestor stood there with none, and a
+/// save can give it another. Such a member that has become a repeat
+/// ('Walk::is_a_repeat': the note, say, contains it now) loses the
+/// containers folder it had, as a fresh view draws none there. A
+/// member of a flock folder gets none: a containers folder already
+/// standing under one stays, as the refresh keeps what a buffer
+/// holds, and a request draws one like any other.
 /// Before the default folders, which place themselves around it.
 pub(super) fn add_containers_folder_to_a_standing_member (
   tree   : &mut Tree<Viewnode>,
@@ -194,9 +193,6 @@ pub(super) fn add_containers_folder_to_a_standing_member (
         ViewnodeKind::Folder (folder) => Some (folder . clone ()),
         _ => None, } );
   match folder {
-    Some (Folder::Follows) => {
-      if carries_editableView_request (tree, member) {
-        add_containers_folder_under_member (tree, member, walk); }},
     Some (folder) if keeps_its_members_containers (&folder) => {
       let is_a_repeat : bool =
         tree . get (member) . unwrap () . value () . occurrence_gnid ()

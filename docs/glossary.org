@@ -1021,20 +1021,18 @@ container met again on the way is drawn once more, as a leaf. The
 nodes of a chain are *chain nodes*. The chain passes through
 mirrors: outside the diff view, the member and each chain node that
 has a follow partner hold its flock folder, first among their
-children, listing its mirrors, write-protected, each with its
-containers in a containers folder, as below; but not where a flock
+children, listing its mirrors, write-protected, each drawn to a
+depth of one, as below; but not where a flock
 folder elsewhere in the view lists that note's mirrors already, so
 that each set of mirrors is listed once, and a cycle through follows
 ends. A member of the flock folder is
-the exception, outside the diff view: its chain is itself foldered.
-Under it the refresh draws a containers folder, drawn folded (only
-its headline shows), which leaves out the member's view-ancestors,
-and each member of that folder carries its chain; a repeat (see
-"editability rule") gets none, and shows nothing. So a follow
-partner's containers never look like its content. A buffer drawn
-before this rule holds chain nodes directly under such a member,
-which the refresh reads as its content (unwarranted under a
-write-protected member); reopening the view redraws it. Nothing hangs under a ghost
+the exception, outside the diff view: it carries no chain, and no
+containers folder, each mirror being drawn to a depth of one (its
+content write-protected, nothing below that), so that a note with many
+mirrors cannot make a view explode. A buffer drawn before this rule
+may hold a containers folder under such a member, which the refresh
+keeps, as it keeps what a buffer holds; reopening the view redraws
+it. Nothing hangs under a ghost
 member, nor under a property member, and the member's
 partners in the folder's own role are not drawn below it: a folder
 request on the member draws them. No request extends a chain; a
@@ -2257,9 +2255,10 @@ does the folder of mirrored content a note hides.
 When the refresh draws a member of a folder whose members carry the
 chain, it hangs the member's chain under it
 ('draw_containerward_chain' in
-'server/refresh/chain.rs'); when it draws a member of a content
-view's flock folder that is no repeat, it puts a containers folder
-under it instead, and registers the folder so that the members its
+'server/refresh/chain.rs'); under a member of a content view's flock
+folder it hangs nothing, each mirror being drawn to a depth of one;
+under a member of a folder of what the user keeps elsewhere that is
+no repeat, it puts a containers folder, and registers the folder so that the members its
 own visit draws are drawn folded ('after_drawing' and
 'add_containers_folder_under_member' in
 'server/refresh/reinstate.rs', 'Walk::folders_whose_drawn_members_are_folded').
@@ -2269,9 +2268,8 @@ goes before it, then its hidden-in folder, then a follower's hidden-by
 folder; a flock folder, where one is asked for (=C-c l f=), and its
 content go after it. A member that stood
 in the buffer before gets the same folder at its visit
-('add_containers_folder_to_a_standing_member'): in a flock folder,
-when an editable-view request extends it (=C-c s e= on its note); in
-an integrated-elsewhere folder, whenever the folder would name a
+('add_containers_folder_to_a_standing_member'): in an
+integrated-elsewhere folder, whenever the folder would name a
 keeper, so that a member whose only keeper was a view-ancestor, given
 another by a save, names it as a fresh view does; and a member there
 that has become a repeat loses its containers folder, as a fresh view
@@ -2290,8 +2288,7 @@ holding a flock folder when the walk begins, and of each note that
 'add_folders' gives one, so that each set of mirrors is listed once,
 however many notes of it the walk meets, and a cycle of containment
 and follows ends. The refresh fills that folder as any: its members
-write-protected, each with its containers folder, whose members
-carry their chains in turn. The chain is drawn
+write-protected, each drawn to a depth of one, with no chain. The chain is drawn
 walking the member's
 containers breadth-first over the live graph or, in the diff view,
 over the union of the straddle. The extent of a chain is none, so a

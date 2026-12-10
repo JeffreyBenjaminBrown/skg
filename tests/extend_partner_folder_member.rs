@@ -217,9 +217,10 @@ fn initial_and_as_such_editable_nodes_get_only_the_default_folders
          hidden-here folder:\n{}", saved );
       let follower_subtree : String =
         subtree_for_node_in_folder (&saved, "S", "flockFolder");
-      assert! ( follower_subtree . contains ("(gnid C)")
-                && follower_subtree . contains ("content of S"),
-        "S's own content should appear on extension:\n{}", saved );
+      assert! ( follower_subtree . lines () . any ( |line|
+                  line . contains ("(gnid C)") && line . contains ("writeProtected") ),
+        "S's own content should appear on extension, write-protected, \
+         each mirror being drawn to a depth of one:\n{}", saved );
       assert! ( ! follower_subtree . contains ("hiddenInFollowPartnerFolder")
                 && ! follower_subtree . contains (
                   "hiddenOutsideOfFollowPartnersFolder"),

@@ -261,13 +261,19 @@ pub(crate) enum DrawnEditability {
 /// node is editable; in the diff view, only when its node is in U, or
 /// the parent carries an editable-view request. It is then drawn
 /// carrying the request, but for a node of U under a parent that
-/// carries none, which is drawn editable.
+/// carries none, which is drawn editable. In a content view a child
+/// of a flock folder's member is drawn write-protected, carrying no
+/// request: each mirror is drawn to a depth of one
+/// ('under_a_flock_folders_member').
 pub(crate) fn drawn_occurrence_editability (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
   pid    : &ID,
   walk   : &Walk,
 ) -> DrawnEditability {
+  if matches! ( walk . mode, RefreshMode::ContentView )
+     && under_a_flock_folders_member (tree, parent)
+  { return DrawnEditability::WriteProtected; }
   let may_be_editable : bool =
     ( children_are_editable_content (tree, parent, walk)
       || matches! ( tree . get (parent) . unwrap () . value () . kind,
@@ -312,6 +318,20 @@ fn member_as_such_may_be_editable (
       . and_then ( |described| described . value () . occurrence_gnid () . cloned () )
       . is_some_and ( |described| prunedChangeView_sets_of_buffer (straddle, buffer_kind, processed_store)
                                   . has_follow_step (pid, &described) ), } }
+
+/// Whether 'parent' is a member of a flock folder. A content view
+/// draws each mirror pruned to a depth of one, so that a mirror's
+/// mirrors and their content cannot multiply a view: what the member
+/// shows of its content is drawn write-protected, and extends no
+/// further unless asked (C-c s e), and the member carries no
+/// containers folder ('after_drawing' in 'reinstate.rs').
+pub(crate) fn under_a_flock_folders_member (
+  tree   : &Tree<Viewnode>,
+  parent : NodeId,
+) -> bool {
+  tree . get (parent) . unwrap () . parent ()
+  . is_some_and ( |folder| matches! ( folder . value () . kind,
+                                      ViewnodeKind::Folder (Folder::Follows) )) }
 
 /// Whether the folder at 'folder' has a mirrored-content folder among
 /// its siblings: the flock folder of a note whose mirrored content the

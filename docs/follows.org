@@ -366,6 +366,18 @@ alike: a hide of something only an indirect member contains stands
 under that member, in its folder of what your note hides in it. Its
 own hides of your note's content are not drawn under it: they apply
 to what it follows, not to your note.
+
+A content view draws each member of a flock folder to a depth of
+one, so that a note with many mirrors, each with much content, cannot
+make a view explode. A member shows what it shows of its content, but
+each of those children stands write-protected, its own content not
+drawn; and the member carries no containers folder, though other
+notes contain it. To read or write deeper, ask for a child's editable
+view (=C-c s e=): it then shows its content, as content anywhere
+does. A buffer drawn before this rule keeps what it shows: the
+refresh keeps what a buffer holds, and a fresh view draws the new
+way ('under_a_flock_folders_member' in
+'server/refresh/editability.rs').
 *** Mirrored content, in one folder
 What your note's mirrors show, taken together, can stand in one
 folder under the note, after its flock folder and last among its
@@ -621,7 +633,9 @@ member, claiming; the next refresh leaves them out, and a save of it
 before then hides nothing it did not draw.
 *** Writing in an unintegrated child integrates it
 Writing anything within an unintegrated child, where the
-followee as such draws it, integrates that child for you: typing
+followee as such draws it, integrates that child for you, once you
+have asked for its editable view there (=C-c s e=; the followee draws
+it write-protected, each mirror being drawn to a depth of one): typing
 a reply under it (which follows it, if it is foreign), editing it, or
 editing anything below it. The save appends the child to the
 follower's content, by the ID the original's list names, and moves

@@ -218,8 +218,8 @@ impl Folder {
   /// partner folder. The diff view's two acquisition folders, which
   /// record a nodeMerge, do not, nor do the property folders; nor,
   /// outside the diff view ('in_the_diff_view'), does the flock
-  /// folder, whose members carry the chain in a containers folder
-  /// instead ('after_drawing' in 'server/refresh/reinstate.rs'), nor, in
+  /// folder, whose members are drawn to a depth of one, with no chain
+  /// ('after_drawing' in 'server/refresh/reinstate.rs'), nor, in
   /// any view, does the folder of what a member as such contains that
   /// the user keeps elsewhere, or of the mirrored content the user
   /// keeps elsewhere, whose members do the same; nor do the

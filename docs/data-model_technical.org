@@ -478,9 +478,8 @@ text calls them the ladder):
    mirrors: the member and each chain node with a follow partner whose
    mirrors no flock folder of the view lists yet gets a flock folder
    ('list_mirrors_of_chain_occurrence'); in a content view a member of
-   the flock folder gets, unless it is a repeat, a containers folder
-   instead, whose members are drawn folded and carry their chains
-   ('after_drawing');
+   the flock folder gets neither chain nor containers folder, each
+   mirror being drawn to a depth of one ('after_drawing');
 6. reorder: where the goal is ordered, the children it names take its
    order, and every other child rides right after the sibling it
    followed; where it is not, nothing moves, and a drawn item follows
@@ -552,7 +551,7 @@ itself such an occurrence: it is drawn editable, as content is (see
 the note contains or hides and what the user keeps elsewhere
 ('note_of_member_as_such'). The folder of what the user keeps
 elsewhere is write-protected; each member drawn into it carries a
-folded containers folder, as a member of a flock folder does, and
+folded containers folder, and
 an unwarranted member of it vanishes, the folder being derived each
 time from where the user keeps it ('leaves_its_write_protected_folder').
 The diff view draws none of these folders, and there a member shows
@@ -789,8 +788,15 @@ The *extent* is how much of P's goal the refresh draws
 editable occurrence's content, and in the diff view for a ghost's old
 content where content stands; none of it, beyond what the buffer
 already shows, for a write-protected occurrence's content and for the
-containerward chain. An occurrence the refresh draws where its
-parent's children are editable content is drawn write-protected,
+containerward chain. In a content view each mirror is drawn to a
+depth of one, so that a flock folder cannot multiply a view: an
+occurrence the refresh draws under a member of a flock folder is
+drawn write-protected, carrying no request, so that the member shows
+its content and nothing below it until asked (=C-c s e=), and the
+member carries no containers folder
+('under_a_flock_folders_member' in
+'server/refresh/editability.rs'). Elsewhere, an occurrence the refresh
+draws where its parent's children are editable content is drawn write-protected,
 carrying an editable-view request, and so is a member as such it
 draws in a content view (a member of the flock folder of an editable
 occurrence, a followee or follower as such, 'drawn_occurrence_editability'

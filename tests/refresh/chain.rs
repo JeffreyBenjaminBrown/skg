@@ -106,18 +106,16 @@ fn n_and_its_follow_partners () -> InRustGraph {
     node ("e"),
     Graphnode { follows : msv_ids (&["n"]), .. node ("f") }, ]) }
 
-/// In a content view a member of the flock folder carries its chain
-/// in a containers folder, drawn folded, which leaves out the
-/// member's view-ancestors: under e, the followee (drawn editable), and
-/// under f, a follower claiming nothing (editable too), the folder
-/// holds q (folded, with its own
-/// chain), not p, which stands above them. Nothing of the chain
-/// stands directly under either member, and neither, a member as
-/// such, shows a flock folder unasked. (p is write-protected, so
-/// its content does not draw e or f, whose occurrences there would
-/// hold their nodes' editability.)
+/// In a content view each mirror is drawn to a depth of one: a member
+/// of the flock folder carries no chain, neither directly nor in a
+/// containers folder, though q contains e and f: under e, the
+/// followee (drawn editable), and under f, a follower claiming nothing
+/// (editable too), nothing stands. Neither, a member as such, shows a
+/// flock folder unasked. (p is write-protected, so its content does
+/// not draw e or f, whose occurrences there would hold their nodes'
+/// editability.)
 #[test]
-fn a_flock_folder_member_carries_its_chain_in_a_folded_containers_folder () {
+fn a_flock_folder_member_carries_no_chain () {
   let input : String = formatdoc! ("
     * {} p
     ** {} n
@@ -129,20 +127,34 @@ node p wp
   node n noClaim
     flockFolder
       node e
-        containerFolder
-          node q wp noClaim folded
-            node top wp noClaim
-      node f noClaim
-        containerFolder
-          node q wp noClaim folded
-            node top wp noClaim" ); }
+      node f noClaim" ); }
+
+/// Each mirror is drawn to a depth of one: e, the followee as such,
+/// drawn editable, shows its content, e1, write-protected and carrying
+/// no request, so e1's own content, e11, is not drawn, nor e1's flock
+/// folder, though e1 has a follow partner.
+#[test]
+fn a_flock_folder_member_shows_its_content_write_protected () {
+  let graph : InRustGraph = graph (&[
+    Graphnode { follows : msv_ids (&["e"]), .. node ("n") },
+    Graphnode { contains : ids (&["e1"]), .. node ("e") },
+    Graphnode { contains : ids (&["e11"]), follows : msv_ids (&["x"]), .. node ("e1") },
+    node ("e11"), node ("x"), ]);
+  let input : String = formatdoc! ("
+    * {} n
+    ", occurrence_metadata ("n", "(viewRequests editableView)") );
+  assert_eq! ( run_asserting_fixpoint (&input, &graph) . outline (), "\
+node n
+  flockFolder
+    node e
+      node e1 wp" ); }
 
 /// A repeat (an occurrence of a node another occurrence holds the
 /// editability of) in the flock folder shows nothing, not even its
 /// containers folder: e, a root of the view too. g, which n also
-/// follows, is no repeat: it is drawn editable, and shows its
-/// containers folder (and no flock folder: a member as such shows one
-/// only when asked).
+/// follows, is no repeat: it is drawn editable, and shows no
+/// containers folder, each mirror being drawn to a depth of one (and
+/// no flock folder: a member as such shows one only when asked).
 #[test]
 fn a_repeat_in_the_flock_folder_shows_nothing () {
   let graph : InRustGraph = graph (&[
@@ -159,14 +171,13 @@ node n
   flockFolder
     node e wp
     node g
-      containerFolder
-        node q wp noClaim folded
 node e" ); }
 
 /// The diff view hangs the chain directly under a member of the flock
 /// folder, as under every partner folder's member, and draws it
-/// write-protected; a content view puts it in a containers folder, and
-/// draws a followee as such editable, with no flock folder of its own.
+/// write-protected; a content view draws each mirror to a depth of
+/// one, with no chain, and a followee as such editable, with no flock
+/// folder of its own.
 #[test]
 fn the_diff_view_hangs_a_flock_folder_members_chain_directly () {
   let graph_nodes : Vec<Graphnode> = vec! [
@@ -192,9 +203,7 @@ node s
   assert_eq! ( run_asserting_fixpoint (&input, &graph (&graph_nodes)) . outline (), "\
 node s
   flockFolder
-    node e
-      containerFolder
-        node q wp noClaim folded",
+    node e",
     "a content view puts the chain in a containers folder" ); }
 
 /// n, in 'main', is contained by c, contained by top. c follows t, in
@@ -214,9 +223,9 @@ fn nodes_of_n_whose_container_has_mirrors () -> Vec<Graphnode> {
     Graphnode { contains : ids (&["u"]), .. node_in ("theirs", "uu") }, ] }
 
 /// The chain passes through mirrors: c, n's container, holds its
-/// flock folder, first, before its own containers; there t and u,
-/// write-protected, each carry their containers in a containers
-/// folder, as every flock folder's members do.
+/// flock folder, first, before its own containers; there t and u stand
+/// write-protected, and carry no containers, each mirror being drawn
+/// to a depth of one, as in every flock folder of a content view.
 #[test]
 fn a_chain_node_with_mirrors_holds_its_flock_folder () {
   let input : String = formatdoc! ("
@@ -230,11 +239,7 @@ node n wp
     node c wp noClaim
       flockFolder
         node t wp noClaim
-          containerFolder
-            node tt wp noClaim folded
         node u wp noClaim
-          containerFolder
-            node uu wp noClaim folded
       node top wp noClaim" ); }
 
 /// A class of mirrors is listed once in a view. With c's flock folder
@@ -258,7 +263,9 @@ node n wp
 
 /// m is contained by a, a by b. b follows b2, which a2 contains, and a2
 /// follows a: a cycle of containment and follows, which a chain through
-/// mirrors would walk forever if it listed a class twice.
+/// mirrors would walk forever if it listed a class twice. Each mirror
+/// is drawn to a depth of one, so b2, in b's flock folder, carries no
+/// chain, and the walk ends there.
 #[test]
 fn a_cycle_through_mirrors_ends () {
   let graph : InRustGraph = graph (&[
@@ -279,9 +286,7 @@ node m wp
         node a2 wp noClaim
       node b wp noClaim
         flockFolder
-          node b2 wp noClaim
-            containerFolder
-              node a2 wp noClaim folded" ); }
+          node b2 wp noClaim" ); }
 
 /// A mirror the skgrepo restriction keeps out is not drawn, nor is a
 /// flock folder for it: c's follower p is private, and records its follower
@@ -313,9 +318,7 @@ node n wp
   containerFolder
     node c wp noClaim
       flockFolder
-        node p wp noClaim
-          containerFolder
-            node pc wp noClaim folded",
+        node p wp noClaim",
     "unrestricted, the private follower is listed" ); }
 
 /// The diff view's chain does not pass through mirrors: c, n's

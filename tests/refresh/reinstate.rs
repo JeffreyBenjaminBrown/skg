@@ -126,7 +126,7 @@ node s
       hiddenInFollowPartnerFolder
         node h wp noClaim folded
           node e wp noClaim
-      node k
+      node k wp
   node i",
     "an editable followee as such also shows, first, the folder of what \
      the user keeps elsewhere (i, which s contains), then the folder \
@@ -180,7 +180,7 @@ node s
       hiddenInFollowPartnerFolder
         node h wp noClaim
           node e wp noClaim
-      node k
+      node k wp
     hiddenOutsideOfFollowPartnersFolder
       node o wp folded",
     "h, a folder member, carries its chain; the flock folder holds, last, \

@@ -31,20 +31,20 @@ MIRRORED_CONTENT_DATA = os . path . join (
 BASE_NAME = "forest-mirroredContent_x"
 X_WITH_THE_FOLDERS = (
   "* x ⟨0a C1 K1 H1 ⌂:main⟩\n"
-  "** ⟨0q Its mirrors are these.⟩\n"
-  "*** N ⟨0r ☮ C1/4 2bK ⌂:theirs⟩\n"
-  "*** T ⟨0s ☮ C1/ K1 ⌂:theirs⟩\n"
-  "** ⟨0t Its mirrors contain these.⟩\n"
-  "*** ⟨0u b hides these, which its mirrors contain.⟩\n"
-  "**** w ⟨0v ☮ 1/C cH ⌂:theirs folded⟩\n"
-  "*** ⟨0w ☮ Its mirrors contain these, and you keep them elsewhere.⟩\n"
-  "**** v ⟨0x ☮ 1/2C ⌂:theirs folded⟩\n"
-  "***** ⟨0y ☮ These also contain it.⟩\n"
-  "****** N ⟨0z ☮ C4b 2K folded⟩\n"
-  "****** p ⟨1a ☮ Cb ⌂:main folded⟩\n"
-  "*** z ⟨1b ☮ 1/C ⌂:theirs⟩\n"
-  "*** y ⟨1c ☮B 1/C1 ⌂:theirs⟩\n"
-  "** a ⟨0p 1/2aC ⌂:theirs⟩\n" )
+  "** ⟨0p Its mirrors are these.⟩\n"
+  "*** N ⟨0q ☮ C1/4 2bK ⌂:theirs⟩\n"
+  "*** T ⟨0r ☮ C1/ K1 ⌂:theirs⟩\n"
+  "** ⟨0s Its mirrors contain these.⟩\n"
+  "*** ⟨0t b hides these, which its mirrors contain.⟩\n"
+  "**** w ⟨0u ☮ 1/C cH ⌂:theirs folded⟩\n"
+  "*** ⟨0v ☮ Its mirrors contain these, and you keep them elsewhere.⟩\n"
+  "**** v ⟨0w ☮ 1/2C ⌂:theirs folded⟩\n"
+  "***** ⟨0x ☮ These also contain it.⟩\n"
+  "****** N ⟨0y ☮ C4b 2K folded⟩\n"
+  "****** p ⟨0z ☮ Cb ⌂:main folded⟩\n"
+  "*** z ⟨1a ☮ 1/C ⌂:theirs⟩\n"
+  "*** y ⟨1b ☮B 1/C1 ⌂:theirs⟩\n"
+  "** a ⟨0o 1/2aC ⌂:theirs⟩\n" )
 
 def copy_mirrored_content_fixture (data_root):
   """The integration test's data, with a config naming its owned
@@ -136,10 +136,10 @@ def check_editable_on_the_folder_refused (context):
   """'editable' on the folder's handle is refused, as on any folder,
   before the save."""
   folder = fresh_forest (context, "editable-folder")
-  line_number = append_word ( folder, "** ⟨0t ", "editable" )
+  line_number = append_word ( folder, "** ⟨0s ", "editable" )
   require_refused (
     run_save (folder, "--yes"),
-    f"Error: ⟨0t⟩ on line {line_number} of the compact view carries 'editable', but "
+    f"Error: ⟨0s⟩ on line {line_number} of the compact view carries 'editable', but "
     "is not a node occurrence; only a node takes it.",
     context, every_skg_file (context) )
 
@@ -148,10 +148,10 @@ def check_relRepo_on_a_member_refused (context):
   folder's membership is derived, and no record of it exists to
   move."""
   folder = fresh_forest (context, "relRepo")
-  line_number = append_word ( folder, "*** y ⟨1c ", "relRepo:main" )
+  line_number = append_word ( folder, "*** y ⟨1b ", "relRepo:main" )
   require_refused (
     run_save (folder, "--yes"),
-    f"Error: ⟨1c⟩ on line {line_number} of the compact view carries "
+    f"Error: ⟨1b⟩ on line {line_number} of the compact view carries "
     "'relRepo:main', "
     "but stands in a mirroredContentFolder, whose membership is derived "
     "from the mirrors' contents, the note's hides and where you keep what "
@@ -183,7 +183,7 @@ def check_a_removed_member_previewed_as_hidden (context):
   """The same, previewed (no '--yes'): the preview prints the hide the
   save would write, and writes nothing."""
   folder = fresh_forest (context, "removed-preview")
-  line = compact_line_starting (folder, "*** z ⟨1b ", BASE_NAME)
+  line = compact_line_starting (folder, "*** z ⟨1a ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
   files_before = every_skg_file (context)
   completed = run_save (folder)
@@ -197,10 +197,10 @@ def check_a_member_moved_under_x_integrated (context):
   """A member moved directly under x is integrated: x contains it, and
   the redrawn folder no longer lists it."""
   folder = fresh_forest (context, "integrated")
-  line = compact_line_starting (folder, "*** y ⟨1c ", BASE_NAME)
+  line = compact_line_starting (folder, "*** y ⟨1b ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ),
-                           ( "** a ⟨0p 1/2aC ⌂:theirs⟩\n",
-                             "** a ⟨0p 1/2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
+                           ( "** a ⟨0o 1/2aC ⌂:theirs⟩\n",
+                             "** a ⟨0o 1/2aC ⌂:theirs⟩\n" + line [ 1 : ] + "\n" ) ],
                  BASE_NAME )
   require_save_succeeds (folder)
   require_equal ( "x's content", skg_list (context, "x", "contains"),
@@ -214,7 +214,7 @@ def check_a_removed_member_refused_in_the_preview (context):
   refusal and ends saying nothing was saved, inviting no '--yes', which
   the server would refuse the same."""
   folder = fresh_forest (context, "removed-preview")
-  line = compact_line_starting (folder, "*** z ⟨1b ", BASE_NAME)
+  line = compact_line_starting (folder, "*** z ⟨1a ", BASE_NAME)
   edit_compact ( folder, [ ( line + "\n", "" ) ], BASE_NAME )
   completed = run_save (folder)
   require_refused (
@@ -234,8 +234,8 @@ def check_a_member_kept_elsewhere_removed_refused (context):
   written."""
   folder = fresh_forest (context, "kept-removed")
   lines = [ compact_line_starting (folder, start, BASE_NAME)
-            for start in [ "**** v ⟨0x ", "***** ⟨0y ", "****** N ⟨0z ",
-                           "****** p ⟨1a " ] ]
+            for start in [ "**** v ⟨0w ", "***** ⟨0x ", "****** N ⟨0y ",
+                           "****** p ⟨0z " ] ]
   edit_compact ( folder, [ ( "\n" . join (lines) + "\n", "" ) ], BASE_NAME )
   require_refused (
     run_save (folder, "--yes"),

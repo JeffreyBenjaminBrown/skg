@@ -9,8 +9,8 @@ body: |2-
   and <localleader>lf draws the flockFolder afresh and the
   mirroredContentFolder after it).
   Under each member of a partner folder hangs its containerward chain,
-  under a member of the flockFolder in a folded containers folder of its
-  own (see <localleader>lc). The write-protected folder ☮
+  but not under a member of the flockFolder, which is drawn to a depth
+  of one: its content write-protected, and no chain (see <localleader>lc). The write-protected folder ☮
   marks a folder you cannot change from here. None of these commands
   saves: each leaves its request on the headline, with a herald to show
   it, and the next save (':w') draws the folders. So several may be

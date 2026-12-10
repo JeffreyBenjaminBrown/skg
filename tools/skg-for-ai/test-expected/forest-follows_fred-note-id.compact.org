@@ -4,7 +4,4 @@
 **** ⟨0d ☮ a hides these, which c contains.⟩
 ***** A detail of Fred's ⟨0e ☮ d/C bH ⌂:fred folded⟩
 ****** Fred's note ⟨0f ☮ Ca 1/M 1K ⟳⟩
-**** ⟨0g ☮ These also contain it.⟩
-***** The fixture root ⟨0h ☮B 1C2b M2b folded⟩
-****** Above the root ⟨0i ☮ Ca⟩
-** A detail of Fred's ⟨0j a/C 1H⟩
+** A detail of Fred's ⟨0g a/C 1H⟩

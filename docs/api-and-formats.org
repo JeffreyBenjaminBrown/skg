@@ -192,7 +192,7 @@ So far there are these endpoints:
       the containerward chain; and its flock folder, flat, as every
       flock folder is: the visible nodes it follows, then those that
       follow it, then its other mirrors (those it hides aside), each
-      member's chain in a containers folder under it, and no member
+      member drawn to a depth of one, with no chain, and no member
       showing a flock folder of its own (see "View requests"). A
       folder with no member is not drawn. The
       members are write-protected. Everything under a hit is folded,

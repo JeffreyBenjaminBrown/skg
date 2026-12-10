@@ -73,6 +73,7 @@ fn all_tests
 
 /// E, owned, and F, foreign, each stand in N's flock folder editable,
 /// claiming, showing their content less what N hides (e1 and e2; f1),
+/// write-protected, each mirror being drawn to a depth of one,
 /// with the folder of what N hides in it first (H; G), folded.
 async fn a_fresh_view_draws_each_followee_editable (
   config  : &SkgConfig,
@@ -95,8 +96,9 @@ async fn a_fresh_view_draws_each_followee_editable (
     assert_eq! ( content . len (), shown . len (), "{}:\n{}", followee, view );
     for (line, gnid) in content . iter () . zip (shown) {
       assert! ( line . contains (&format! ("(gnid {})", gnid))
-                && ! line . contains ("writeProtected"),
-                "{} shows {}, editable:\n{}", followee, gnid, view ); }
+                && line . contains ("writeProtected"),
+                "{} shows {}, write-protected, each mirror being drawn to a \
+                 depth of one:\n{}", followee, gnid, view ); }
     assert! ( under (&view, followee) . iter () . any ( |line|
                 line . contains (&format! ("(gnid {})", hidden))
                 && line . contains ("folded") ),

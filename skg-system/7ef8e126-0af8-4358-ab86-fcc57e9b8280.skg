@@ -4,9 +4,10 @@ body: |2-
   When the refresh draws a member of a folder whose members carry the
   chain, it hangs the member's chain under it
   ('draw_containerward_chain' in
-  'server/refresh/chain.rs'); when it draws a member of a content
-  view's flock folder that is no repeat, it puts a containers folder
-  under it instead, and registers the folder so that the members its
+  'server/refresh/chain.rs'); under a member of a content view's flock
+  folder it hangs nothing, each mirror being drawn to a depth of one;
+  under a member of a folder of what the user keeps elsewhere that is
+  no repeat, it puts a containers folder, and registers the folder so that the members its
   own visit draws are drawn folded ('after_drawing' and
   'add_containers_folder_under_member' in
   'server/refresh/reinstate.rs', 'Walk::folders_whose_drawn_members_are_folded').
@@ -16,9 +17,8 @@ body: |2-
   folder; a flock folder, where one is asked for (=C-c l f=), and its
   content go after it. A member that stood
   in the buffer before gets the same folder at its visit
-  ('add_containers_folder_to_a_standing_member'): in a flock folder,
-  when an editable-view request extends it (=C-c s e= on its note); in
-  an integrated-elsewhere folder, whenever the folder would name a
+  ('add_containers_folder_to_a_standing_member'): in an
+  integrated-elsewhere folder, whenever the folder would name a
   keeper, so that a member whose only keeper was a view-ancestor, given
   another by a save, names it as a fresh view does; and a member there
   that has become a repeat loses its containers folder, as a fresh view
@@ -37,8 +37,7 @@ body: |2-
   'add_folders' gives one, so that each set of mirrors is listed once,
   however many notes of it the walk meets, and a cycle of containment
   and follows ends. The refresh fills that folder as any: its members
-  write-protected, each with its containers folder, whose members
-  carry their chains in turn. The chain is drawn
+  write-protected, each drawn to a depth of one, with no chain. The chain is drawn
   walking the member's
   containers breadth-first over the live graph or, in the diff view,
   over the union of the straddle. The extent of a chain is none, so a

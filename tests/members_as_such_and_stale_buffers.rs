@@ -420,18 +420,20 @@ fn a_stale_buffer_does_not_hide_again_what_another_view_unhid
 //
 
 #[test]
-fn a_member_extended_on_request_gets_its_containers_folder
+fn a_member_extended_on_request_is_drawn_as_in_a_fresh_view
   () -> Result<(), Box<dyn Error>> {
   // A's view, with E standing write-protected and bare in A's flock
   // folder (as an older server drew it), rerenders so. With an
   // editable-view request on A (C-c s e), E is extended: editable,
-  // with its content, its flock folder, and its containers folder
-  // holding Shelf, folded, as in a fresh view of A.
+  // with its content, drawn write-protected, as in a fresh view of A,
+  // which draws each mirror to a depth of one: no containers folder,
+  // though Shelf contains E.
   let mut f : Fixture = fixture () ?;
   let mut connection : ViewsState = new_connection ();
   let fresh : String = open_view (&mut f, &mut connection, "A", "A");
-  assert! ( under (&fresh, "E") . iter () . any ( |line| line . contains ("containerFolder") ),
-            "a fresh view draws E's containers folder:\n{}", fresh );
+  assert! ( ! under (&fresh, "E") . is_empty ()
+            && ! under (&fresh, "E") . iter () . any ( |line| line . contains ("containerFolder") ),
+            "a fresh view draws E's content, and no containers folder:\n{}", fresh );
   let e_line : &str = line_of (&fresh, "E");
   let bare : String = without_subtree_of (&fresh, "E") . replacen (
     &format! ( "{}\n", line_of (&fresh, "a1") ),

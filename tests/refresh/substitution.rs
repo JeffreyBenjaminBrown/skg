@@ -143,8 +143,6 @@ node r
   node a (inPlaceOf m)
     flockFolder
       node m
-        containerFolder
-          node p wp noClaim folded
       node u noClaim" ); }
 
 #[test]
@@ -156,8 +154,6 @@ node p
   node u (inPlaceOf m)
     flockFolder
       node m
-        containerFolder
-          node r wp noClaim folded
       node a noClaim" ); }
 
 /// r, in 'theirs', contains e, in 'third', which contains c, in

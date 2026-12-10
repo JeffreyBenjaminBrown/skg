@@ -55,9 +55,8 @@ body: |2-
      mirrors: the member and each chain node with a follow partner whose
      mirrors no flock folder of the view lists yet gets a flock folder
      ('list_mirrors_of_chain_occurrence'); in a content view a member of
-     the flock folder gets, unless it is a repeat, a containers folder
-     instead, whose members are drawn folded and carry their chains
-     ('after_drawing');
+     the flock folder gets neither chain nor containers folder, each
+     mirror being drawn to a depth of one ('after_drawing');
   6. reorder: where the goal is ordered, the children it names take its
      order, and every other child rides right after the sibling it
      followed; where it is not, nothing moves, and a drawn item follows
@@ -129,7 +128,7 @@ body: |2-
   the note contains or hides and what the user keeps elsewhere
   ('note_of_member_as_such'). The folder of what the user keeps
   elsewhere is write-protected; each member drawn into it carries a
-  folded containers folder, as a member of a flock folder does, and
+  folded containers folder, and
   an unwarranted member of it vanishes, the folder being derived each
   time from where the user keeps it ('leaves_its_write_protected_folder').
   The diff view draws none of these folders, and there a member shows

@@ -153,8 +153,9 @@ async fn a_fresh_view_draws_followers_after_followees_editable (
     assert_eq! ( content . len (), shown . len (), "{}:\n{}", member, view );
     for (line, gnid) in content . iter () . zip (shown) {
       assert! ( line . contains (&format! ("(gnid {})", gnid))
-                && ! line . contains ("writeProtected"),
-                "{} shows {}, editable:\n{}", member, gnid, view ); }}
+                && line . contains ("writeProtected"),
+                "{} shows {}, write-protected, each mirror being drawn to a \
+                 depth of one:\n{}", member, gnid, view ); }}
   Ok (( )) }
 
 /// Under T, the folder of what the user keeps elsewhere (X1 and X3,
@@ -200,7 +201,8 @@ async fn a_followers_folders_stand_in_order (
 /// the declaration order of their homes, then pid, with no birth
 /// fact. R stands nowhere in it, and no member shows a flock folder.
 /// T, editable, shows what R neither contains nor hides of its
-/// content: Y and Z.
+/// content: Y and Z, write-protected, each mirror being drawn to a
+/// depth of one.
 async fn a_followers_own_view_lists_every_mirror_flat (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -220,8 +222,8 @@ async fn a_followers_own_view_lists_every_mirror_flat (
   let t_shows : Vec<&str> = content_of (&view, "T");
   assert! ( t_shows . len () == 2
             && t_shows [0] . contains ("(gnid Y)") && t_shows [1] . contains ("(gnid Z)")
-            && ! t_shows [0] . contains ("writeProtected"),
-            "T shows Y and Z, editable:\n{}", view );
+            && t_shows . iter () . all ( |line| line . contains ("writeProtected") ),
+            "T shows Y and Z, write-protected:\n{}", view );
   Ok (( )) }
 
 /// The fresh view of N, saved unchanged, writes no file and draws

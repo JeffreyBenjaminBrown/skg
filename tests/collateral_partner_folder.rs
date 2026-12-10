@@ -110,15 +110,14 @@ fn collateral_partner_folder_update_and_warning_scoping
         response . warnings );
       Ok (( )) } )) }
 
-/// A member the refresh adds to a folder at a later visit gets its
-/// containerward chain. N's view shows S in its flockFolder; C
-/// contains T. A save of T's view that makes T follow N
-/// rerenders N's view collaterally, its refresh adding T to the folder,
-/// under which hangs T's chain, in a containers folder drawn folded (a
-/// member of a flock folder's chain stands in one): C, write-protected,
-/// claiming nothing, folded.
+/// A member the refresh adds to a flock folder at a later visit is
+/// drawn as a fresh view draws one, to a depth of one. N's view shows S
+/// in its flockFolder; C contains T. A save of T's view that makes T
+/// follow N rerenders N's view collaterally, its refresh adding T to
+/// the folder, with nothing under it: no containers folder, and no
+/// chain, though C contains T.
 #[test]
-fn a_member_added_at_a_later_visit_gets_its_chain
+fn a_member_added_at_a_later_visit_is_drawn_to_a_depth_of_one
   () -> Result<(), Box<dyn Error>> {
   run_with_test_stores (
     "skg-test-collateral-partner-folder-chain",
@@ -162,13 +161,9 @@ fn a_member_added_at_a_later_visit_gets_its_chain
         . position ( |line| line . starts_with ("*** ") && line . contains ("(gnid T)") )
         . unwrap_or_else ( || panic! (
           "T should be a member of N's flockFolder:\n{}", n_collateral ));
-      let containers_folder : &str = lines . get (t_index + 1) . copied () . unwrap_or ("");
-      let chain_node : &str = lines . get (t_index + 2) . copied () . unwrap_or ("");
-      assert! ( containers_folder . starts_with ("**** ")
-                && containers_folder . contains ("containerFolder")
-                && chain_node . starts_with ("***** ") && chain_node . contains ("(gnid C)")
-                && ! chain_node . contains ("noClaim") // under a write-protected parent
-                && chain_node . contains ("writeProtected")
-                && chain_node . contains ("folded"),
-        "T should hold its chain, C, in a folded containers folder:\n{}", n_collateral );
+      let under_t : &str = lines . get (t_index + 1) . copied () . unwrap_or ("");
+      assert! ( ! under_t . starts_with ("**** ")
+                && ! n_collateral . contains ("containerFolder")
+                && ! n_collateral . contains ("(gnid C)"),
+        "T should stand with nothing under it, no chain:\n{}", n_collateral );
       Ok (( )) } )) }

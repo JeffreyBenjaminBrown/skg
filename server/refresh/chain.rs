@@ -7,9 +7,9 @@
 //! more, as a leaf ('ContainerwardRoleTree::Repeated'). The chain
 //! passes through mirrors: the member and each chain node that
 //! occurs, where it has a follow partner and the view lists none of its
-//! mirrors yet, holds its flock folder, whose members carry their own
-//! containers in a containers folder, as every flock folder's do
-//! ('list_mirrors_of_chain_occurrence'). Each chain
+//! mirrors yet, holds its flock folder, whose members carry no chain,
+//! each mirror being drawn to a depth of one, as in every flock folder
+//! of a content view ('list_mirrors_of_chain_occurrence'). Each chain
 //! node is what the ID rule makes of its gnid under its parent's chain
 //! goal ('chain_goal'), built as the refresh builds that kind, from the
 //! truth and with no disk read; the chain goes on only under an

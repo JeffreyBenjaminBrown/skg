@@ -511,7 +511,7 @@ node s
       hiddenInFollowPartnerFolder
         node o wp noClaim folded
           node e wp noClaim
-      node m
+      node m wp
   node c" );
   let after : Run = run_asserting_fixpoint (
     &with_request_on (&before . text, "s", "(folder mirroredContent)"), &s_follows_e ());
@@ -543,7 +543,9 @@ node s
   flockFolder
     node e
 "), "{}", again . outline () );
-  assert! ( ! again . outline () . contains ("node m wp"), "{}", again . outline () ); }
+  assert! ( ! again . outline () . split ("mirroredContentFolder") . nth (1)
+               . is_some_and ( |folder| folder . contains ("node m") ),
+             "{}", again . outline () ); }
 
 /// Among the folders requested at once, the flock folder stands after
 /// the containers folder and before the hiding folders, and the

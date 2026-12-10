@@ -9,7 +9,7 @@
 // flockFolder content read it), so it belongs among the
 // grouped_follows installers.
 
-use crate::view_and_save_helpers::node_from_disk;
+use crate::view_and_save_helpers::{node_from_disk, with_view_request};
 use std::error::Error;
 use std::net::TcpStream;
 
@@ -256,6 +256,35 @@ async fn reader_view_with_unread_list (
     response . saved_view );
   Ok ( response . saved_view ) }
 
+/// 'view' saved unchanged but for an editable-view request on the
+/// first line showing 'gnid' (C-c s e there), as redrawn: a message in
+/// the unread list is drawn write-protected, each mirror to a depth of
+/// one, so the reader opens it before answering it.
+async fn opened (
+  view        : &str,
+  gnid        : &str,
+  config      : &SkgConfig,
+  tantivy     : &mut TantivyIndex,
+  graph       : &InRustGraphHandle,
+  view_id     : &ViewforestId,
+  views_state : &mut ViewsState,
+) -> Result<String, Box<dyn Error>> {
+  let response = save_ignoring_streamed_messages (
+    &with_view_request (view, gnid, "editableView"), config, tantivy, graph,
+    &Ok (view_id . clone ()), views_state ) . await ?;
+  assert! ( response . errors . is_empty (), "{:?}", response . errors );
+  assert! ( ! line_of_gnid (&response . saved_view, gnid) . contains ("writeProtected"),
+    "{} must be drawn editable once asked:\n{}", gnid, response . saved_view );
+  Ok ( response . saved_view ) }
+
+/// The first line of 'view' naming 'gnid'.
+fn line_of_gnid<'a> (
+  view : &'a str,
+  gnid : &str,
+) -> &'a str {
+  let needle : String = format! ("(gnid {})", gnid);
+  view . lines () . find ( |line| line . contains (&needle) ) . unwrap_or ("") }
+
 /// Whether the first of 'lines' contains 'text'.
 fn first_says (
   lines : &[&str],
@@ -274,8 +303,10 @@ fn second_level (
 /// 'm1' and 'm2'. The reader's 'f' follows 't' (and contains
 /// only 'maybe done'), so 't' stands in f's
 /// flock folder listing the messages f has neither filed nor
-/// hidden: the reader's unread list. The reader types a reply under
-/// 'm1' there, which follows 'm1', and saves, approving the follower.
+/// hidden: the reader's unread list. The reader opens 'm1' there
+/// (C-c s e: each mirror is drawn to a depth of one, so a message
+/// stands write-protected until opened), types a reply under it, which
+/// follows 'm1', and saves, approving the follower.
 /// The redrawn view must show the reply, under the reader's clone of
 /// 'm1', and 'm1' must no longer count as unread: the save files it
 /// in 'f', whose contains records the original, as every contains
@@ -289,6 +320,8 @@ async fn a_reply_under_an_unread_message_integrates_it (
   let mut views_state : ViewsState = empty_views_state ();
   let unread_shown : String = reader_view_with_unread_list (
     config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
+  let unread_shown : String = opened (
+    &unread_shown, "m1", config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
   let replied : String = with_child_typed_under (&unread_shown, "m1", "my reply");
   { // The first round asks to approve the follower, and writes nothing.
     let (mut stream, _read_end) : (TcpStream, TcpStream) =
@@ -357,6 +390,8 @@ async fn a_reply_under_ones_own_unfiled_follow_files_the_original (
   let mut views_state : ViewsState = empty_views_state ();
   let unread_shown : String = reader_view_with_unread_list (
     config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
+  let unread_shown : String = opened (
+    &unread_shown, "m2r", config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
   let replied : String = with_child_typed_under (&unread_shown, "m2r", "a later reply");
   let (mut stream, _read_end) : (TcpStream, TcpStream) =
     mk_test_tcp_stream_pair ();
@@ -421,6 +456,8 @@ async fn a_reply_deeper_in_an_unread_message_integrates_the_message (
   let mut views_state : ViewsState = empty_views_state ();
   let unread_shown : String = reader_view_with_unread_list (
     config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
+  let unread_shown : String = opened (
+    &unread_shown, "m1", config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
   let replied : String = with_child_typed_under (&unread_shown, "q1", "my answer");
   let response = save_ignoring_streamed_messages (
     &replied, config, tantivy, &graph,
@@ -461,6 +498,8 @@ async fn a_third_partys_reply_in_anothers_unread_list_stands_in_the_flock_folder
   let mut views_state : ViewsState = empty_views_state ();
   let unread_shown : String = reader_view_with_unread_list (
     config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
+  let unread_shown : String = opened (
+    &unread_shown, "m1", config, tantivy, &graph, &view_id, &mut views_state ) . await ?;
   let replied : String = with_child_typed_under (&unread_shown, "m1", "a third party's reply");
   let response = save_ignoring_streamed_messages (
     &replied, config, tantivy, &graph,

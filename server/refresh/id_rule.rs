@@ -30,7 +30,6 @@ use crate::refresh::editability::{
   forget_editable_occurrence, occurrence_from_truth, write_protect_occurrence};
 use crate::refresh::diff_view::fold_body_of_drawn_occurrence;
 use crate::refresh::claims::vanish;
-use crate::refresh::reinstate::add_containers_folder_under_member;
 use crate::refresh::visit::children_of;
 use crate::refresh::goal::{Goal, GoalItem, GoalMember};
 use crate::types::misc::{ID, SkgrepoName};
@@ -219,8 +218,8 @@ pub(crate) fn rekind_vognode (
 /// becomes a claim) and its relationship request; a restoreNode
 /// request it drops. Under what was a gnid-only vognode, every child
 /// claims again ('reset_the_claims_of_children'). A member of a
-/// content view's flock folder gets its containers folder, as a member
-/// drawn there does.
+/// content view's flock folder gets no containers folder, as a member
+/// drawn there gets none: each mirror is drawn to a depth of one.
 fn rekind_to_occurrence (
   tree   : &mut Tree<Viewnode>,
   parent : NodeId,
@@ -245,9 +244,6 @@ fn rekind_to_occurrence (
     reset_the_claims_of_children (tree, child); }
   if editability == DrawnEditability::Editable {
     walk . hold_editability (pid, child); }
-  if stands_in_a_content_views_flock_folder (tree, child, walk) {
-    // as a member drawn there is ('after_drawing')
-    add_containers_folder_under_member (tree, child, walk); }
   Ok (( )) }
 
 /// Make the occurrence or gnid-only vognode 'other' at 'child' the

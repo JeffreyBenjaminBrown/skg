@@ -4,7 +4,8 @@
 # of one note meet"), driven through each client's own gestures.
 # - Starts an independent skg server over one owned skgrepo: N
 #   contains X1 to X4 and hides Z; R and T follow N; R contains X1 to
-#   X3; T contains X1, X3, Y, Z and hides X2; Shelf contains N and T.
+#   X3; T contains X1, X3, Y, Z and hides X2; Shelf contains N and T,
+#   which, in R's flock folder, carry no containers folder all the same.
 # - R's view: R's flat flock folder holds N, editable (herald bK),
 #   keeping X1 to X3, which R contains, in its folder of what the user
 #   keeps elsewhere, and T, an indirect member showing Y and Z (no 'b'

@@ -122,8 +122,9 @@ async fn rs_view_shows_n_and_its_follows (
             "N stands in R's flock folder, an editable followee:\n{}", view );
   let n_content : Vec<&str> = content_of (&view, "N");
   assert! ( n_content . len () == 1 && n_content [0] . contains ("(gnid X4)")
-            && ! n_content [0] . contains ("writeProtected"),
-            "N shows X4 alone, editable:\n{}", view );
+            && n_content [0] . contains ("writeProtected"),
+            "N shows X4 alone, write-protected, each mirror being drawn to \
+             a depth of one:\n{}", view );
   let t_line : &str = line_of (&view, "T");
   assert! ( ! t_line . contains ("writeProtected") && t_line . contains ("noClaim")
             && ! t_line . contains ("birth") && ! t_line . contains ("ancestors 2"),
@@ -177,9 +178,11 @@ async fn cutting_x4_from_n_in_rs_view_hides_it_in_r (
 /// (births '(follows in 2)' and '(follows out 2)', herald bKb), claiming,
 /// editable, showing nothing, with Z in its folder of what N hides in
 /// it and no folder of what it hides of N's content (X2 there is
-/// drawn under a follower as such only); and Y last in N's content. It
-/// is the fresh view of N, and saved unchanged it writes nothing and
-/// draws itself again.
+/// drawn under a follower as such only); and Y last in N's content,
+/// write-protected, as T drew it (each mirror is drawn to a depth of
+/// one), where a fresh view of N draws it editable. Else it is the
+/// fresh view of N, and saved unchanged it writes nothing and draws
+/// itself again.
 async fn moving_y_from_t_into_n_makes_n_follow_t (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -223,8 +226,14 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
   let n_content : Vec<&str> = content_of (&saved, "N");
   assert! ( n_content . last () . is_some_and ( |line| line . contains ("(gnid Y)") ),
             "Y stands last in N's content:\n{}", saved );
-  assert_eq! ( saved, view_of (config, tantivy, "N") ?,
-               "the redrawn view is the fresh view of N" );
+  let y_saved : &str = // Y in N's content, not in a member's folder of what N keeps
+    saved . lines () . find ( |line| line . starts_with ("** ") && line . contains ("(gnid Y)") )
+    . unwrap_or ("");
+  assert! ( y_saved . contains (" writeProtected"),
+            "Y, drawn under T write-protected, stays so where it was pasted:\n{}", saved );
+  assert_eq! ( saved . replacen ( y_saved, & y_saved . replacen (" writeProtected", "", 1), 1 ),
+               view_of (config, tantivy, "N") ?,
+               "the redrawn view is the fresh view of N, but for Y" );
   is_a_fixpoint (&saved, "N", config, tantivy) . await ?;
   { // R's view now shows T, N's mutual, in R's flat flock folder, an
     // indirect member, showing what R neither contains nor hides of
