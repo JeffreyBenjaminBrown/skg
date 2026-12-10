@@ -1,5 +1,7 @@
-title: Just ask for this.
+title: lessons
 pid: e96641a9-e0f2-41ce-8f1d-1d03739f968e
+body: |2-
+  ordered, starting from foundations
 contains:
 - 19c0eb16-cddf-4427-8f4e-37d699a1160f
 - a3fa0cb3-f43b-4026-a4f8-ba08426b9818
@@ -8,3 +10,4 @@ contains:
 - c958c537-329a-4370-9aae-0992a9f408f6
 - 0ba2d92e-51fe-4046-b4ad-57d2982e0f23
 - 7af0ac5d-84f9-446c-995b-e82954af355e
+- 61820a59-a38a-4c1d-8519-4cc54404d4aa
