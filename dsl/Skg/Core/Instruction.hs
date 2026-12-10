@@ -62,8 +62,10 @@ data Instruction
   | MarkProcessed Gnid [String] Bool
   deriving (Eq, Show)
 
--- | Which of a note's lists.
-data Role = ListOf Relation | AliasList
+-- | Which of a note's lists. 'MirroredContentShown' is a signal's
+-- role only: what a mirrored-content folder showed, which its
+-- gestures are read from.
+data Role = ListOf Relation | AliasList | MirroredContentShown
   deriving (Eq, Ord, Show)
 
 roleOfRelation :: Relation -> Role

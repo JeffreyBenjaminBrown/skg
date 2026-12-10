@@ -184,14 +184,14 @@ isGnidBearing h = kind (meta h) `elem` [Occurrence, Ghost, Unknown, Restricted]
 
 -- | '(editRequest ...)': something the save should do to the note.
 data EditRequest
-  = Delete
-  | Merge Gnid                 -- ^ This note acquires that one.
-  | SetFlag String Bool        -- ^ '(flag NAME true|false)'.
-  | StripAttribution
-  | RestoreNode                -- ^ Diff view, on a ghost.
-  | RestoreRel                 -- ^ Diff view, on an occurrence.
-  | Processed [String]         -- ^ Diff view: these changes are processed.
-  | Unprocessed [String]
+  = DeleteReq
+  | MergeReq Gnid              -- ^ This note acquires that one.
+  | SetFlagReq String Bool     -- ^ '(flag NAME true|false)'.
+  | StripAttributionReq
+  | RestoreNodeReq             -- ^ Diff view, on a ghost.
+  | RestoreRelReq              -- ^ Diff view, on an occurrence.
+  | ProcessedReq [String]      -- ^ Diff view: these changes are processed.
+  | UnprocessedReq [String]
   deriving (Eq, Show)
 
 -- | '(viewRequests ...)': something the next draw should do.

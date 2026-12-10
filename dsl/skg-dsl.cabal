@@ -19,3 +19,4 @@ library
     Skg.Core.Instruction
     Skg.Domain.Grammar
     Skg.Domain.View
+    Skg.Domain.Save
