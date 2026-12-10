@@ -2608,22 +2608,14 @@ make N contain a child node, called an /export marker/, such that:
   : root_headline = false
   N's title is then not a headline in the file: N's body is the file's
   opening text, and N's content nodes are its top-level headlines.
-- Optionally, the body also contains the line
-  : extend_titles_to = pers-i
-  naming an owned skgrepo more private than the export shows. A note
-  of N's tree that the export would leave out is then drawn by its
-  title alone, with no body and nothing beneath it, when its home is
-  that skgrepo or an owned one more public than it. So a public
-  document can show that a private note stands in it without
-  publishing what the note says. A name the export already shows asks
-  for nothing; any other name that is not such a skgrepo is warned
-  about, and asks for nothing.
 
 N is then written to =<output-dir>/<target_filepath>.org= as a
 recursive content view: N's title and body,
 each of its content nodes' titles and bodies,
 each of *their* content nodes' titles and bodies, etc.,
-stripped of Skg metadata. The export marker itself is left out of the file.
+stripped of Skg metadata. The export marker itself is left out of the file,
+and so is any node more private than the export shows, with
+everything beneath it.
 N's position does not matter; it can be anywhere in the graph.
 But N must belong to a skgrepo included in the export;
 otherwise it is skipped, with a warning.

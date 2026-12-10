@@ -7,16 +7,16 @@
 #   file is overwritten; one no longer exported is left alone.
 #   It builds the debug binary first, unless SKG_BIN names one.
 #
-#   The documents may hold notes of other skgrepos. It reads them
-#   from DATA, the 'data/' folder of the main checkout (so a worktree
-#   reads the same data), or SKG_DOCS_DATA if set, through a config it
-#   writes, whose privacy ladder, most public first, is
-#     skg-system, public, claude-public | pers-i, claude-private
-#   and exports under the restriction claude-public: what is right of
-#   the bar is kept out, save the titles a marker's
-#   'extend_titles_to' asks for ('docs/COMMANDS.org', "export
-#   markers"). A skgrepo whose folder is missing is left out of the
-#   config; the docs then lack what it holds. It reads the old keys
+#   The documents may hold notes of the two public skgrepos as well.
+#   It reads them from DATA, the 'data/' folder of the main checkout
+#   (so a worktree reads the same data), or SKG_DOCS_DATA if set,
+#   through a config it writes, whose privacy ladder, most public
+#   first, is
+#     skg-system, public, claude-public
+#   and nothing else: no private skgrepo is read at all, so a private
+#   note a document contains is omitted, with everything beneath it.
+#   A skgrepo whose folder is missing is left out of the config; the
+#   docs then lack what it holds. It reads the old keys
 #   ('keys_before_december_2026') iff DATA/jeff/skgconfig.toml does. Only skg-system's
 #   roots are exported (--roots-in): roots in the other skgrepos are
 #   their owners' business, not this repository's.
@@ -49,13 +49,10 @@ trap 'rm -rf "$CONFIG_DIR"' EXIT
 skg-system     $ROOT/skg-system
 public         $DATA/jeff/public
 claude-public  $DATA/claude/public
-pers-i         $DATA/jeff/personal-ish
-claude-private $DATA/claude/private
 LADDER
 } > "$CONFIG_DIR/skgconfig.toml"
-# The most public skgrepo present no more private than claude-public.
+# The most private skgrepo present: nothing is kept out.
 CEILING="$(grep -o 'name = "[a-z-]*"' "$CONFIG_DIR/skgconfig.toml" \
-  | sed 's/name = "\(.*\)"/\1/' \
-  | awk '/^(skg-system|public|claude-public)$/ {last=$0} END {print last}')"
+  | sed 's/name = "\(.*\)"/\1/' | tail -1)"
 "$SKG_BIN" export-org "$CONFIG_DIR/skgconfig.toml" "$CEILING" "$OUTPUT" \
   --roots-in skg-system

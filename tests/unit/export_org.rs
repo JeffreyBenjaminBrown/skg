@@ -4,7 +4,7 @@
 //! submodules' 'pub(super)' items are in reach.
 
 use super::*;
-use super::discover::{parse_extend_titles_to, parse_root_headline, parse_target_filepath};
+use super::discover::{parse_root_headline, parse_target_filepath};
 use super::header::export_header_length;
 use super::homes::relpath;
 use crate::types::misc::RelPartner;
@@ -565,7 +565,7 @@ fn leading_spaces_in_a_title_are_kept () {
 }
 
 //
-// extend_titles_to and roots_in
+// private notes, and roots_in
 //
 
 /// 'r' (in main) holds 'pub' (main) and 'priv' (private, with a body
@@ -595,69 +595,19 @@ fn exported_r (
   ( fs::read_to_string ( dir . path () . join ("r.org") ) . unwrap (),
     report ) }
 
+/// A note the restriction keeps out is omitted from the export, with
+/// everything beneath it: not its title, not its body, not its
+/// content.
 #[test]
-fn parse_extend_titles_to_cases () {
-  assert_eq! ( parse_extend_titles_to (Some ("extend_titles_to = pers-i")),
-               Some (SkgrepoName::from ("pers-i")) );
-  assert_eq! ( parse_extend_titles_to (
-                 Some ("target_filepath = x\n  extend_titles_to=\"a b\"")),
-               Some (SkgrepoName::from ("a b")) );
-  assert_eq! ( parse_extend_titles_to (Some ("target_filepath = x")), None );
-  assert_eq! ( parse_extend_titles_to (Some ("extend_titles_to =")), None );
-  assert_eq! ( parse_extend_titles_to (None), None ); }
-
-#[test]
-fn owned_kept_out_through_names_the_rungs_through_it () {
-  let r : SkgrepoRestriction = SkgrepoRestriction::of_privacy_order_for_test (
-    &["a", "b", "c", "d"], "b");
-  let names = |v : Vec<SkgrepoName>| -> Vec<String> {
-    v . into_iter () . map ( |n| n . 0 ) . collect () };
-  assert_eq! ( r . owned_kept_out_through (&SkgrepoName::from ("c"))
-               . map (names), Some (vec! ["c" . to_string ()]) );
-  assert_eq! ( r . owned_kept_out_through (&SkgrepoName::from ("d"))
-               . map (names),
-               Some (vec! ["c" . to_string (), "d" . to_string ()]) );
-  assert_eq! ( r . owned_kept_out_through (&SkgrepoName::from ("a")), None );
-  assert_eq! ( r . owned_kept_out_through (&SkgrepoName::from ("zz")), None ); }
-
-#[test]
-fn a_kept_out_note_shows_by_title_alone_where_its_marker_extends_titles () {
-  let main_only : SkgrepoRestriction =
-    SkgrepoRestriction::of_privacy_order_for_test (&["main", "private"], "main");
-  { // Without the line, the private child is omitted, as ever.
-    let (content, _) = exported_r (
-      &main_only, &tree_with_a_private_child ("target_filepath = r") );
-    assert! ( ! content . contains ("Private child"), "{}", content ); }
-  let (content, report) = exported_r (
-    &main_only, &tree_with_a_private_child (
-      "target_filepath = r\nextend_titles_to = private") );
-  assert! ( content . ends_with (
-              "* Root\n** Public child\n** Private child\n" ),
-            "{}", content );
-  assert! ( ! content . contains ("private body"), "{}", content );
-  assert! ( ! content . contains ("Deep child"), "{}", content );
-  assert! ( report . warnings . is_empty (), "{:?}", report . warnings );
-  { // Under no restriction the line asks for nothing: all of it is shown.
-    let (content, report) = exported_r (
-      &SkgrepoRestriction::of_privacy_order_for_test (
-        &["main", "private"], "private"),
-      &tree_with_a_private_child (
-        "target_filepath = r\nextend_titles_to = private") );
-    assert! ( content . contains ("private body"), "{}", content );
-    assert! ( content . contains ("*** Deep child"), "{}", content );
-    assert! ( report . warnings . is_empty (), "{:?}", report . warnings ); }}
-
-#[test]
-fn extend_titles_to_naming_no_kept_out_skgrepo_is_a_warning () {
+fn a_kept_out_note_is_omitted_with_everything_beneath_it () {
   let main_only : SkgrepoRestriction =
     SkgrepoRestriction::of_privacy_order_for_test (&["main", "private"], "main");
   let (content, report) = exported_r (
-    &main_only, &tree_with_a_private_child (
-      "target_filepath = r\nextend_titles_to = nowhere") );
-  assert! ( ! content . contains ("Private child"), "{}", content );
-  assert! ( report . warnings . iter ()
-            . any ( |w| w . contains ("extend_titles_to names nowhere") ),
-            "{:?}", report . warnings ); }
+    &main_only, &tree_with_a_private_child ("target_filepath = r") );
+  assert! ( content . ends_with ("* Root\n** Public child\n"), "{}", content );
+  for hidden in ["Private child", "private body", "Deep child"] {
+    assert! ( ! content . contains (hidden), "{} in:\n{}", hidden, content ); }
+  assert! ( report . warnings . is_empty (), "{:?}", report . warnings ); }
 
 #[test]
 fn roots_in_exports_only_the_roots_homed_there () {

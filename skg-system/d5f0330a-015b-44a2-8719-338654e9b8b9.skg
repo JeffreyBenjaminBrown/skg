@@ -83,9 +83,3 @@ body: |2-
       (and on an approved restricted run) it prints the warning. With
       =--roots-in SKGREPO= it exports only the roots homed in SKGREPO,
       reading the other skgrepos only for their content.
-    - A marker's body may also say =extend_titles_to = SKGREPO=, an
-      owned skgrepo the restriction keeps out: in that root's tree, a
-      note the restriction keeps out whose home is that skgrepo or a
-      more public owned one is drawn by its title alone, with no body,
-      no children and no =CUSTOM_ID= (a link to it goes where a link to
-      any note not exported goes).

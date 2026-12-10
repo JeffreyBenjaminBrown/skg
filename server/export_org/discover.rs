@@ -12,18 +12,12 @@ pub(super) struct ExportRoot {
   pub(super) root_pid      : ID,
   pub(super) target        : String, // relative, no extension, e.g. "docs/setup"
   pub(super) root_headline : bool, // see 'parse_root_headline'
-  /// The skgrepos the restriction keeps out whose notes, in this
-  /// root's tree, are drawn by their title alone, with no body and
-  /// nothing beneath: the owned ones through the marker's
-  /// 'extend_titles_to' ('parse_extend_titles_to').
-  pub(super) titles_only_from : HashSet<SkgrepoName>,
 }
 
 /// What an export marker's body says.
 struct MarkerInstructions {
   target           : String,
   root_headline    : bool,
-  extend_titles_to : Option<SkgrepoName>,
 }
 
 /// Returns (root_pid -> ExportRoot, set of marker child pids).
@@ -85,10 +79,7 @@ fn markers_with_their_instructions (
         marker_pids . insert (n . pid . clone ());
         marker_instructions . insert (
           n . pid . clone (),
-          MarkerInstructions {
-            target, root_headline,
-            extend_titles_to : parse_extend_titles_to (
-              n . body . as_deref () ) } ); },
+          MarkerInstructions { target, root_headline } ); },
       Ok (None) => {}, // links to the instruction node, but is content
       Err (e) => {
         marker_pids . insert (n . pid . clone ());
@@ -149,42 +140,13 @@ fn roots_of_markers (
         target, owner, parent . pid, owner ) );
       continue; }
     target_owner . insert ( target . clone (), parent . pid . clone () );
-    let titles_only_from : HashSet<SkgrepoName> =
-      titles_only_from (
-        &parent . pid, marker . extend_titles_to . as_ref (),
-        restriction, warnings );
     roots . insert (
       parent . pid . clone (),
       ExportRoot {
         root_pid : parent . pid . clone (),
         target,
-        root_headline,
-        titles_only_from, } ); }
+        root_headline, } ); }
   roots }
-
-/// The skgrepos whose notes the tree of 'root' draws by title alone,
-/// its marker naming 'extend_titles_to': every owned skgrepo the
-/// restriction keeps out, most public first, through that one. A name
-/// the restriction shows asks for nothing (those notes are exported
-/// whole); any other name that is not an owned skgrepo it keeps out is
-/// warned about, and asks for nothing.
-fn titles_only_from (
-  root             : &ID,
-  extend_titles_to : Option<&SkgrepoName>,
-  restriction      : &SkgrepoRestriction,
-  warnings         : &mut Vec<String>,
-) -> HashSet<SkgrepoName> {
-  let Some (last) = extend_titles_to else { return HashSet::new (); };
-  match restriction . owned_kept_out_through (last) {
-    Some (skgrepos) => skgrepos . into_iter () . collect (),
-    None => {
-      if ! restriction . contains_skgrepo (last) {
-        warnings . push ( format! (
-          "export root {}: its marker's extend_titles_to names {}, \
-           which is not an owned skgrepo the skgrepo restriction {} \
-           keeps out; no note is drawn by its title alone",
-          root, last, restriction . most_private_shown ) ); }
-      HashSet::new () }, }}
 
 /// True if any link in `node`'s title points (after alias
 /// resolution) at `id`. Alias resolution matches the rewriting and
@@ -249,18 +211,6 @@ pub(super) fn parse_target_filepath (
 /// top-level headlines. The Markdown/Org importer writes that line for
 /// a document whose root it titled after the file, so such a document
 /// exports with its original outline. Absent, it is true.
-/// The skgrepo a marker body's 'extend_titles_to = NAME' line names,
-/// bare or quoted; None without one.
-pub(super) fn parse_extend_titles_to (
-  body : Option<&str>,
-) -> Option<SkgrepoName> {
-  body . unwrap_or ("") . lines ()
-    . filter_map ( |line| line . trim () . split_once ('=') )
-    . find ( |(key, _)| key . trim () == "extend_titles_to" )
-    . map ( |(_, value)| value . trim () . trim_matches ('"') )
-    . filter ( |name| ! name . is_empty () )
-    . map ( SkgrepoName::from ) }
-
 pub(super) fn parse_root_headline (
   body : Option<&str>,
 ) -> Result<bool, String> {

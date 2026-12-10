@@ -15,9 +15,6 @@ pub(super) enum EvKind {
   LinkLeaf, // a nested export root, or a repeat already rendered in
             // this file (a diamond's later branch, or a cycle):
             // render as a link to its home, do not recurse
-  TitleOnly, // a note the restriction keeps out, of a skgrepo the
-             // root's marker extends titles to: its headline alone,
-             // no body, nothing beneath, and no home
 }
 
 pub(super) struct Ev {
@@ -35,8 +32,7 @@ pub(super) struct Ev {
 /// ancestor) becomes a LinkLeaf to its home rather than having
 /// its content exported again -- so a wide DAG cannot blow up and content is not
 /// duplicated within a file. A child the restriction keeps out is
-/// omitted, with everything beneath it, unless its home skgrepo is one
-/// the root's marker extends titles to: then it is a TitleOnly leaf.
+/// omitted, with everything beneath it.
 pub(super) fn collect_events (
   root  : &ExportRoot,
   graph : &ExportGraph,
@@ -44,16 +40,13 @@ pub(super) fn collect_events (
   let restriction : &SkgrepoRestriction = graph . restriction;
   let mut out : Vec<Ev> = Vec::new ();
   let mut rendered : HashSet<ID> = HashSet::new ();
-  // (pid, depth, is_root, title_only)
-  let mut stack : Vec<(ID, usize, bool, bool)> =
-    vec! [ (root . root_pid . clone (), 1, true, false) ];
-  while let Some ((pid, depth, is_root, title_only)) = stack . pop () {
+  // (pid, depth, is_root)
+  let mut stack : Vec<(ID, usize, bool)> =
+    vec! [ (root . root_pid . clone (), 1, true) ];
+  while let Some ((pid, depth, is_root)) = stack . pop () {
     let node : &Graphnode = match graph . by_pid . get (&pid) {
       Some (n) => n,
       None     => continue, };
-    if title_only {
-      out . push ( Ev { pid, depth, kind : EvKind::TitleOnly } );
-      continue; }
     if ( ! is_root && graph . roots_by_pid . contains_key (&pid) )
        || rendered . contains (&pid) {
       out . push ( Ev { pid, depth, kind : EvKind::LinkLeaf } );
@@ -62,7 +55,7 @@ pub(super) fn collect_events (
     out . push ( Ev { pid, depth, kind : EvKind::Normal } );
     // Collect valid children in order, then push reversed so they
     // pop (and thus render) in forward order.
-    let mut kids : Vec<(ID, bool)> = Vec::new ();
+    let mut kids : Vec<ID> = Vec::new ();
     for member in node . contains . iter () {
       if ! SkgrepoRestriction::record_is_visible (restriction, &member . relRepo) { continue; } // the relationship's
         // skgrepo is restricted: the visible composition omits it, even when
@@ -72,12 +65,8 @@ pub(super) fn collect_events (
       let child : &Graphnode = match graph . by_pid . get (&cpid) {
         Some (c) => c,
         None     => continue, }; // dangling contains entry: silently skip
-      let restricted : bool =
-        SkgrepoRestriction::node_is_restricted (restriction, &child . home_skgrepo);
-      if restricted
-         && ! root . titles_only_from . contains (&child . home_skgrepo)
-      { continue; } // omit restricted (recursive)
-      kids . push ((cpid, restricted)); }
-    for (cpid, title_only) in kids . into_iter () . rev () {
-      stack . push ( (cpid, depth + 1, false, title_only) ); }}
+      if SkgrepoRestriction::node_is_restricted (restriction, &child . home_skgrepo) { continue; } // omit restricted (recursive)
+      kids . push (cpid); }
+    for cpid in kids . into_iter () . rev () {
+      stack . push ( (cpid, depth + 1, false) ); }}
   out }

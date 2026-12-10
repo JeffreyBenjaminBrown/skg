@@ -245,22 +245,6 @@ impl SkgrepoRestriction {
       . is_some_and ( |partner| SkgrepoRestriction::record_is_visible (
         restriction, &partner . relRepo )) }
 
-  /// The owned skgrepos it keeps out, most public first, through
-  /// 'last': those whose notes an export marker's 'extend_titles_to =
-  /// LAST' shows by title only ('docs/COMMANDS.org', "export
-  /// markers"). None unless 'last' is an owned skgrepo it keeps out.
-  pub fn owned_kept_out_through (
-    &self,
-    last : &SkgrepoName,
-  ) -> Option<Vec<SkgrepoName>> {
-    let owned_count : usize = // the owned ones come first, through the most private
-      self . kept_out . iter ()
-      . position ( |name| name == &self . most_private_owned )
-      . map_or (0, |i| i + 1);
-    let owned : &[SkgrepoName] = &self . kept_out [.. owned_count];
-    owned . iter () . position ( |name| name == last )
-      . map ( |i| owned [..= i] . to_vec () ) }
-
   /// The body of both questions: whether 'skgrepo' is among the
   /// config's skgrepos the skgrepo restriction keeps out.
   fn keeps_out (

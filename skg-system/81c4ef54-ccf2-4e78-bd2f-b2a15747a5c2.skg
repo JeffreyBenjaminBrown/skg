@@ -45,11 +45,8 @@ body: |2-
   stripped of skg metadata. The export marker is omitted. If the
   marker's body also says =root_headline = false=, the parent's title is
   not a headline: its body opens the file, and its children are the
-  top-level headlines. If it says =extend_titles_to = SKGREPO=, naming
-  an owned skgrepo more private than the export shows, a note of the
-  tree homed in that skgrepo or a more public owned one that the export
-  would leave out is drawn by its title alone, with no body and nothing
-  beneath it.
+  top-level headlines. A note of the tree more private than the export
+  shows is left out, with everything beneath it.
 
   Links are rewritten to relative org links, except examples in text
   Org shows literally (verbatim, code, fixed-width lines, blocks and
