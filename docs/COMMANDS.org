@@ -312,8 +312,10 @@ matched as one, and takes you to its node.
 TAB extends what you typed as far as every title it is part of
 agrees: from =a=, with the titles =ax=, =axb= and =axc= and no other
 starting with =a=, to =ax=, whether or not =ax= is itself a title.
-It then lists the other titles it is part of, one per line, in the
-buffer =*skg titles*=, the menu. A title is offered when the text
+It then lists the other titles it is part of in the buffer =*skg
+titles*=, the menu, one line per node: a title several nodes share
+stands once per node, followed by that node's home skgrepo (and, where
+two of them share that too, the start of its ID). A title is offered when the text
 stands in it starting where one of its words starts, case ignored:
 so it completes rightward within a word (=lo= to =love=), and finds
 the text in both directions across words (=love= offers =justice &
@@ -336,8 +338,9 @@ erases the note.
 
 The other keys, in the minibuffer:
 - =C-n= and =C-p= (or the down and up arrows) step to the next or
-  previous title the menu shows, marking it there and putting it in
-  the minibuffer, so that RET takes it. They wrap around. With no
+  previous line of the menu, marking it there and putting its title
+  in the minibuffer, so that RET goes to that line's node, though
+  other nodes share its title, until you type. They wrap around. With no
   menu yet, they list the titles offered for what you typed first.
 - =C-f= moves into the menu.
 - RET, when one node has the text as a title (case ignored), goes
@@ -346,8 +349,8 @@ The other keys, in the minibuffer:
   =C-f= does.
 
 In the menu, whose header line names its keys:
-- RET, or a click, on a title goes to its node, as RET in the
-  minibuffer would.
+- RET, or a click, on a line goes to its node, even when other
+  nodes share its title.
 - =n= and =p= move.
 - =C-f=, or RET on the line "Search everything for what you typed",
   is the bigger menu: the menu search (=C-c f m=) on what you typed.
@@ -610,8 +613,9 @@ takes the place of the search's going there.
 *** C-c e RET : skg-mention-fast
 As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
 node, labelled with its title as the node spells it, instead of going
-there. The keys are the same. When several nodes have the title, or
-you ask the menu for the bigger menu, it runs =C-c e l='s search,
+there. The keys are the same. When several nodes have the title you
+typed (but not for a node chosen in the menu), or you ask the menu
+for the bigger menu, it runs =C-c e l='s search,
 whose =C-c C-c= picks one. When you make a node from the menu, it
 inserts the link, then goes to the new node. As with =C-c e l=, the buffer is
 not saved.

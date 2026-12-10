@@ -126,3 +126,24 @@ fn an_alias_names_its_node_as_a_title_does_and_each_node_once () {
                  skgrepo : SkgrepoName::from ("main"), overPrivateText_telescope : false } ];
   let completion = complete_title (&titles, "readme", false);
   assert_eq! ( completion . exact_gnids, vec! [ ID::new ("n") ] ); }
+
+/// A title two nodes share is listed once, and its nodes once each, by
+/// their home skgrepo, so that a menu line goes to one node.
+#[test]
+fn a_shared_title_is_listed_once_and_each_of_its_nodes_once () {
+  let titles = vec! [
+    TitleEntry { gnid : ID::new ("b"), title : "notes on x".to_string (),
+                 skgrepo : SkgrepoName::from ("theirs"), overPrivateText_telescope : false },
+    TitleEntry { gnid : ID::new ("a"), title : "notes on x".to_string (),
+                 skgrepo : SkgrepoName::from ("main"), overPrivateText_telescope : false },
+    TitleEntry { gnid : ID::new ("c"), title : "notes".to_string (),
+                 skgrepo : SkgrepoName::from ("main"), overPrivateText_telescope : false } ];
+  let completion = complete_title (&titles, "no", false);
+  assert_eq! ( completion . listed, vec! [ "notes", "notes on x" ] );
+  assert_eq! ( completion . offered_count, 2 );
+  let nodes : Vec<(&str, &str, &str)> = completion . listed_nodes . iter ()
+    . map ( |node| ( node . title . as_str (), node . gnid . as_str (), node . skgrepo . 0 . as_str () ))
+    . collect ();
+  assert_eq! ( nodes, vec! [ ("notes", "c", "main"),
+                             ("notes on x", "a", "main"),
+                             ("notes on x", "b", "theirs") ] ); }

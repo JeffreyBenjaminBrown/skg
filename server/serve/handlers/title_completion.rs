@@ -9,7 +9,7 @@ use crate::save::update_graph_minus_nodeMerges_with_hoist_approval;
 use crate::serve::protocol::TcpToClient;
 use crate::serve::util::{
   format_string_list_sexp, send_response_with_length_prefix,
-  sexp_to_client_string, string_entry_sexp, tag_sexp_response,
+  sexp_to_client_string, string_atom_sexp, string_entry_sexp, tag_sexp_response,
   value_from_request_sexp};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::title_completion::{TitleCompletion, complete_title, title_entries};
@@ -25,7 +25,9 @@ use std::net::TcpStream;
 
 /// '((request . "complete title") (text . T) (extend . "true"))'.
 /// Answers '(completed T2) (exact-ids (ID ...)) (exact-title TITLE)
-/// (listed (TITLE ...)) (offered-count N)', 'exact-title' (the first
+/// (listed (TITLE ...)) (offered-count N) (listed-nodes ((TITLE ID
+/// SKGREPO) ...))', 'listed-nodes' naming the node behind each line a
+/// menu shows, a title several nodes have once per node; 'exact-title' (the first
 /// exact node's title, as it spells it) only when there is one, T2 being T extended as far as every offered
 /// title agrees when 'extend' is "true", else T.
 pub fn handle_complete_title_request (
@@ -51,6 +53,14 @@ pub fn handle_complete_title_request (
       entries . push ( format_string_list_sexp ( "listed", &completion . listed ));
       entries . push ( string_entry_sexp (
         "offered-count", &completion . offered_count . to_string () ));
+      entries . push ( Sexp::List ( vec! [
+        string_atom_sexp ("listed-nodes"),
+        Sexp::List ( completion . listed_nodes . iter ()
+          . map ( |node| Sexp::List ( vec! [
+              string_atom_sexp (&node . title),
+              string_atom_sexp (node . gnid . as_str ()),
+              string_atom_sexp (&node . skgrepo . 0) ] ))
+          . collect () ) ] ));
       sexp_to_client_string ( &Sexp::List (entries) ) }};
   send_response_with_length_prefix (
     stream, &tag_sexp_response (TcpToClient::CompleteTitle, &payload) ); }

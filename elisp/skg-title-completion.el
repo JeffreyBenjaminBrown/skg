@@ -117,7 +117,13 @@ text; `search', by the bigger menu; `create', by making a node.")
   "The overlay after the minibuffer's text that says what TAB found.")
 
 (defvar skg--title-offered nil
-  "The titles TAB last listed, and how many were offered: (LISTED . COUNT).")
+  "The nodes TAB last listed, and how many titles were offered:
+(NODES . COUNT), each node (TITLE GNID SKGREPO), one per menu line.")
+
+(defvar skg--title-chosen-gnid nil
+  "The node chosen from the menu, or by C-n or C-p, whose title the
+minibuffer holds: the reading goes there, though other nodes share the
+title. Typing forgets it.")
 
 ;;;; Commands
 
@@ -126,7 +132,7 @@ text; `search', by the bigger menu; `create', by making a node.")
 docs/COMMANDS.org, \"C-c f RET\"."
   (interactive)
   (let ((text (skg--read-title "Go to title: ")))
-    (skg--title-act text nil skg--title-exit-action)))
+    (skg--title-act text nil skg--title-exit-action skg--title-chosen-gnid)))
 
 (defun skg-mention-fast ()
   "Read a title, completing with TAB, and insert at point a link to its
@@ -134,7 +140,7 @@ node; see docs/COMMANDS.org, \"C-c e RET\"."
   (interactive)
   (let ((target (cons (current-buffer) (point))))
     (let ((text (skg--read-title "Link to title: ")))
-      (skg--title-act text target skg--title-exit-action))))
+      (skg--title-act text target skg--title-exit-action skg--title-chosen-gnid))))
 
 ;;;; Reading
 
@@ -143,10 +149,12 @@ node; see docs/COMMANDS.org, \"C-c e RET\"."
 the reading ended is left in `skg--title-exit-action'."
   (setq skg--title-offered nil
         skg--title-exit-action nil
+        skg--title-chosen-gnid nil
         skg--title-index nil)
   (minibuffer-with-setup-hook
       (lambda ()
-        (add-hook 'after-change-functions #'skg--title-clear-note nil t))
+        (add-hook 'after-change-functions #'skg--title-clear-note nil t)
+        (add-hook 'after-change-functions #'skg--title-forget-choice nil t))
     (unwind-protect
         (string-trim (read-from-minibuffer prompt nil skg--title-completion-map))
       (when-let* ((window (get-buffer-window skg--title-completion-list-buffer)))
@@ -160,7 +168,7 @@ agrees; list the others; say whether a node has the result as its title."
          (answer (skg--complete-title text t))
          (completed (skg--title-field answer 'completed))
          (exact (skg--title-list answer 'exact-ids))
-         (listed (skg--title-list answer 'listed))
+         (listed (skg--title-nodes answer))
          (count (string-to-number (or (skg--title-field answer 'offered-count) "0"))))
     (when (string-blank-p text)
       (user-error "Type the start of a title first"))
@@ -179,13 +187,13 @@ agrees; list the others; say whether a node has the result as its title."
         (minibuffer-message "Sole completion")))))
 
 (defun skg--title-list-current ()
-  "List the titles offered for the minibuffer's text, unextended,
-unless some are listed already; return whether any are."
+  "List the nodes offered for the minibuffer's text, unextended,
+unless some are listed already; return them."
   (unless (car skg--title-offered)
     (let* ((text (minibuffer-contents))
            (answer (and (not (string-blank-p text))
                         (skg--complete-title text nil)))
-           (listed (skg--title-list answer 'listed))
+           (listed (skg--title-nodes answer))
            (count (string-to-number
                    (or (skg--title-field answer 'offered-count) "0"))))
       (setq skg--title-offered (cons listed count))
@@ -204,19 +212,21 @@ unless some are listed already; return whether any are."
     (forward-line skg--title-index)))
 
 (defun skg-title-ret ()
-  "End the reading when one node or several have the text as a title;
-else move into the menu."
+  "End the reading when C-n or C-p chose a node, or one node or several
+have the text as a title; else move into the menu."
   (interactive)
   (let ((text (minibuffer-contents)))
     (when (string-blank-p text)
       (user-error "Type the start of a title first"))
-    (if (skg--title-list (skg--complete-title text nil) 'exact-ids)
+    (if (or skg--title-chosen-gnid
+            (skg--title-list (skg--complete-title text nil) 'exact-ids))
         (exit-minibuffer)
       (skg-title-goto-menu))))
 
 (defun skg-title-next (&optional step)
-  "Put the next title the menu shows in the minibuffer, marking it
-there; with STEP, move that many titles instead (-1 is the previous)."
+  "Put the title of the next node the menu shows in the minibuffer,
+marking it there, and choose that node; with STEP, move that many
+lines instead (-1 is the previous)."
   (interactive)
   (let* ((listed (skg--title-list-current))
          (step (or step 1)))
@@ -225,9 +235,10 @@ there; with STEP, move that many titles instead (-1 is the previous)."
           (if skg--title-index
               (mod (+ skg--title-index step) (length listed))
             (if (< step 0) (1- (length listed)) 0)))
-    (let ((title (nth skg--title-index listed)))
+    (let ((node (nth skg--title-index listed)))
       (delete-minibuffer-contents)
-      (insert title)
+      (insert (car node))
+      (setq skg--title-chosen-gnid (nth 1 node)) ; after the insertion forgot it
       (skg--title-mark-line skg--title-index))))
 
 (defun skg-title-previous ()
@@ -251,21 +262,25 @@ there; with STEP, move that many titles instead (-1 is the previous)."
           (set-window-point window (point)))))))
 
 (defun skg--title-show-list (listed count)
-  "Show LISTED, one title per line, saying how many of COUNT are not,
-then the lines that search everything or make a node."
-  (let ((minibuffer (current-buffer)))
+  "Show LISTED, one node per line by its title, saying how many of COUNT
+titles are not, then the lines that search everything or make a node.
+A title several listed nodes share is followed by each one's home
+skgrepo, and where that too is shared, by the start of its ID."
+  (let ((minibuffer (current-buffer))
+        (titles (delete-dups (mapcar (lambda (node) (downcase (car node))) listed))))
     (setq skg--title-index nil)
     (with-current-buffer (get-buffer-create skg--title-completion-list-buffer)
       (let ((inhibit-read-only t))
         (erase-buffer)
-        (dolist (title listed)
+        (dolist (node listed)
           (insert-text-button
-           title 'follow-link t 'skg-title title 'skg-minibuffer minibuffer
-           'action #'skg--title-choose)
+           (concat (car node) (skg--title-tell-apart node listed))
+           'follow-link t 'skg-title (car node) 'skg-gnid (nth 1 node)
+           'skg-minibuffer minibuffer 'action #'skg--title-choose)
           (insert "\n"))
-        (when (> count (length listed))
+        (when (> count (length titles))
           (insert (format "... and %d more; type more of the title\n"
-                          (- count (length listed)))))
+                          (- count (length titles)))))
         (insert "\n")
         (insert-text-button "Search everything for what you typed (C-f)"
                             'follow-link t 'skg-minibuffer minibuffer
@@ -282,9 +297,27 @@ then the lines that search everything or make a node."
       (setq header-line-format skg--title-menu-header))
     (display-buffer skg--title-completion-list-buffer)))
 
-(defun skg--title-exit-with (minibuffer text action)
+(defun skg--title-tell-apart (node listed)
+  "What follows NODE's title on its menu line: nothing, unless another
+of LISTED has that title; then its home skgrepo, and where another of
+those has that home too, the start of its ID."
+  (let* ((title (downcase (car node)))
+         (sharing (seq-filter (lambda (other) (equal (downcase (car other)) title))
+                              listed)))
+    (if (< (length sharing) 2) ""
+      (propertize
+       (concat "  ⌂:" (nth 2 node)
+               (if (> (seq-count (lambda (other) (equal (nth 2 other) (nth 2 node)))
+                                 sharing)
+                      1)
+                   (concat " " (substring (nth 1 node) 0 (min 8 (length (nth 1 node)))))
+                 ""))
+       'face 'shadow))))
+
+(defun skg--title-exit-with (minibuffer text action &optional gnid)
   "End the reading in MINIBUFFER with TEXT (nil keeps what it holds),
-ACTION in `skg--title-exit-action'."
+ACTION in `skg--title-exit-action', and GNID, a node chosen, in
+`skg--title-chosen-gnid'."
   (unless (buffer-live-p minibuffer)
     (user-error "The title is no longer being read"))
   (setq skg--title-exit-action action)
@@ -292,15 +325,17 @@ ACTION in `skg--title-exit-action'."
   (with-current-buffer minibuffer
     (when text
       (delete-minibuffer-contents)
-      (insert text))
+      (insert text)
+      (setq skg--title-chosen-gnid gnid))
     (when (string-blank-p (minibuffer-contents))
       (user-error "Type the start of a title first")))
   (exit-minibuffer))
 
 (defun skg--title-choose (button)
-  "Take BUTTON's title: go to its node, or link to it."
+  "Take BUTTON's node: go to it, or link to it."
   (skg--title-exit-with (button-get button 'skg-minibuffer)
-                        (button-get button 'skg-title) nil))
+                        (button-get button 'skg-title) nil
+                        (button-get button 'skg-gnid)))
 
 (defun skg--title-choose-search (button)
   "Run the menu search on what was typed."
@@ -336,15 +371,20 @@ ACTION in `skg--title-exit-action'."
   "Erase the note, which spoke of text since changed."
   (skg--title-set-note nil))
 
+(defun skg--title-forget-choice (&rest _)
+  "Forget the node chosen: the text that named it changed."
+  (setq skg--title-chosen-gnid nil))
+
 ;;;; Acting
 
-(defun skg--title-act (text link-target &optional action)
+(defun skg--title-act (text link-target &optional action gnid)
   "Go to the node titled TEXT, or with LINK-TARGET, (BUFFER . POSITION),
-link to it there. ACTION `search' runs the menu search on TEXT instead,
-and `create' makes a node titled TEXT."
+link to it there. GNID, a node chosen from the menu, is that node,
+whatever else shares its title. ACTION `search' runs the menu search
+on TEXT instead, and `create' makes a node titled TEXT."
   (when (string-blank-p text) (user-error "No title given"))
-  (let* ((answer (unless action (skg--complete-title text nil)))
-         (exact (skg--title-list answer 'exact-ids)))
+  (let* ((answer (unless (or action gnid) (skg--complete-title text nil)))
+         (exact (if gnid (list gnid) (skg--title-list answer 'exact-ids))))
     (cond
      ((eq action 'search)
       (if link-target
@@ -437,6 +477,15 @@ as a list of (KEY VALUE) entries, waiting at most
 (defun skg--title-list (answer key)
   "The list value of KEY in ANSWER, as strings."
   (mapcar (lambda (x) (format "%s" x)) (cadr (assq key answer))))
+
+(defun skg--title-nodes (answer)
+  "The nodes ANSWER lists, each (TITLE GNID SKGREPO), as strings; from
+a server that names none, each listed title, with no node."
+  (if (assq 'listed-nodes answer)
+      (mapcar (lambda (node) (mapcar (lambda (x) (format "%s" x)) node))
+              (cadr (assq 'listed-nodes answer)))
+    (mapcar (lambda (title) (list title nil nil))
+            (skg--title-list answer 'listed))))
 
 (provide 'skg-title-completion)
 

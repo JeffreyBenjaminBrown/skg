@@ -66,6 +66,19 @@ pub struct TitleCompletion {
   pub listed         : Vec<String>,
   /// How many titles other than 'completed' are offered, listed or not.
   pub offered_count  : usize,
+  /// The nodes behind 'listed', each once, in its order, at most
+  /// 'MAX_LISTED_TITLES': a title several nodes have stands once in
+  /// 'listed' and once per node here, so that a client choosing from
+  /// a menu goes to the node chosen.
+  pub listed_nodes   : Vec<ListedNode>,
+}
+
+/// A node offered, by the title or alias it was offered by.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ListedNode {
+  pub title   : String,
+  pub gnid    : ID,
+  pub skgrepo : SkgrepoName,
 }
 
 /// Complete 'text' over 'entries'. Without 'extend', 'completed' is
@@ -77,8 +90,8 @@ pub fn complete_title (
 ) -> TitleCompletion {
   let typed : Vec<char> = text . chars () . collect ();
   let typed_lower : Vec<char> = lowered (&typed);
-  // (how the text stands in it, title); 'Placement' orders the groups.
-  let mut offered : Vec<(Placement, Vec<char>)> = Vec::new ();
+  // (how the text stands in it, title, its entry); 'Placement' orders the groups.
+  let mut offered : Vec<(Placement, Vec<char>, &TitleEntry)> = Vec::new ();
   let mut continuations : Vec<Vec<char>> = Vec::new ();
   if ! text . trim () . is_empty () {
     for entry in entries {
@@ -89,26 +102,26 @@ pub fn complete_title (
       let starts : Vec<usize> = word_aligned_starts (&title_lower, &typed_lower);
       if starts . is_empty () {
         if words_begin_words (&title_lower, &typed_lower) {
-          offered . push ( (Placement::WordsBetween, title) ); }
+          offered . push ( (Placement::WordsBetween, title, entry) ); }
         continue; }
       for start in &starts {
         continuations . push ( title [ start + typed . len () .. ] . to_vec () ); }
       offered . push ( ( if starts [0] == 0 { Placement::Begins }
                          else { Placement::Later },
-                         title ) ); }}
+                         title, entry ) ); }}
   let extension : Vec<char> =
     if ! extend { Vec::new () }
-    else if offered . iter () . all ( |(placement, _)| *placement != Placement::WordsBetween ) {
+    else if offered . iter () . all ( |(placement, _, _)| *placement != Placement::WordsBetween ) {
       common_prefix (&continuations) }
     else { Vec::new () };
   let sole_title : Option<String> = {
     let mut distinct : Vec<Vec<char>> =
-      offered . iter () . map ( |(_, title)| lowered (title) ) . collect ();
+      offered . iter () . map ( |(_, title, _)| lowered (title) ) . collect ();
     distinct . sort ();
     distinct . dedup ();
     if extend && distinct . len () == 1
-       && offered . iter () . any ( |(placement, _)| *placement == Placement::WordsBetween )
-    { offered . first () . map ( |(_, title)| title . iter () . collect () ) }
+       && offered . iter () . any ( |(placement, _, _)| *placement == Placement::WordsBetween )
+    { offered . first () . map ( |(_, title, _)| title . iter () . collect () ) }
     else { None } };
   let completed : String = sole_title . unwrap_or_else ( ||
     typed . iter () . chain (extension . iter ()) . collect () );
@@ -123,21 +136,32 @@ pub fn complete_title (
     if ! exact_gnids . contains (&entry . gnid) {
       exact_gnids . push ( entry . gnid . clone () ); }}
   let exact_title : Option<String> = exact . first () . map ( |entry| entry . title . clone () );
-  let mut others : Vec<(Placement, Vec<char>)> = offered . into_iter ()
-    . filter ( |(_, title)| lowered (title) != completed_lower )
+  let mut others : Vec<(Placement, Vec<char>, &TitleEntry)> = offered . into_iter ()
+    . filter ( |(_, title, _)| lowered (title) != completed_lower )
     . collect ();
-  others . sort_by ( |(a_placement, a), (b_placement, b)|
+  others . sort_by ( |(a_placement, a, a_entry), (b_placement, b, b_entry)|
     a_placement . cmp (b_placement)
       . then ( a . len () . cmp (&b . len ()) )
       . then ( lowered (a) . cmp (&lowered (b)) )
-      . then ( a . cmp (b) ));
-  others . dedup_by ( |(_, a), (_, b)| a == b );
-  let offered_count : usize = others . len ();
-  let listed : Vec<String> = others . into_iter ()
+      . then ( a . cmp (b) )
+      . then ( a_entry . skgrepo . 0 . cmp (&b_entry . skgrepo . 0) )
+      . then ( a_entry . gnid . 0 . cmp (&b_entry . gnid . 0) ));
+  let mut listed_nodes : Vec<ListedNode> = Vec::new ();
+  for (_, title, entry) in &others {
+    if listed_nodes . len () == MAX_LISTED_TITLES { break; }
+    if listed_nodes . iter () . any ( |node| node . gnid == entry . gnid ) { continue; }
+    listed_nodes . push ( ListedNode { title   : title . iter () . collect (),
+                                       gnid    : entry . gnid . clone (),
+                                       skgrepo : entry . skgrepo . clone () } ); }
+  let mut titles : Vec<Vec<char>> =
+    others . into_iter () . map ( |(_, title, _)| title ) . collect ();
+  titles . dedup ();
+  let offered_count : usize = titles . len ();
+  let listed : Vec<String> = titles . into_iter ()
     . take (MAX_LISTED_TITLES)
-    . map ( |(_, title)| title . into_iter () . collect () )
+    . map ( |title| title . into_iter () . collect () )
     . collect ();
-  TitleCompletion { completed, exact_gnids, exact_title, listed, offered_count } }
+  TitleCompletion { completed, exact_gnids, exact_title, listed, offered_count, listed_nodes } }
 
 /// How the typed text stands in an offered title, the order the
 /// titles are listed in.

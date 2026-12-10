@@ -98,7 +98,8 @@ fn completion_extends_lists_and_names_the_exact_title (
   let extended : String = ask ( &mut s, "complete title", &[ ("text", "a"), ("extend", "true") ]);
   assert_eq! ( extended,
     "((response-type complete-title) (completed ax) (exact-ids (ax)) (exact-title ax) \
-     (listed (axb \"axd theirs\" \"nj ax\")) (offered-count \"3\"))" );
+     (listed (axb \"axd theirs\" \"nj ax\")) (offered-count \"3\") \
+     (listed-nodes ((axb axb mine) (\"axd theirs\" t theirs) (\"nj ax\" njax mine))))" );
   let as_typed : String = ask ( &mut s, "complete title", &[ ("text", "a") ]);
   assert! ( as_typed . contains ("(completed a) (exact-ids ())")
             && as_typed . contains ("(listed (ax axb \"axd theirs\" \"nj ax\"))"), "{}", as_typed );

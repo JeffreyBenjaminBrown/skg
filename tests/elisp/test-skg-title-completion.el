@@ -191,6 +191,42 @@ makes the node though no title was asked about."
         (skg--title-act "ax" nil 'create)
         (should (equal visited "n2"))))))
 
+(ert-deftest test-skg-title-menu-tells-apart-and-goes-to-the-node-chosen ()
+  "A title two nodes share is listed once per node, each line naming
+its node's home skgrepo; choosing a line goes to that node, asking
+nothing, though the title is shared; and C-n chooses a node as the
+menu does, until typing changes the text."
+  (let ((visited nil))
+    (cl-letf (((symbol-function 'skg-goto-by-id) (lambda (gnid &rest _) (setq visited gnid)))
+              ((symbol-function 'skg-find-menu) (lambda (&rest _) (error "searched"))))
+      (test-skg-title--with-answers
+          '(((response-type complete-title) (completed "no") (exact-ids ())
+             (listed ("notes" "notes on x")) (offered-count "2")
+             (listed-nodes (("notes" "c" "main") ("notes on x" "a" "main")
+                            ("notes on x" "b" "theirs")))))
+        (with-temp-buffer
+          (insert "no")
+          (cl-letf (((symbol-function 'minibuffer-contents)
+                     (lambda () (buffer-string)))
+                    ((symbol-function 'delete-minibuffer-contents)
+                     (lambda () (erase-buffer))))
+            (setq skg--title-offered nil skg--title-index nil skg--title-chosen-gnid nil)
+            (add-hook 'after-change-functions #'skg--title-forget-choice nil t)
+            (skg-title-next)
+            (should (equal skg--title-chosen-gnid "c"))
+            (should (equal (test-skg-title--listed)
+                           '("notes" "notes on x  ⌂:main" "notes on x  ⌂:theirs")))
+            (skg-title-next)
+            (skg-title-next)
+            (should (equal (buffer-string) "notes on x"))
+            (should (equal skg--title-chosen-gnid "b"))
+            (insert " ")
+            (should-not skg--title-chosen-gnid))))
+      (test-skg-title--with-answers '()
+        (skg--title-act "notes on x" nil nil "b")
+        (should (equal visited "b"))
+        (should-not requests)))))
+
 (provide 'test-skg-title-completion)
 
 ;;; test-skg-title-completion.el ends here
