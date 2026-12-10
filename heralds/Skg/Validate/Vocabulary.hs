@@ -4,12 +4,8 @@
 -- export list is the list of linguistic gaps. 'heralds/validation-draft.org'
 -- says what each would ask of the server.
 module Skg.Validate.Vocabulary
-  ( -- * What a rule says
-    Problem (..)
-  , refuse
-  , refuseAll
-    -- * GAP A: the save's two forests
-  , Save
+  ( -- * GAP A: the save's two forests
+    Save
   , saved
   , baseline
   , drawnAs
@@ -48,18 +44,6 @@ module Skg.Validate.Vocabulary
 
 import Skg.Herald.Query (Node (..), Query)
 import Skg.Herald.View (Viewnode)
-
--- | What a rule finds: the headlines to name, and what to say.
-data Problem = Problem
-  { problemAt :: [Viewnode]
-  , problemSays :: String
-  }
-
-refuse :: Viewnode -> String -> Problem
-refuse v = Problem [v]
-
-refuseAll :: [Viewnode] -> String -> Problem
-refuseAll = Problem
 
 gap :: String -> a
 gap name = error ("Skg.Validate.Vocabulary: no server support yet for " ++ name)

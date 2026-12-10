@@ -1,69 +1,23 @@
-{-# LANGUAGE LambdaCase #-}
--- | DRAFT, not wired to the server. Save validation, as the rules the
--- Rust server checks ('server/from_text/', 'server/types/errors.rs'),
--- written in the herald DSL plus the words 'Skg.Validate.Vocabulary'
--- adds. Each rule is named for the Rust error it raises. What the Rust
--- does that no rule here can affect is listed in
--- 'heralds/validation-draft.org'.
-module Skg.Validate.Rules
-  ( validate
-  , Rule
-    -- * The buffer's shape
-  , grammar
-  , localStructure
-  , occurrenceSkgrepos
-    -- * Headlines against each other
-  , multipleDefiningViewnodes
-  , ambiguousDeletion
-  , contradictoryProcessedRequests
-  , editableViewRequests
-  , viewRoots
-  , relRepoRequestsNoSaveReads
-  , bodyOfNonVognode
-  , editRequestOnWriteProtected
-  , emptyTitle
-    -- * Headlines against the graph
-  , idFolderEdited
-  , inPlaceOfMismatch
-  , nodeMergeRequests
-  , editedWriteProtected
-  , flagsSurfaceEdited
-  , foreignMemberAsSuch
-    -- * Against the baseline
-  , mirroredContentEdits
-  , madeEditableByTheirLines
-  , changedSinceRendered
-  , renderedUnderAnotherRestriction
-    -- * Against the plan
-  , foreignWrites
-  , mergeForeign
-  , flagEdits
-  , moveAndMerge
-  , deleteAndMerge
-  , recordsLandingRestricted
-  , followSkgrepos
-  , reservedTitle
-    -- * Against the graph the save would leave
-  , followRules
-  ) where
+-- | DRAFT, not wired to the server. Save validation: the rules the Rust
+-- server checks ('server/from_text/', 'server/types/errors.rs'), each
+-- named for the Rust error it raises, written with 'Skg.Validate.Check'
+-- over the words of 'Skg.Validate.Headline' and 'Skg.Validate.Vocabulary'.
+-- What the Rust does that no rule here can affect: 'heralds/validation-draft.org'.
+module Skg.Validate.Rules (validate, grammar) where
 
-import Control.Monad (filterM, forM)
-import Control.Applicative ((<|>))
+import Control.Monad (filterM, unless)
 import Data.List (group, nub, sort)
-import qualified Data.Map as Map
-import Data.Maybe (catMaybes, isNothing, mapMaybe)
-import Skg.Herald.Query (Node (..), Query, aliases, containers, content, extraIds, flags, follows, hides, isMine, skgrepo)
-import qualified Skg.Herald.Query
-import Skg.Herald.Sexp (Sexp (..), firstChildLabeled, hasAtom)
-import Skg.Herald.View (Viewnode, children, kind, metadata, node, parent, vnid)
-import Skg.Validate.Vocabulary
-
--- | A rule reads the save and says what is wrong with it.
-type Rule = Save -> Query [Problem]
+import Data.Maybe (isNothing, mapMaybe)
+import Skg.Herald.Query (Node (..), aliases, containers, content, extraIds, flags, follows, followers, hides, isMine, skgrepo)
+import Skg.Herald.View (Viewnode, children, kind, node, parent, vnid)
+import Skg.Validate.Check
+import Skg.Validate.Headline
+import Skg.Validate.Vocabulary hiding (followers)
+import qualified Skg.Validate.Vocabulary as Plan
 
 -- | Every rule, in the order the Rust checks them.
 validate :: Rule
-validate s = concat <$> mapM ($ s)
+validate = mconcat
   [ renderedUnderAnotherRestriction
   , bodyOfNonVognode, editRequestOnWriteProtected
   , multipleDefiningViewnodes, ambiguousDeletion, contradictoryProcessedRequests
@@ -76,114 +30,17 @@ validate s = concat <$> mapM ($ s)
   , followSkgrepos, reservedTitle
   , followRules ]
 
-----------------------------------------------------------------------
--- Reading a headline's metadata. All of this the DSL can already say.
-
-everyHeadline :: [Viewnode] -> [Viewnode]
-everyHeadline = concatMap (\v -> v : everyHeadline (children v))
-
-isOccurrence, isWriteProtected, isEditable :: Viewnode -> Bool
-isOccurrence v = kind v == "node"
-isWriteProtected v = hasAtom "writeProtected" (metadata v)
-isEditable v = isOccurrence v && not (isWriteProtected v)
-
-isVognode :: Viewnode -> Bool
-isVognode v = kind v `elem` ["node", "ghost", "unknown", "restricted"]
-
--- | The headline's edit request, by its head: "delete", "merge", ...
-editRequest :: Viewnode -> Maybe Sexp
-editRequest v = firstChildLabeled "editRequest" (metadata v) >>= \case
-  List [_, request] -> Just request
-  _ -> Nothing
-
-requestHead :: Sexp -> String
-requestHead (Atom a) = a
-requestHead (List (Atom a : _)) = a
-requestHead _ = ""
-
-requests :: String -> Viewnode -> Bool
-requests what v = maybe False ((== what) . requestHead) (editRequest v)
-
-mergeTarget :: Viewnode -> Maybe Node
-mergeTarget v = editRequest v >>= \case
-  List [Atom "merge", Atom g] -> Just (Node g)
-  List [Atom "merge", Str g] -> Just (Node g)
-  _ -> Nothing
-
-viewRequests :: Viewnode -> [String]
-viewRequests v = [ a | Just (List (_ : as)) <- [firstChildLabeled "viewRequests" (metadata v)]
-                     , Atom a <- as ]
-
-inPlaceOf :: Viewnode -> Maybe Node
-inPlaceOf v = firstChildLabeled "inPlaceOf" (metadata v) >>= \case
-  List [_, Atom g] -> Just (Node g)
-  List [_, Str g] -> Just (Node g)
-  _ -> Nothing
-
-nodeRepo :: Viewnode -> Maybe String
-nodeRepo v = do
-  repos <- firstChildLabeled "skgRepos" (metadata v)
-  List [_, Atom r] <- firstChildLabeled "nodeRepo" repos
-  pure r
-
-hasRelRepoRequest :: Viewnode -> Bool
-hasRelRepoRequest = requests "relRepo"
-
--- | Whether the headline claims membership in its parent: it carries no
--- 'noClaim', and its parent reads its children's claims.
-claims :: Viewnode -> Bool
-claims v = not (hasAtom "noClaim" (metadata v)) && maybe False readsClaims (parent v)
-  where
-    readsClaims p
-      | isEditable p = True
-      | kind p `elem` writeProtectedFolders = False
-      | otherwise = isFolderKind (kind p) && maybe False isEditable (parent p)
-
--- | The folders whose members claim nothing ('folderIsWriteProtected'
--- reads this from 'shared/metadata-fields.json' in the herald tables).
-writeProtectedFolders :: [String]
-writeProtectedFolders =
-  [ "idFolder", "flagsFolder", "mirroredContentFolder", "hiddenMirroredContentFolder"
-  , "integratedMirroredContentFolder", "acquiredByFolder", "acquiredFolder", "illegalEditFolder"
-  , "integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder" ]
-
-isFolderKind :: String -> Bool
-isFolderKind k = k `elem` folderKinds
-
-folderKinds :: [String]
-folderKinds =
-  [ "aliasFolder", "idFolder", "flagsFolder", "flockFolder", "hiderFolder", "hiddenFolder"
-  , "integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"
-  , "hiddenOutsideOfFollowPartnersFolder", "mirroredContentFolder"
-  , "hiddenMirroredContentFolder", "integratedMirroredContentFolder", "containerFolder"
-  , "mentionerFolder", "acquiredByFolder", "acquiredFolder", "illegalEditFolder" ]
-
--- | The headlines of the save grouped by the node they show, in buffer order.
-byNode :: [Viewnode] -> [(Node, [Viewnode])]
-byNode vs = [ (n, [ v | v <- vs, node v == Just n ]) | n <- nub (mapMaybe node vs) ]
-
-pureProblems :: [Problem] -> Query [Problem]
-pureProblems = pure
+anywhere :: Viewnode -> Bool
+anywhere = const True
 
 ----------------------------------------------------------------------
--- The buffer's shape ('local.rs'): which kind of headline may stand
--- under which, which must be unique among its siblings, and which may
--- not hold two claiming children for one node. A table, where the Rust
--- has a function per kind.
+-- The buffer's shape ('local.rs'): a table, where the Rust has a
+-- function per kind. Per kind: the kinds its parent may be (Nothing:
+-- any), the kinds its claiming children may be, whether it is unique
+-- among its siblings, whether two of its claiming children may stand
+-- for one node.
 
-data Shape = Shape
-  { parentsMayBe :: Maybe [String]   -- ^ Nothing: any parent
-  , childrenMayBe :: Maybe [String]  -- ^ of its claiming children; Nothing: any
-  , uniqueAmongSiblings :: Bool
-  , distinctMembers :: Bool          -- ^ no two claiming children for one node
-  }
-
-members, membersOrGhosts :: [String]
-members = ["node", "tombstone", "restricted", "unknown"]
-membersOrGhosts = "ghost" : members
-
-vognodes :: [String]
-vognodes = ["node", "ghost", "restricted", "unknown"]
+data Shape = Shape (Maybe [String]) (Maybe [String]) Bool Bool
 
 grammar :: [(String, Shape)]
 grammar =
@@ -195,465 +52,354 @@ grammar =
   , ("idFolder",    Shape (Just ["node"]) (Just ["id", "tombstone"]) True False)
   , ("flockFolder", Shape (Just ["node"]) (Just (membersOrGhosts ++ ["hiddenOutsideOfFollowPartnersFolder"])) True True)
   , ("hiddenOutsideOfFollowPartnersFolder", Shape (Just ["flockFolder"]) (Just members) True True)
-  , ("mirroredContentFolder", Shape (Just ["node"])
-      (Just (members ++ ["hiddenMirroredContentFolder", "integratedMirroredContentFolder"])) True True)
-  , ("hiddenMirroredContentFolder", Shape (Just ["mirroredContentFolder"]) (Just members) True True)
-  , ("integratedMirroredContentFolder", Shape (Just ["mirroredContentFolder"]) (Just members) True True)
+  , ("mirroredContentFolder", Shape (Just ["node"]) (Just (members ++ drop 1 mirroredContentKinds)) True True)
   , ("acquiredByFolder", Shape (Just ["ghost"]) (Just membersOrGhosts) True False)
   , ("acquiredFolder", Shape (Just ["node"]) (Just membersOrGhosts) True False)
   , ("illegalEditFolder", Shape (Just ["node"]) (Just vognodes) True False)
   , ("oldText",     Shape (Just vognodes) (Just ["bodyDiff"]) True False)
   , ("bodyDiff",    Shape (Just ["oldText"]) (Just []) False False)
-  , ("homeSkgrepoMove", Shape (Just vognodes) (Just []) True False)
-  , ("relRepoMove", Shape (Just vognodes) (Just []) True False)
-  , ("otherChanges", Shape (Just vognodes) (Just []) True False)
   , ("node",        Shape Nothing Nothing False True)
-  , ("ghost",       Shape Nothing (Just (vognodes ++ ["acquiredByFolder"])) False True)
-  ] ++
-  [ (f, Shape (Just ["node"]) (Just membersOrGhosts) True True)
-  | f <- ["hiderFolder", "hiddenFolder", "containerFolder", "mentionerFolder"] ] ++
-  [ (f, Shape (Just ["node"]) (Just members) True True)  -- under a member as such of a flock folder
-  | f <- ["integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"] ]
+  , ("ghost",       Shape Nothing (Just (vognodes ++ ["acquiredByFolder"])) False True) ]
+  ++ [ (f, Shape (Just ["mirroredContentFolder"]) (Just members) True True) | f <- drop 1 mirroredContentKinds ]
+  ++ [ (f, Shape (Just ["node"]) (Just membersOrGhosts) True True) | f <- relationFolders ]
+  ++ [ (f, Shape (Just ["node"]) (Just members) True True)
+     | f <- ["integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"] ]
+  ++ [ (f, Shape (Just vognodes) (Just []) True False) | f <- ["homeSkgrepoMove", "relRepoMove", "otherChanges"] ]
 
--- | LocalStructureViolation, and the mirrored-content subfolder that
--- stands outside its folder (MirroredContentEdit SubfolderOutsideItsFolder).
+-- | LocalStructureViolation (and a mirrored-content subfolder outside its folder).
 localStructure :: Rule
-localStructure s = pureProblems (concatMap check (everyHeadline (saved s)))
+localStructure = everywhere anywhere $ \v -> do
+  let k = kind v
+      claiming = filter claims (children v)
+  case lookup k grammar of
+    Nothing -> pure ()
+    Just (Shape parents kids unique distinct) -> do
+      refuseIf (maybe False (\ps -> maybe True (`notElem` ps) (parentKind v)) parents) v
+        (k ++ " must have a parent of kind " ++ maybe "" unwords parents ++ ".")
+      refuseIf (maybe False (\ks -> any ((`notElem` ks) . kind) claiming) kids) v
+        (k ++ "'s claiming children may only be " ++ maybe "" unwords kids ++ ".")
+      refuseIf (unique && length (siblingsOfKind v) > 1) v (k ++ " must be unique among its siblings.")
+      refuseIf (distinct && hasDuplicates (mapMaybe collected claiming)) v
+        ("Two claiming children of this " ++ k ++ " stand for one node; only one may claim.")
+  refuseIf (isOccurrence v && isNothing (node v)) v "Occurrence must have an ID."
+  refuseIf (isVognode v && any (misplacedUnder v) (children v)) v
+    ("This " ++ k ++ " has a child whose structure belongs elsewhere.")
+  refuseIf (requests "restoreRel" v && not (restoreRelMayStand v)) v
+    "A restoreRel request stands only on a removed member."
   where
-    check v = case lookup (kind v) grammar of
-      Nothing -> []
-      Just shape -> catMaybes
-        [ case parentsMayBe shape of
-            Just ps | maybe True ((`notElem` ps) . kind) (parent v) ->
-              Just (refuse v (kind v ++ " must have a parent of kind " ++ unwords ps ++ "."))
-            _ -> Nothing
-        , case childrenMayBe shape of
-            Just cs | any ((`notElem` cs) . kind) (filter claims (children v)) ->
-              Just (refuse v (kind v ++ "'s claiming children may only be " ++ unwords cs ++ "."))
-            _ -> Nothing
-        , if uniqueAmongSiblings shape
-             && length [ c | Just p <- [parent v], c <- children p, kind c == kind v ] > 1
-            then Just (refuse v (kind v ++ " must be unique among its siblings."))
-            else Nothing
-        , if distinctMembers shape
-             && hasDuplicates (mapMaybe collected (filter claims (children v)))
-            then Just (refuse v ("Two claiming children of this " ++ kind v ++ " stand for one node; only one may claim."))
-            else Nothing
-        , if isOccurrence v && isNothing (node v)
-            then Just (refuse v "Occurrence must have an ID.") else Nothing
-        , if isVognode v && any (misplacedUnder v) (children v)
-            then Just (refuse v ("This " ++ kind v ++ " has a child whose structure belongs elsewhere."))
-            else Nothing
-        , if requests "restoreRel" v && not (restoreRelMayStand v)
-            then Just (refuse v "A restoreRel request stands only on a removed member.")
-            else Nothing ]
     misplacedUnder p c =
       kind c `elem` ["forestRoot", "alias", "id", "flag", "hiddenOutsideOfFollowPartnersFolder"]
       || (kind c `elem` ["integratedElsewhereFolder", "hiddenInFollowPartnerFolder", "hiddenByFollowerFolder"]
-          && fmap kind (parent p) /= Just "flockFolder")
+          && parentKind p /= Just "flockFolder")
     restoreRelMayStand v = case parent v of
-      Just p | kind p `elem` ["hiderFolder", "hiddenFolder", "containerFolder", "mentionerFolder", "flockFolder"] -> True
+      Just p | kind p `elem` ("flockFolder" : relationFolders) -> True
              | isVognode p -> not (claims v) && not (inContainerwardChain v)
       _ -> False
 
--- | The node a claiming child adds to its parent's list: the original a
--- mirror stands in place of, else its own.
-collected :: Viewnode -> Maybe Node
-collected v = inPlaceOf v <|> node v
-
--- | Whether the diff view draws this headline as a link of the
--- containerward chain ('stands_in_containerward_chain'): a fact of the
--- headline's '(view ...)' the draft assumes the server would write.
-inContainerwardChain :: Viewnode -> Bool
-inContainerwardChain v = maybe False (hasAtom "containerwardChain") (firstChildLabeled "view" (metadata v))
-
--- | Each occurrence's home skgrepo is one the config names.
-occurrenceSkgrepos :: Rule
-occurrenceSkgrepos s = fmap concat $ forM [ v | v <- everyHeadline (saved s), isOccurrence v ] $ \v ->
-  case nodeRepo v of
-    Nothing -> pure [refuse v "Occurrence must have a repo that exists in the config."]
-    Just r -> do
-      ok <- configured r
-      pure [ refuse v "Occurrence must have a repo that exists in the config." | not ok ]
-
 hasDuplicates :: Ord a => [a] -> Bool
-hasDuplicates xs = any ((> 1) . length) (group (sort xs))
+hasDuplicates = any ((> 1) . length) . group . sort
 
-----------------------------------------------------------------------
--- Headlines against each other ('validate_tree.rs',
--- 'contradictory_instructions.rs', 'viewnode_metadata.rs').
-
--- | Two editable occurrences of one node both define its content.
-multipleDefiningViewnodes :: Rule
-multipleDefiningViewnodes s = pureProblems
-  [ refuseAll vs ("Node " ++ g ++ " has more than one editable occurrence.")
-  | (Node g, vs) <- byNode (filter isEditable (everyHeadline (saved s))), length vs > 1 ]
-
--- | One editable occurrence of a node asks to delete it, another not.
-ambiguousDeletion :: Rule
-ambiguousDeletion s = pureProblems
-  [ refuseAll vs ("Node " ++ g ++ " is both deleted and kept.")
-  | (Node g, vs) <- byNode (filter isEditable (everyHeadline (saved s)))
-  , any (requests "delete") vs, not (all (requests "delete") vs) ]
-
-contradictoryProcessedRequests :: Rule
-contradictoryProcessedRequests s = do
-  let hs = everyHeadline (saved s)
-  asked <- forM hs (\v -> map (\(leaf, p) -> (leaf, (p, v))) <$> processedRequests v)
-  let byLeaf = Map.fromListWith (++) [ (leaf, [pv]) | (leaf, pv) <- concat asked ]
-  pure [ refuseAll (nubOn vnid (map snd pvs)) ("One headline marks " ++ leaf ++ " processed and another unprocessed.")
-       | (leaf, pvs) <- Map.toList byLeaf, any fst pvs, not (all fst pvs) ]
-
-nubOn :: Eq b => (a -> b) -> [a] -> [a]
-nubOn f = foldr (\x acc -> if any ((== f x) . f) acc then acc else x : acc) [] . reverse
-
-editableViewRequests :: Rule
-editableViewRequests s = pureProblems $
-  [ refuseAll vs ("More than one occurrence of " ++ g ++ " asks for an editable view.")
-  | (Node g, vs) <- byNode (filter (elem "editableView" . viewRequests) hs), length vs > 1 ] ++
-  [ refuse v "One occurrence asks to be both write-protected and editable."
-  | v <- hs, "editableView" `elem` viewRequests v
-  , any (`elem` viewRequests v) ["writeProtectedView", "writeProtectedSubtreeView"] ]
-  where hs = filter isOccurrence (everyHeadline (saved s))
+occurrenceSkgrepos :: Rule
+occurrenceSkgrepos = everywhere isOccurrence $ \v -> do
+  ok <- maybe (pure False) (graph . configured) (nodeRepo v)
+  refuseIf (not ok) v "Occurrence must have a repo that exists in the config."
 
 viewRoots :: Rule
-viewRoots s = pureProblems
-  [ refuse v "View roots must be Occurrences, tombstones, restricted viewnodes, unknown viewnodes or ghosts."
-  | v <- saved s, kind v `notElem` ("tombstone" : vognodes) ]
+viewRoots = do
+  roots <- fromSave saved
+  forEach roots $ \v -> refuseIf (kind v `notElem` ("tombstone" : vognodes)) v
+    "View roots must be Occurrences, tombstones, restricted viewnodes, unknown viewnodes or ghosts."
 
--- | A relRepo request no save reads: on a flock-folder member that
--- claims nothing, or on a write-protected occurrence no editable
--- occurrence collects.
+----------------------------------------------------------------------
+-- Headlines against each other.
+
+multipleDefiningViewnodes :: Rule
+multipleDefiningViewnodes = perNode isEditable $ \n vs ->
+  refuseAllIf (length vs > 1) vs ("Node " ++ gnid n ++ " has more than one editable occurrence.")
+
+ambiguousDeletion :: Rule
+ambiguousDeletion = perNode isEditable $ \n vs ->
+  refuseAllIf (any (requests "delete") vs && not (all (requests "delete") vs)) vs
+    ("Node " ++ gnid n ++ " is both deleted and kept.")
+
+contradictoryProcessedRequests :: Rule
+contradictoryProcessedRequests = do
+  roots <- fromSave saved
+  let hs = preorder roots
+  asked <- graph (traverse processedRequests hs)
+  let named = [ (leaf, processed, v) | (v, leaves) <- zip hs asked, (leaf, processed) <- leaves ]
+  forEach (nub [ l | (l, _, _) <- named ]) $ \leaf -> do
+    let these = [ (p, v) | (l, p, v) <- named, l == leaf ]
+    refuseAllIf (any fst these && not (all fst these)) (map snd these)
+      ("One headline marks " ++ leaf ++ " processed and another unprocessed.")
+
+editableViewRequests :: Rule
+editableViewRequests = do
+  perNode (elem "editableView" . viewRequests) $ \n vs ->
+    refuseAllIf (length vs > 1) vs ("More than one occurrence of " ++ gnid n ++ " asks for an editable view.")
+  everywhere (elem "editableView" . viewRequests) $ \v ->
+    refuseIf (any (`elem` viewRequests v) ["writeProtectedView", "writeProtectedSubtreeView"]) v
+      "One occurrence asks to be both write-protected and editable."
+
+-- | A relRepo request no save reads.
 relRepoRequestsNoSaveReads :: Rule
-relRepoRequestsNoSaveReads s = pureProblems $
-  [ refuse v "relRepo request on a member of a flock folder that claims nothing."
-  | v <- hs, hasRelRepoRequest v, not (claims v), fmap kind (parent v) == Just "flockFolder" ] ++
-  [ refuse v "relRepo request on a write-protected node that no editable node collects."
-  | v <- hs, hasRelRepoRequest v, isWriteProtected v, not (readByASave v)
-  , fmap kind (parent v) /= Just "flockFolder" || claims v ]
+relRepoRequestsNoSaveReads = everywhere (\v -> isOccurrence v && requests "relRepo" v) $ \v -> do
+  let inFlock = parentKind v == Just "flockFolder"
+  refuseIf (inFlock && not (claims v)) v "relRepo request on a member of a flock folder that claims nothing."
+  refuseIf (isWriteProtected v && not (readByASave v) && (claims v || not inFlock)) v
+    "relRepo request on a write-protected node that no editable node collects."
   where
-    hs = filter isOccurrence (everyHeadline (saved s))
     readByASave v = claims v && case parent v of
       Just p | isOccurrence p -> saveEligible p
              | kind p == "flockFolder" -> maybe False saveEligible (parent p)
       _ -> False
-    saveEligible p = isEditable p && not (requests "delete" p)
-                     && fmap kind (parent p) /= Just "flockFolder"
+    saveEligible p = isEditable p && not (requests "delete" p) && parentKind p /= Just "flockFolder"
 
--- | Body text under a headline that saves none (an alias, a folder).
 bodyOfNonVognode :: Rule
-bodyOfNonVognode s = pureProblems
-  [ refuse v ("A " ++ kind v ++ " has no body; its text would be lost.")
-  | v <- everyHeadline (saved s), not (isVognode v)
-  , maybe False (not . null) (headlineBody v) ]
+bodyOfNonVognode = everywhere (not . isVognode) $ \v ->
+  refuseIf (maybe False (not . null) (headlineBody v)) v ("A " ++ kind v ++ " has no body; its text would be lost.")
 
 editRequestOnWriteProtected :: Rule
-editRequestOnWriteProtected s = pureProblems
-  [ refuse v "A write-protected node cannot carry a delete or merge request; visit an editable view of it first."
-  | v <- everyHeadline (saved s), isVognode v, not (isEditable v)
-  , any (`requests` v) ["delete", "merge", "flag", "stripAttribution"] ]
+editRequestOnWriteProtected = everywhere (\v -> isVognode v && not (isEditable v)) $ \v ->
+  refuseIf (any (`requests` v) ["delete", "merge", "flag", "stripAttribution"]) v
+    "A write-protected node cannot carry a delete or merge request; visit an editable view of it first."
 
 emptyTitle :: Rule
-emptyTitle s = pureProblems
-  [ refuse v "Editable node has an empty title."
-  | v <- everyHeadline (saved s), isEditable v, not (requests "delete" v)
-  , all (== ' ') (headlineTitle v) ]
+emptyTitle = everywhere (\v -> isEditable v && not (requests "delete" v)) $ \v ->
+  refuseIf (all (== ' ') (headlineTitle v)) v "Editable node has an empty title."
 
 ----------------------------------------------------------------------
 -- Headlines against the graph.
 
--- | An ID folder must still list every ID of its recorder.
 idFolderEdited :: Rule
-idFolderEdited s = fmap concat $ forM folders $ \(f, p, n) -> do
-  known <- exists n
-  ids <- extraIds n
-  let real = let Node g = n in g : ids
-      listed = [ g | c <- children f, kind c == "id", Just (Node g) <- [node c] ]
-  pure [ refuse p "An ID was removed from the ID folder; edit the .skg file to remove an ID."
-       | not known || any (`notElem` listed) real ]
-  where
-    folders = [ (f, p, n) | f <- everyHeadline (saved s), kind f == "idFolder"
-                          , Just p <- [parent f], isOccurrence p, Just n <- [node p] ]
+idFolderEdited = everywhereWith (folderOfANode "idFolder") $ \f (p, n) -> do
+  known <- graph (exists n)
+  ids <- graph (extraIds n)
+  let listed = [ gnid m | c <- children f, kind c == "id", Just m <- [node c] ]
+  refuseIf (not known || any (`notElem` listed) (gnid n : ids)) p
+    "An ID was removed from the ID folder; edit the .skg file to remove an ID."
 
--- | '(inPlaceOf N)' only on a mirror of N, judged unrestricted.
+-- | A folder of kind K under an occurrence: the occurrence and its node.
+folderOfANode :: String -> Viewnode -> Maybe (Viewnode, Node)
+folderOfANode k f = do
+  p <- parent f
+  n <- node p
+  if kind f == k && isOccurrence p then Just (p, n) else Nothing
+
 inPlaceOfMismatch :: Rule
-inPlaceOfMismatch s = fmap concat $ forM bearers $ \(v, bearer, original) -> do
-  ok <- unrestricted (isMirrorOf bearer original)
-  if ok then pure [] else do
-    shown <- mirrorShownFor v original
-    pure [refuse v ("(inPlaceOf " ++ gnidOf original ++ ") was not drawn here; the mirror shown would be "
-                    ++ maybe "none" gnidOf shown ++ ".")]
-  where
-    bearers = [ (v, b, o) | v <- everyHeadline (saved s), Just o <- [inPlaceOf v], Just b <- [node v] ]
+inPlaceOfMismatch = everywhereWith (\v -> (,) <$> node v <*> inPlaceOf v) $ \v (bearer, original) -> do
+  ok <- graph (unrestricted (isMirrorOf bearer original))
+  unless ok $ do
+    shown <- graph (mirrorShownFor v original)
+    refuse v ("(inPlaceOf " ++ gnid original ++ ") was not drawn here; the mirror shown would be "
+              ++ maybe "none" gnid shown ++ ".")
 
-gnidOf :: Node -> String
-gnidOf (Node g) = g
-
--- | Both merge nodes occurrences with IDs, distinct, in the graph; no
--- node both acquirer and acquiree, nor in two merges.
 nodeMergeRequests :: Rule
-nodeMergeRequests s = do
-  let pairs = [ (v, a, b) | v <- everyHeadline (saved s), requests "merge" v
-                          , Just a <- [node v], Just b <- [mergeTarget v] ]
+nodeMergeRequests = do
+  roots <- fromSave saved
+  let pairs = [ (v, a, b) | v <- preorder roots, Just a <- [node v], Just b <- [mergeTarget v] ]
       involved = concat [ [a, b] | (_, a, b) <- pairs ]
-  missing <- fmap concat $ forM pairs $ \(v, a, b) -> do
-    ea <- exists a
-    eb <- exists b
-    pure [ refuse v "Both merge nodes must already be in the graph." | not (ea && eb) ]
-  pure $ missing ++
-    [ refuse v "A node cannot merge with itself." | (v, a, b) <- pairs, a == b ] ++
-    [ refuse v "A node can take part in only one merge."
-    | (v, a, b) <- pairs, length (filter (`elem` [a, b]) involved) > 2 ]
+  forEach pairs $ \(v, a, b) -> do
+    known <- graph (and <$> traverse exists [a, b])
+    refuseIf (not known) v "Both merge nodes must already be in the graph."
+    refuseIf (a == b) v "A node cannot merge with itself."
+    refuseIf (length (filter (`elem` [a, b]) involved) > 2) v "A node can take part in only one merge."
 
--- | A write-protected occurrence must say what the graph says: title
--- (as the note reads, or as the baseline drew it), home skgrepo, aliases.
+-- | A write-protected occurrence says what the graph says, or what the
+-- baseline drew.
 editedWriteProtected :: Rule
-editedWriteProtected s = fmap concat $ forM wps $ \(v, n) -> do
-  asItReads <- readsAs n
-  home <- skgrepo n
-  as <- aliases n
-  let drawn = drawnAs s v
-      titleOk = headlineTitle v == asItReads || fmap headlineTitle drawn == Just (headlineTitle v)
-      homeOk = maybe True (\r -> r == home || (drawn >>= nodeRepo) == Just r) (nodeRepo v)
-      shownAliases = [ headlineTitle a | f <- children v, kind f == "aliasFolder", a <- children f ]
-      aliasesOk = null shownAliases && not (any ((== "aliasFolder") . kind) (children v))
-                  || shownAliases == as
-  pure [ refuse v ("This write-protected occurrence differs from the graph; edit it where it is editable.")
-       | not (titleOk && homeOk && aliasesOk) ]
-  where wps = [ (v, n) | v <- everyHeadline (saved s), isOccurrence v, isWriteProtected v, Just n <- [node v] ]
+editedWriteProtected = everywhereWith (node `onlyWhere` (\v -> isOccurrence v && isWriteProtected v)) $ \v n -> do
+  asItReads <- graph (readsAs n)
+  home <- graph (skgrepo n)
+  as <- graph (aliases n)
+  drawn <- fromSave (`drawnAs` v)
+  let titleOk = headlineTitle v `elem` (asItReads : map headlineTitle (maybe [] pure drawn))
+      homeOk = maybe True (`elem` (home : maybe [] (maybe [] pure . nodeRepo) drawn)) (nodeRepo v)
+      aliasFolders = filter ((== "aliasFolder") . kind) (children v)
+      aliasesOk = null aliasFolders || map headlineTitle (concatMap children aliasFolders) == as
+  refuseIf (not (titleOk && homeOk && aliasesOk)) v
+    "This write-protected occurrence differs from the graph; edit it where it is editable."
 
--- | A flags folder, server-owned, must show the node's flags.
 flagsSurfaceEdited :: Rule
-flagsSurfaceEdited s = fmap concat $ forM folders $ \(p, f, n) -> do
-  fs <- flags n
-  let shown = sort [ headlineTitle c | c <- children f, kind c == "flag" ]
-  pure [ refuse p "The flags folder differs from the node's flags; use the flag request instead."
-       | shown /= sort fs ]
-  where folders = [ (p, f, n) | f <- everyHeadline (saved s), kind f == "flagsFolder"
-                              , Just p <- [parent f], Just n <- [node p] ]
+flagsSurfaceEdited = everywhereWith (folderOfANode "flagsFolder") $ \f (p, n) -> do
+  fs <- graph (flags n)
+  refuseIf (sort [ headlineTitle c | c <- children f, kind c == "flag" ] /= sort fs) p
+    "The flags folder differs from the node's flags; use the flag request instead."
+
+-- | A foreign note shown as a member as such of a flock folder keeps its
+-- title, and takes no new child ('validate_text_claims.rs',
+-- 'placed_children.rs'). Where the note is the user's, placing the new
+-- child in its list is the Rust's.
+foreignMemberAsSuch :: Rule
+foreignMemberAsSuch = everywhereWith (node `onlyWhere` (\v -> isEditable v && parentKind v == Just "flockFolder")) $ \v n -> do
+  mine <- graph (isMine n)
+  unless mine $ do
+    asItReads <- graph (readsAs n)
+    listed <- graph (content n)
+    refuseIf (headlineTitle v /= asItReads) v
+      "A foreign note shown as a member of a flock folder keeps its title; edit its follower."
+    refuseIf (any (`notElem` listed) (mapMaybe collected (filter claims (children v)))) v
+      "Cannot add a child under a foreign node shown as a member of a flock folder; view it as itself."
 
 ----------------------------------------------------------------------
 -- Against the baseline.
 
 madeEditableByTheirLines :: Rule
-madeEditableByTheirLines s = pureProblems
-  [ refuseAll vs "These occurrences were drawn write-protected; their marks were removed by hand. Ask for an editable view (C-c s e)."
-  | let vs = [ v | v <- everyHeadline (saved s), isEditable v
-                 , Just d <- [drawnAs s v], isWriteProtected d
-                 , "editableView" `notElem` viewRequests v ]
-  , not (null vs) ]
+madeEditableByTheirLines = do
+  roots <- fromSave saved
+  drawn <- fromSave drawnAs
+  let vs = [ v | v <- preorder roots, isEditable v, "editableView" `notElem` viewRequests v
+               , maybe False isWriteProtected (drawn v) ]
+  refuseAllIf (not (null vs)) vs
+    "These occurrences were drawn write-protected; their marks were removed by hand. Ask for an editable view (C-c s e)."
 
--- | The save would write over a change made after the buffer was drawn.
 changedSinceRendered :: Rule
-changedSinceRendered s = fmap concat $ forM [ w | w <- writes s, writeChanges w ] $ \w -> do
-  stale <- staleSince s (writeNode w)
-  pure [ refuseAll (writeFrom w) ("This note changed after the view was drawn: " ++ why ++ ". Refresh first.")
-       | Just why <- [stale] ]
+changedSinceRendered = do
+  ws <- fromSave writes
+  forEach (filter writeChanges ws) $ \w -> do
+    stale <- fromSave staleSince >>= \since -> graph (since (writeNode w))
+    forEach (maybe [] pure stale) $ \why ->
+      refuseAll (writeFrom w) ("This note changed after the view was drawn: " ++ why ++ ". Refresh first.")
 
 renderedUnderAnotherRestriction :: Rule
-renderedUnderAnotherRestriction s = pureProblems
-  [ refuseAll [] "This view was drawn under another skgrepo restriction; refresh it first."
-  | restrictionRenderedUnder s /= restrictionNow s ]
+renderedUnderAnotherRestriction = do
+  differs <- fromSave (\s -> restrictionRenderedUnder s /= restrictionNow s)
+  refuseAllIf differs [] "This view was drawn under another skgrepo restriction; refresh it first."
+
+-- | The mirrored-content folders ('mirrored_content_edits.rs'): nothing
+-- saves through them but two gestures, judged against the baseline.
+mirroredContentEdits :: Rule
+mirroredContentEdits = do
+  now <- preorder <$> fromSave saved
+  before <- preorder <$> fromSave baseline
+  let isMC = (`elem` mirroredContentKinds) . kind
+      nowFolders = filter isMC now
+      beforeFolders = filter isMC before
+      at f = do owner <- parent f >>= \p -> if kind f == "mirroredContentFolder" then Just p else parent p
+                n <- node owner
+                pure (kind f, n, isEditable owner)
+      pairs = [ (f, g) | f <- nowFolders, g <- beforeFolders, at f == at g ]
+      deleted c = node c `notElem` map node now
+      integrated f c = maybe False (\o -> isEditable o && any (\k -> node k == node c && claims k) (children o)) (parent f)
+      byGesture f c = kind f == "mirroredContentFolder" && isOccurrence c && (integrated f c || deleted c)
+      outside hs n = [ v | v <- hs, node v == n, not (any isMC (ancestorsOf v)) ]
+  -- Every folder matches one the baseline held, as a multiset.
+  forEach nowFolders $ \f -> refuseIf
+    (length (filter ((== at f) . at) nowFolders) > length (filter ((== at f) . at) beforeFolders)) f
+    (kind f ++ " was not drawn here.")
+  -- A matched folder shows what the baseline's did, in any order, but
+  -- for a member gone by a gesture; no subfolder is dismissed alone.
+  forEach pairs $ \(f, g) -> do
+    let extra = [ c | c <- children f, not (any (sameSubtree c) (children g)) ]
+        gone = [ c | c <- children g, not (any (sameSubtree c) (children f)) ]
+    refuseIf (not (null extra) || not (all (byGesture f) gone)) f
+      (kind f ++ " was changed in place; nothing saves through it.")
+    forEach [ sub | kind f == "mirroredContentFolder", sub <- children g, isMC sub
+                  , kind sub `notElem` map kind (children f) ] $ \sub ->
+      refuse f (kind sub ++ " was dismissed alone; dismiss its mirrored-content folder instead.")
+  -- A member the baseline showed directly stands outside the folders
+  -- only where it stood before, or once, integrated.
+  forEach (nub [ node c | g <- beforeFolders, c <- children g, isOccurrence c ]) $ \n -> do
+    let here = outside now n
+        integrations = [ v | v <- here, maybe False isEditable (parent v)
+                           , any ((== fmap vnid (parent v)) . fmap vnid . parent) nowFolders ]
+    forEach (take 1 here) $ \v ->
+      refuseIf (length here - length (outside before n) > min 1 (length integrations)) v
+        "A member of a mirrored-content folder was moved out; only integrating it under its note saves."
 
 ----------------------------------------------------------------------
 -- Against the plan ('validate.rs', 'follow.rs', 'supplement_from_disk.rs').
 
--- | No deleting, creating in, or moving to or from a foreign skgrepo.
--- (An edited foreign note is no error: it becomes a follower, which
--- 'followers' reports; that transformation is the Rust's.)
 foreignWrites :: Rule
-foreignWrites s = (++) <$> writesProblems <*> deletesProblems
-  where
-    writesProblems = fmap concat $ forM (writes s) $ \w -> do
-      homeOwned <- owned (writeHome w)
-      diskOwned <- maybe (pure True) owned (writeHomeOnDisk w)
-      let Node g = writeNode w
-      pure $
-        [ refuseAll (writeFrom w) ("Cannot create node " ++ g ++ " in foreign skgrepo " ++ writeHome w ++ ".")
-        | isNothing (writeHomeOnDisk w), not homeOwned ] ++
-        [ refuseAll (writeFrom w) ("Cannot move node " ++ g ++ " to or from a foreign skgrepo.")
-        | Just d <- [writeHomeOnDisk w], d /= writeHome w, not (homeOwned && diskOwned) ]
-    deletesProblems = fmap concat $ forM (deletes s) $ \d -> do
-      mine <- isMine (deleteNode d)
-      pure [ refuseAll (deleteFrom d) "Cannot delete a foreign node." | not mine ]
+foreignWrites = do
+  ws <- fromSave writes
+  forEach ws $ \w -> do
+    homeOwned <- graph (owned (writeHome w))
+    diskOwned <- graph (maybe (pure True) owned (writeHomeOnDisk w))
+    refuseAllIf (isNothing (writeHomeOnDisk w) && not homeOwned) (writeFrom w)
+      ("Cannot create node " ++ gnid (writeNode w) ++ " in foreign skgrepo " ++ writeHome w ++ ".")
+    refuseAllIf (maybe False (/= writeHome w) (writeHomeOnDisk w) && not (homeOwned && diskOwned)) (writeFrom w)
+      ("Cannot move node " ++ gnid (writeNode w) ++ " to or from a foreign skgrepo.")
+  ds <- fromSave deletes
+  forEach ds $ \d -> do
+    mine <- graph (isMine (deleteNode d))
+    refuseAllIf (not mine) (deleteFrom d) "Cannot delete a foreign node."
+
+mergeForeign :: Rule
+mergeForeign = fromSave merges >>= \ms -> forEach ms $ \m -> do
+  mine <- graph (and <$> traverse isMine [acquirer m, acquiree m])
+  refuseIf (not mine) (mergeFrom m) "Cannot merge a foreign note: only its owner can."
+
+flagEdits :: Rule
+flagEdits = everywhereWith (node `onlyWhere` requests "flag") $ \v n -> do
+  known <- graph (exists n)
+  mine <- if known then graph (isMine n) else pure True
+  refuseIf (not known) v "Cannot flag a note the graph lacks."
+  refuseIf (not mine) v "Cannot change flags of a foreign note; this never makes a follower."
 
 moveAndMerge :: Rule
-moveAndMerge s = pureProblems
-  [ refuse (mergeFrom m) "Cannot move and merge a node in one save."
-  | m <- merges s, w <- writes s, writeNode w `elem` [acquirer m, acquiree m]
-  , maybe False (/= writeHome w) (writeHomeOnDisk w) ]
+moveAndMerge = do
+  ms <- fromSave merges
+  ws <- fromSave writes
+  forEach [ m | m <- ms, w <- ws, writeNode w `elem` [acquirer m, acquiree m]
+              , maybe False (/= writeHome w) (writeHomeOnDisk w) ] $ \m ->
+    refuse (mergeFrom m) "Cannot move and merge a node in one save."
 
 deleteAndMerge :: Rule
-deleteAndMerge s = fmap concat $ forM [ (m, d) | m <- merges s, d <- deletes s
-                                               , deleteNode d `elem` [acquirer m, acquiree m] ] $ \(m, d) -> do
-  t <- readsAs (deleteNode d)
-  pure [ refuseAll (mergeFrom m : deleteFrom d) ("Cannot delete " ++ t ++ ", which this save merges.") ]
+deleteAndMerge = do
+  ms <- fromSave merges
+  ds <- fromSave deletes
+  forEach [ (m, d) | m <- ms, d <- ds, deleteNode d `elem` [acquirer m, acquiree m] ] $ \(m, d) -> do
+    t <- graph (readsAs (deleteNode d))
+    refuseAll (mergeFrom m : deleteFrom d) ("Cannot delete " ++ t ++ ", which this save merges.")
 
--- | Under a restriction, no record lands in, or leaves, a hidden section.
 recordsLandingRestricted :: Rule
-recordsLandingRestricted s = pureProblems $
-  [ refuseAll [] ("The " ++ relation r ++ " record of " ++ member r ++ " would land in restricted skgrepo " ++ relRepo r ++ ".")
-  | r <- records s, not (shownNow s (relRepo r)), graphRelRepo r /= Just (relRepo r) ] ++
-  [ refuseAll [] ("The " ++ relation r ++ " record of " ++ member r ++ " would move out of restricted skgrepo " ++ g ++ ".")
-  | r <- records s, Just g <- [graphRelRepo r], g /= relRepo r, not (shownNow s g) ]
+recordsLandingRestricted = do
+  rs <- fromSave records
+  shown <- fromSave shownNow
+  forEach rs $ \r -> do
+    let what = "The " ++ relation r ++ " record of " ++ member r
+    refuseAllIf (not (shown (relRepo r)) && graphRelRepo r /= Just (relRepo r)) []
+      (what ++ " would land in restricted skgrepo " ++ relRepo r ++ ".")
+    forEach [ g | Just g <- [graphRelRepo r], g /= relRepo r, not (shown g) ] $ \g ->
+      refuseAll [] (what ++ " would move out of restricted skgrepo " ++ g ++ ".")
 
--- | Each follower's clone needs an owned skgrepo the restriction shows,
--- and none of the user's notes may follow the note already.
 followSkgrepos :: Rule
-followSkgrepos s = fmap concat $ forM (followers s) $ \(n, repo, v) -> case repo of
-  Nothing -> pure [refuse v "No skgrepo for the follower: set one in the confirmation buffer."]
-  Just r -> do
-    mine <- owned r
-    already <- filterM isMine =<< followersOf n
-    pure $ [ refuse v ("The follower's skgrepo " ++ r ++ " is not yours.") | not mine ] ++
-           [ refuse v ("The follower's skgrepo " ++ r ++ " is restricted now.") | not (shownNow s r) ] ++
-           [ refuse v "You already follow this note." | not (null already) ]
-  where followersOf = Skg.Herald.Query.followers
+followSkgrepos = do
+  fs <- fromSave Plan.followers
+  shown <- fromSave shownNow
+  forEach fs $ \(n, repo, v) -> case repo of
+    Nothing -> refuse v "No skgrepo for the follower: set one in the confirmation buffer."
+    Just r -> do
+      mine <- graph (owned r)
+      already <- graph (filterM isMine =<< followers n)
+      refuseIf (not mine) v ("The follower's skgrepo " ++ r ++ " is not yours.")
+      refuseIf (not (shown r)) v ("The follower's skgrepo " ++ r ++ " is restricted now.")
+      refuseIf (not (null already)) v "You already follow this note."
 
--- | The title whose words are reserved ('UNREACHABLE_ECHOED_TITLE').
 reservedTitle :: Rule
-reservedTitle s = fmap concat $ forM (writes s) $ \w -> do
-  echoes <- echoesTitle (writeNode w)
-  pure [ refuseAll (writeFrom w) "That title's words are reserved."
-       | not echoes, any ((== reservedWords) . headlineTitle) (writeFrom w) ]
-  where reservedWords = "(unreachable echoed title)"
+reservedTitle = fromSave writes >>= \ws -> forEach ws $ \w -> do
+  echoes <- graph (echoesTitle (writeNode w))
+  refuseAllIf (not echoes && any ((== "(unreachable echoed title)") . headlineTitle) (writeFrom w)) (writeFrom w)
+    "That title's words are reserved."
 
 ----------------------------------------------------------------------
 -- Against the graph the save would leave ('follow_rules.rs').
 
 followRules :: Rule
-followRules s = fmap concat $ forM (writes s) $ \w -> afterTheSave s $ do
-  let n = writeNode w
-  fs <- follows n
-  cs <- content n
-  hs <- hides n
-  holders <- containers n
-  folks <- Skg.Herald.Query.followers n
-  home <- configured (writeHome w)
-  pure $ [ refuseAll (writeFrom w) "A note may not follow itself." | n `elem` fs ] ++
-         [ refuseAll (writeFrom w) "A note may not contain itself." | n `elem` cs ] ++
-         [ refuseAll (writeFrom w) "A note may not hide itself." | n `elem` hs ] ++
-         [ refuseAll (writeFrom w) "A note may not both follow and contain one note." | any (`elem` cs) fs ] ++
-         [ refuseAll (writeFrom w) "A note may not contain a note that follows it." | any (`elem` cs) folks ] ++
-         [ refuseAll (writeFrom w) "A note may not follow a note that contains it." | any (`elem` holders) fs ] ++
-         [ refuseAll (writeFrom w) "The note's home skgrepo is not configured." | not home ]
-
-----------------------------------------------------------------------
--- The mirrored-content folders ('mirrored_content_edits.rs'): a save
--- writes nothing through them but two gestures, and refuses every
--- other change, judged against the baseline.
-
-mirroredContentKinds :: [String]
-mirroredContentKinds = ["mirroredContentFolder", "hiddenMirroredContentFolder", "integratedMirroredContentFolder"]
-
--- | A headline as the comparison sees it: what writes nothing set
--- aside (its viewnode ID, fold and focus, statistics and warrants,
--- view requests).
-asCompared :: Viewnode -> (String, Maybe Node, [Sexp], String, Maybe String, [(String, Maybe Node, [Sexp], String, Maybe String, [()])])
-asCompared v = ( kind v, node v, kept (metadata v), headlineTitle v, headlineBody v
-               , [ (kind c, node c, kept (metadata c), headlineTitle c, headlineBody c, []) | c <- children v ] )
-  where
-    kept (List (_ : parts)) = filter (not . ignored) parts
-    kept _ = []
-    ignored (Atom a) = a `elem` ["focused", "folded", "bodyFolded"]
-    ignored (List (Atom l : _)) = l `elem` ["vnid", "view", "viewRequests"]
-    ignored _ = False
-
-sameSubtree :: Viewnode -> Viewnode -> Bool
-sameSubtree a b = asCompared a == asCompared b
-  && length (children a) == length (children b)
-  && and (zipWith sameSubtree (children a) (children b))
-
--- | Where a folder stands, for matching: its kind, its note, editable.
-folderPlace :: Viewnode -> Maybe (String, Node, Bool)
-folderPlace f = do
-  owner <- parent f >>= \p -> if kind f == "mirroredContentFolder" then Just p else parent p
-  n <- node owner
-  pure (kind f, n, isEditable owner)
-
-mirroredContentEdits :: Rule
-mirroredContentEdits s = pureProblems (unmatched ++ changed ++ dismissedAlone ++ movedOut)
-  where
-    folders = filter ((`elem` mirroredContentKinds) . kind) . everyHeadline
-    savedFolders = folders (saved s)
-    baseFolders = folders (baseline s)
-    -- Rule 1: each folder matches one the baseline held, as a multiset.
-    unmatched =
-      [ refuse f (kind f ++ " was not drawn here.")
-      | f <- savedFolders
-      , length [ g | g <- savedFolders, folderPlace g == folderPlace f ]
-        > length [ g | g <- baseFolders, folderPlace g == folderPlace f ] ]
-    pairs = [ (f, g) | f <- savedFolders, g <- baseFolders, folderPlace f == folderPlace g ]
-    -- Rule 2: a matched folder shows what the baseline's showed, in any
-    -- order, but for a member gone by a gesture.
-    changed =
-      [ refuse f (kind f ++ " was changed in place; nothing saves through it.")
-      | (f, g) <- pairs
-      , let extra = [ c | c <- children f, not (any (sameSubtree c) (children g)) ]
-            gone = [ c | c <- children g, not (any (sameSubtree c) (children f)) ]
-      , not (null extra) || any (not . goneByGesture f) gone ]
-    goneByGesture f c = kind f == "mirroredContentFolder" && isOccurrence c
-                        && (integratedUnder f c || deletedEverywhere c)
-    integratedUnder f c = case parent f of
-      Just owner -> isEditable owner && any (\k -> node k == node c && claims k) (children owner)
-      Nothing -> False
-    deletedEverywhere c = node c `notElem` map node (everyHeadline (saved s))
-    dismissedAlone =
-      [ refuse g (kind g ++ " was dismissed alone; dismiss its mirrored-content folder instead.")
-      | (f, g) <- pairs, kind f == "mirroredContentFolder"
-      , sub <- children g, kind sub `elem` drop 1 mirroredContentKinds
-      , not (any ((== kind sub) . kind) (children f)) ]
-    -- Rule 3: a node the baseline showed directly in a folder stands
-    -- outside them only where the baseline also showed it, or once,
-    -- integrated.
-    movedOut =
-      [ refuse v "A member of a mirrored-content folder was moved out; only integrating it under its note saves."
-      | n <- nub [ node c | g <- baseFolders, c <- children g, isOccurrence c ]
-      , let outside hs = [ v | v <- hs, node v == n, not (insideAFolder v) ]
-            now = outside (everyHeadline (saved s))
-            before = outside (everyHeadline (baseline s))
-            integrations = [ v | v <- now, maybe False isEditable (parent v)
-                               , any (\f -> fmap vnid (parent f) == fmap vnid (parent v)) savedFolders ]
-      , length now - length before > min 1 (length integrations)
-      , v <- take 1 now ]
-    insideAFolder v = any ((`elem` mirroredContentKinds) . kind) (ancestorsOf v)
-    ancestorsOf v = maybe [] (\p -> p : ancestorsOf p) (parent v)
-
-----------------------------------------------------------------------
--- A foreign note shown as a member as such of a flock folder (a
--- followee or follower as such): its title and body must read as they
--- do ('validate_text_claims.rs'), and no child may be added under it
--- ('placed_children.rs'). Where it is the user's, the save writes the
--- new child into its list, placed after the sibling before it: that
--- placement is the Rust's.
-
-foreignMemberAsSuch :: Rule
-foreignMemberAsSuch s = fmap concat $ forM asSuch $ \(v, n) -> do
-  mine <- isMine n
-  if mine then pure [] else do
-    asItReads <- readsAs n
-    listed <- content n
-    let added = [ c | c <- children v, claims c, Just m <- [collected c], m `notElem` listed ]
-    pure $ [ refuse v "A foreign note shown as a member of a flock folder keeps its title; edit its follower."
-           | headlineTitle v /= asItReads ] ++
-           [ refuse v "Cannot add a child under a foreign node shown as a member of a flock folder; view it as itself, where an edit starts a follow."
-           | not (null added) ]
-  where
-    asSuch = [ (v, n) | v <- everyHeadline (saved s), isEditable v
-                      , fmap kind (parent v) == Just "flockFolder", Just n <- [node v] ]
-
--- | A merge into or of a foreign note modifies it; only a direct edit
--- follows a foreign note (ModifiedForeignNode).
-mergeForeign :: Rule
-mergeForeign s = fmap concat $ forM (merges s) $ \m -> do
-  mines <- mapM isMine [acquirer m, acquiree m]
-  pure [ refuse (mergeFrom m) "Cannot merge a foreign note: only its owner can." | not (and mines) ]
-
--- | A flag request on a foreign note, or one the graph lacks.
-flagEdits :: Rule
-flagEdits s = fmap concat $ forM [ (v, n) | v <- everyHeadline (saved s), requests "flag" v
-                                         , Just n <- [node v] ] $ \(v, n) -> do
-  known <- exists n
-  mine <- if known then isMine n else pure True
-  pure $ [ refuse v "Cannot flag a note the graph lacks." | not known ] ++
-         [ refuse v "Cannot change flags of a foreign note; this never makes a follower." | not mine ]
+followRules = do
+  ws <- fromSave writes
+  after <- fromSave afterTheSave
+  forEach ws $ \w -> do
+    let n = writeNode w
+        no c why = refuseAllIf c (writeFrom w) ("A note may not " ++ why ++ ".")
+    (fs, cs, hs, folks, holders, home) <- graph $ after $
+      (,,,,,) <$> follows n <*> content n <*> hides n <*> followers n <*> containers n
+              <*> configured (writeHome w)
+    no (n `elem` fs) "follow itself"
+    no (n `elem` cs) "contain itself"
+    no (n `elem` hs) "hide itself"
+    no (any (`elem` cs) fs) "both follow and contain one note"
+    no (any (`elem` cs) folks) "contain a note that follows it"
+    no (any (`elem` holders) fs) "follow a note that contains it"
+    refuseAllIf (not home) (writeFrom w) "The note's home skgrepo is not configured."

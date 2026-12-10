@@ -1,11 +1,27 @@
 * Save validation in the herald DSL: a draft, and what it shows
 Written 2026-12-10 on the branch claude/2026-12-09-validation-dsl-draft.
 Nothing here is wired to the server.
-- 'Skg/Validate/Rules.hs' (about 660 lines) holds the save's refusals
-  as rules, each named for the Rust error it raises.
+- 'Skg/Validate/Rules.hs' (about 300 lines of code, 400 with comments)
+  holds the save's refusals as rules, each named for the Rust error it
+  raises.
+- 'Skg/Validate/Check.hs' is the monad the rules are written in. It
+  reads the save, asks the graph and collects refusals. Its combinators
+  carry the repeated patterns:
+  - 'everywhere P f': f at every headline where P holds, parents before
+    children
+  - 'everywhereWith F f': f at every headline where F finds something,
+    with what it found; 'onlyWhere' narrows F
+  - 'perNode P f': f for each node, with its headlines where P holds
+  - 'forEach', 'refuseIf' and 'refuseAllIf'
+  - 'fromSave', to read the save, and 'graph', to ask the graph
+  The traversals are applicative, so a rule's questions about every
+  headline are asked together, in a few round trips, as a herald's are.
+- 'Skg/Validate/Headline.hs' reads a headline's metadata: its kind,
+  requests and parts, whether it claims membership, and whether two
+  subtrees are the same. The DSL can already say all of this.
 - 'Skg/Validate/Vocabulary.hs' holds the words the rules need that the
   DSL lacks. Each word is a typed stub that fails if it is ever run.
-- GHC type-checks both modules with -Wall, and they compile with no
+- GHC type-checks all four modules with -Wall, and they compile with no
   warnings. So every rule is a well-typed expression over the DSL plus
   those stubs. The stubs are the gaps.
 
@@ -84,8 +100,8 @@ that difference:
 - G. *Smaller gaps*, which the draft worked around:
   - The result type is a list of 'Problem's (headlines plus text), not
     one 'Herald' per headline.
-  - Query has no Semigroup instance, so two rules' results join as
-    '(++) <$> a <*> b'.
+  - Query has no Semigroup instance. The Check monad has one, so the
+    rules combine with 'mconcat'.
   - The kind tables ('folderIsWriteProtected', which folders read
     claims) sit behind the library's interface. The draft repeats them
     as lists.
