@@ -90,8 +90,15 @@ import Skg.Domain.Grammar
 --
 -- An unfold: the seed is a note, how many editable occurrences may
 -- still be drawn, and whether this one is one of them.
+--
+-- The unfold draws content only; one 'refresh' of it then adds what
+-- the grammar draws unasked (the flock folder of a note with follow
+-- partners, and so on), so that a fresh draw is a fixpoint of
+-- 'refresh' by construction, and the folders' rules live in one place.
 drawFresh :: Int -> Node -> Q Buffer
-drawFresh budget root = (: []) <$> unfoldM grow (root, budget, True)
+drawFresh budget root = do
+  content' <- (: []) <$> unfoldM grow (root, budget, True)
+  numberViewnodes <$> refresh ContentView content'
   where
     grow (n, left, editable) = do
       h <- occurrenceHeadline editable n
@@ -103,7 +110,7 @@ drawFresh budget root = (: []) <$> unfoldM grow (root, budget, True)
 -- | A search's buffer: each hit write-protected at the root, with
 -- nothing under it. (C3: its content is drawn on request.)
 drawSearch :: [Node] -> Q Buffer
-drawSearch hits = traverse (\n -> (`T.Node` []) <$> occurrenceHeadline False n) hits
+drawSearch hits = numberViewnodes <$> traverse (\n -> (`T.Node` []) <$> occurrenceHeadline False n) hits
 
 -- | Redraw BUFFER against the graph, keeping where the user put things.
 -- Level order: each headline's children are settled before any
@@ -138,7 +145,7 @@ settleChildren m ctx kids = case positionFor ctx of
         warranted = warrants g merged
         kept = strays p warranted
     reinstated <- reinstate p g kept
-    folders <- unaskedFolders p parties (reorder p g reinstated)
+    folders <- unaskedFolders ctx p parties (reorder p g reinstated)
     pure (emptyFolders folders)
 
 -- | 1. The goal of the position, in the view's mode: in the diff view,
@@ -272,17 +279,22 @@ reorder p g kids
 
 -- | 9. The folders every folder position would draw here unasked, in
 -- 'descriptorOrder', that the buffer does not hold yet.
-unaskedFolders :: Position -> Parties -> [Tree Headline] -> Q [Tree Headline]
-unaskedFolders p parties kids
+unaskedFolders :: InContext -> Position -> Parties -> [Tree Headline] -> Q [Tree Headline]
+unaskedFolders holder p parties kids
   | isFolderPosition p = pure kids
   | otherwise = do
       let held = [ a | T.Node h _ <- kids, Folder (FolderKind a) <- [kind (meta h)] ]
+          -- The folder would stand here: its own position must be the
+          -- one the grammar gives that place ('positionFor').
+          standsHere f = fmap name (positionFor (folderAt (name f))) == Just (name f)
           candidates = [ f | f <- grammar, isFolderPosition f, name f `notElem` held
-                           , mode parties `elem` modes f ]
+                           , mode parties `elem` modes f, standsHere f ]
       wanted <- filterM (wants parties) candidates
       let new = [ T.Node (folderHeadline (name f)) [] | f <- wanted ]
       pure (kids ++ sortOn folderRank new)
   where
+    folderAt a = InContext (folderHeadline a) [] (here holder : ancestors holder)
+                           (map rootLabel kids) (depth holder + 1)
     folderRank (T.Node h _) = case kind (meta h) of
       Folder (FolderKind a) -> fromMaybe 99 (lookup a (zip descriptorOrder [0 :: Int ..]))
       _ -> 99

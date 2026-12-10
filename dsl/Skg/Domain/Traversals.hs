@@ -59,9 +59,11 @@ followersContainers :: Path Node Node
 followersContainers = containersP . followersP
 
 -- | The containerward chain the view draws above a note: its
--- containers, theirs, and so on, until none.
+-- containers, theirs, and so on, until none. Not the note itself:
+-- 'closure' is zero or more hops (it includes where it starts), so the
+-- chain is one hop and then the closure: "one or more".
 containerwardChain :: Path Node Node
-containerwardChain = closure containersP
+containerwardChain = closure containersP . containersP
 
 -- | Every note that contains this one at any depth: the same walk as
 -- 'containerwardChain'. Two names for one path, because the view and

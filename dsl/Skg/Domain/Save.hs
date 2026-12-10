@@ -100,10 +100,12 @@ emissionsAt c = case kind m of
   _ -> []                                                         -- E16-E18
   where
     m = meta (here c)
-    g = fromMaybe "" (standsFor m)
+    g = newOrOwnId c
     ownText = Text g (Just (headlineTitle (here c))) (Just (headlineBody (here c)))
     ownedHome = True   -- E11 needs 'owned (nodeRepo v)': a question, so a refusal decides it
-    creation = [ Create g r | vnid m == Nothing, Just r <- [nodeRepo m] ]   -- E19
+    -- E19: a headline with no ID is a new note, homed where its
+    -- nearest occurrence above is homed (S7), unless it says otherwise.
+    creation = [ Create g r | standsFor m == Nothing, Just r <- [homeOf c] ]
     request r = case r of
       MergeReq acquiree -> [Merge g acquiree]                                   -- E4
       SetFlagReq f b -> [SetFlag g f b]                                         -- E5
@@ -133,20 +135,33 @@ positionReadBack c = case positionFor c of
     owner = fromMaybe "" (ownerGnid c)
     claimingKids = [ k | k <- children c, claims k, DeleteReq `notElem` editRequests (meta k) ]
     membersOf AliasList = nub [ (headlineTitle k, Nothing) | k <- claimingKids, kind (meta k) == AliasMember ]  -- E7
-    membersOf _ = nubByFst [ (readsBackAs k, relRepoRequest (meta k)) | k <- claimingKids, isGnidBearing k ]
+    membersOf _ = nubByFst [ (readsBackAs k, relRepoRequest (meta k)) | k <- claimingKids, isGnidBearing k || isNew k ]
+    isNew k = kind (meta k) == Occurrence && standsFor (meta k) == Nothing
     shown role@(ListOf Follows) =                                                -- E9, for EI5
       [Shown owner role [ g | k <- children c, isGnidBearing k, DeleteReq `notElem` editRequests (meta k)
                             , Just g <- [standsFor (meta k)] ]]
     shown _ = []
-    visible = [ readsBackAs k | k <- claimingKids, isGnidBearing k ]
+    visible = [ readsBackAs k | k <- claimingKids, isGnidBearing k || isNew k ]
     -- Each ID once, the first kept (E8: "first wins").
     nubByFst = foldl (\acc x -> if fst x `elem` map fst acc then acc else acc ++ [x]) []
+
+-- | A headline's ID; for one the user typed, which has none, the ID
+-- the engine will mint for it (S6), here named by its title.
+newOrOwnId :: InContext -> Gnid
+newOrOwnId c = fromMaybe ("new:" ++ headlineTitle (here c)) (standsFor (meta (here c)))
+
+-- | Where a headline is homed: its own 'nodeRepo', else its nearest
+-- occurrence's above it (S7).
+homeOf :: InContext -> Maybe Skgrepo
+homeOf c = case [ r | h <- here c : ancestors c, Just r <- [nodeRepo (meta h)] ] of
+  (r : _) -> Just r
+  [] -> Nothing
 
 -- | The ID a child reads back as: the original it stands in place of,
 -- if it is a mirror drawn in another's place ('inPlaceOf'), else its
 -- own.
 readsBackAs :: Headline -> Gnid
-readsBackAs h = fromMaybe (fromMaybe "" (standsFor (meta h))) (inPlaceOf (meta h))
+readsBackAs h = fromMaybe (fromMaybe ("new:" ++ headlineTitle h) (standsFor (meta h))) (inPlaceOf (meta h))
 
 ownerGnid :: InContext -> Maybe Gnid
 ownerGnid c = case kind (meta (here c)) of

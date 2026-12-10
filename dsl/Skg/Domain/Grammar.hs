@@ -92,6 +92,7 @@ module Skg.Domain.Grammar
   , Mode (..)
   , Item (..)
   , Under (..)
+  , matches
   , ReadBack (..)
   , Draws (..)
   , Appears (..)
@@ -549,6 +550,10 @@ memberAsSuch c = case ancestors c of
                  && warrantOf (here c) == ByGraph
   _ -> False
 
+-- | Whether a headline stands somewhere below a flock folder.
+insideAFlock :: InContext -> Bool
+insideAFlock c = any ((== Folder (FolderKind "flockFolder")) . kind . meta) (ancestors c)
+
 -- | An occurrence the user may edit.
 editableOccurrence :: Headline -> Bool
 editableOccurrence h = kind (meta h) == Occurrence && not (writeProtected (meta h))
@@ -586,8 +591,11 @@ flockMembers n = do
   let direct = followees ++ theirFollowers
       others = [ k | k <- theirFollowers, k `notElem` followees, k `notElem` hidden ]
       further = [ m | m <- indirect, m /= n, m `notElem` direct, m `notElem` hidden ]
-  pure (map claimable followees ++ map item others ++ map item further)
-  where claimable m = (item m) { claimable' = True }
+  -- Only a followee claims: the folder reads back as the note's
+  -- follows ('ReadsAs (ListOf Follows)'), so a follower drawn claiming
+  -- would be read back as followed.
+  pure (map item followees ++ map unclaimable others ++ map unclaimable further)
+  where unclaimable m = (item m) { claimable' = False }
 
 -- | C4's goal: what a member as such shows of its note: what it
 -- contains that the note neither hides nor contains, and that no
@@ -830,10 +838,16 @@ contentPosition n g = Position
 
 -- | A folder, with the defaults: under an occurrence, unique among its
 -- siblings, members are notes, read-only, drawn on request.
+--
+-- Not inside a flock folder: a member of one is drawn "to a depth of
+-- one" (its content, and nothing under that), so no folder stands
+-- below it unless its position says so (C17-C19 do). Without this
+-- bound, two notes that follow each other would draw each other's
+-- flock folders forever.
 folderPosition :: String -> (Parties -> Q [Item]) -> Position
 folderPosition n g = (contentPosition n g)
   { isFolderPosition = True
-  , under = Under [isFolderKind n, isKind Occurrence] (const True)
+  , under = Under [isFolderKind n, isKind Occurrence] (not . insideAFlock)
   , accepts = \k -> isMemberKind k || k == Ghost
   , once = True
   , appears = OnRequest n }

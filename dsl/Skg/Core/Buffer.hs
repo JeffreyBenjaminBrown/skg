@@ -69,6 +69,7 @@ module Skg.Core.Buffer
   , withContext
   , everyHeadline
   , pairWithBaseline
+  , numberViewnodes
     -- * Recursion schemes on buffers
   , foldBuffer
   , paraBuffer
@@ -77,6 +78,7 @@ module Skg.Core.Buffer
   ) where
 
 import Data.Functor.Base (TreeF (..))
+import Data.Traversable (mapAccumL)
 import Data.Functor.Foldable (cata, para)
 import qualified Data.Map as Map
 import Data.Maybe (mapMaybe)
@@ -277,6 +279,13 @@ pairWithBaseline saved baseline =
     drawn = Map.fromList (mapMaybe keyed (concatMap flattenT baseline))
     keyed h = (\v -> (v, h)) <$> vnid (meta h)
     flattenT (Node h kids) = h : concatMap flattenT kids
+
+-- | Give every headline a viewnode ID, in buffer order: what the
+-- server does to a view it sends. (A headline the user types has
+-- none; that is how a save tells it from one the server drew.)
+numberViewnodes :: Buffer -> Buffer
+numberViewnodes = snd . mapAccumL (mapAccumL number) (0 :: Int)
+  where number k h = (k + 1, h { meta = (meta h) { vnid = Just ("v" ++ show k) } })
 
 -- | Boil a tree down, children first: the catamorphism. F gets one
 -- headline and what its children's subtrees boiled down to.

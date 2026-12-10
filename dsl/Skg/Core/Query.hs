@@ -45,7 +45,7 @@
 -- own @Free@ monad would not do, so 'Query' is written out below).
 module Skg.Core.Query
   ( -- * Asking
-    Query
+    Query (..)
   , ask
   , within
   , Graph (..)
