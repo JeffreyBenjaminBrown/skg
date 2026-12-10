@@ -20,3 +20,4 @@ library
     Skg.Domain.Grammar
     Skg.Domain.View
     Skg.Domain.Save
+    Skg.Domain.Validation
