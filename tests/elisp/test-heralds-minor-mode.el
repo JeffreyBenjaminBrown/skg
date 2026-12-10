@@ -502,14 +502,58 @@ without one takes it away."
         (goto-char (point-min))
         (forward-line 1)
         (looking-at "\\*+ ")
-        (should (equal (skg--headline-color-face 'org-level-2)
-                       '(:foreground "#60e660" :inherit org-level-2)))
+        (should (equal (skg--headline-color-face 'org-level-2) ;; :inherit first: see the PITFALL
+                       '(:inherit org-level-2 :foreground "#60e660")))
         (should (eq (skg--headline-color-face 'org-hide) 'org-hide))
         (let ((skg-rainbow-headlines nil))
           (should (eq (skg--headline-color-face 'org-level-2) 'org-level-2))))
       (test-heralds--send '((view "v") (complete nil) (heralds ("2" (("y" nil))))))
       (should-not (funcall color-on-line 2))
       (should (equal (funcall color-on-line 1) "#ff6060")))))
+
+(ert-deftest test-heralds-a-headline-is-drawn-in-its-color-over-its-level-face ()
+  "On a terminal, a headline's title is drawn in the color the server
+gave it, though its level's face has a color of its own: what the eye
+sees, which the face's value alone does not settle (the PITFALL of
+`skg--headline-color-face'). A second Emacs draws the view on a
+terminal that 'script' records; the test reads the drawn color back."
+  (skip-unless (and (executable-find "script") (executable-find "emacs")
+                    (executable-find "timeout")))
+  (let* ((elisp-dir (file-name-directory (locate-library "skg-test-utils.el")))
+         (setup (make-temp-file "skg-color" nil ".el"))
+         (record (make-temp-file "skg-color" nil ".out"))
+         (process-environment (append '("TERM=xterm-256color" "COLORTERM=truecolor")
+                                      process-environment)))
+    (unwind-protect
+        (progn
+          (with-temp-file setup
+            (prin1 `(progn ;; the timer first, so that an error below cannot keep it running
+                      (run-with-timer 2 nil (lambda () (redisplay t) (kill-emacs)))
+                      (setq load-prefer-newer t)
+                      (load-file ,(expand-file-name "skg-test-utils.el" elisp-dir))
+                      (require 'org) (require 'skg-buffer)
+                      (custom-set-faces '(org-level-1 ((t (:foreground "#00ff00")))))
+                      (switch-to-buffer (get-buffer-create "v"))
+                      (insert "* (skg (vnid 1) node (gnid a)) ROOTTITLE\n")
+                      (skg-content-view-mode)
+                      (overlay-put (make-overlay 3 30) 'skg-headline-color "#ff0000"))
+                   (current-buffer)))
+          (call-process "timeout" nil nil nil "30" "script" "-qc"
+                        (format "emacs -nw -Q -l %s" (shell-quote-argument setup))
+                        record)
+          (let* ((drawn (with-temp-buffer
+                          (set-buffer-multibyte nil)
+                          (insert-file-contents-literally record)
+                          (buffer-string)))
+                 (at (string-search "ROOTTITLE" drawn))
+                 (colors nil))
+            (should at)
+            (let ((start 0) (before (substring drawn 0 at)))
+              (while (string-match "\e\\[38;2;\\([0-9;]+\\)m" before start)
+                (setq colors (match-string 1 before) start (match-end 0))))
+            (should (equal colors "255;0;0"))))
+      (delete-file setup)
+      (delete-file record))))
 
 (ert-deftest test-heralds-a-partial-message-replaces-only-the-headlines-it-names ()
   "A message with '(complete nil)' replaces the heralds it names, and
