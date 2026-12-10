@@ -18,7 +18,7 @@ use skg::dbs::filesystem::multiple_nodes::read_all_skg_files_from_skgrepos;
 use skg::dbs::filesystem::not_nodes::load_config;
 use skg::herald_conformance::herald_styles_inconsistencies;
 use skg::export_org::{
-  export_candidate_pids, export_to_org, ExportReport};
+  export_candidate_pids, export_to_org_with_roots_in, ExportReport};
 use skg::obsidian::export::{RenderedVault, export_skgrepo_to_vault};
 use skg::obsidian::import::{ImportedVault, read_vault, write_imported_vault};
 use skg::obsidian::vault_check::{VaultCheckReport, check_vault};
@@ -477,9 +477,10 @@ fn run_import (
 /// 'skg-export-some-to-org' (the "export to org" TCP endpoint); this
 /// subcommand runs the same core for scripting and testing.
 ///
-/// USAGE: cargo run --bin skg -- export-org [config-path] [skgrepo-restriction] [output-dir] [--include-overPrivateText-telescopes]
+/// USAGE: cargo run --bin skg -- export-org [config-path] [skgrepo-restriction] [output-dir] [--include-overPrivateText-telescopes] [--roots-in SKGREPO]
 /// (skgrepo-restriction, the most private skgrepo to export, defaults to the
-/// config's most private skgrepo, output-dir to "org-exports").
+/// config's most private skgrepo, output-dir to "org-exports";
+/// '--roots-in' exports only the roots homed in SKGREPO).
 /// output-dir is resolved against the current working directory; an
 /// absolute path is used as-is.
 fn run_export_org (
@@ -487,9 +488,15 @@ fn run_export_org (
 ) -> Result<(), Box<dyn Error>> {
   let include_overPrivateText_telescopes : bool =
     args . iter () . any ( |arg| arg == "--include-overPrivateText-telescopes" );
-  let positional : Vec<&String> = args . iter () . skip (2)
-    . filter ( |arg| arg . as_str () != "--include-overPrivateText-telescopes" )
-    . collect ();
+  let mut roots_in : Option<SkgrepoName> = None;
+  let mut positional : Vec<&String> = Vec::new ();
+  let mut rest = args . iter () . skip (2);
+  while let Some (arg) = rest . next () {
+    match arg . as_str () {
+      "--include-overPrivateText-telescopes" => {},
+      "--roots-in" => roots_in = Some ( SkgrepoName::from (
+        rest . next () . ok_or ("--roots-in needs a skgrepo") ? . as_str () )),
+      _ => positional . push (arg), }}
   let config_path : String =
     if ! positional . is_empty () { positional[0] . clone () }
     else { DEFAULT_CONFIG_PATH . to_string() };
@@ -507,7 +514,8 @@ fn run_export_org (
     read_all_skg_files_from_skgrepos (&config) ?;
   let overPrivateText_pids : Vec<ID> =
     overPrivateText_pids_an_export_releases (
-      &export_candidate_pids (&restriction, &nodes), &nodes, &restriction );
+      &export_candidate_pids (&restriction, roots_in . as_ref (), &nodes),
+      &nodes, &restriction );
   if ! overPrivateText_pids . is_empty () {
     let pids : String = overPrivateText_pids . iter ()
       . map ( |pid| pid . as_str () )
@@ -522,7 +530,8 @@ fn run_export_org (
   let output_base : PathBuf =
     std::env::current_dir () ? . join (output_dir);
   let report : ExportReport =
-    export_to_org (&restriction, &nodes, &output_base) ?;
+    export_to_org_with_roots_in (
+      &restriction, roots_in . as_ref (), &nodes, &output_base ) ?;
   print! ("{}", report . summary ());
   Ok (( )) }
 

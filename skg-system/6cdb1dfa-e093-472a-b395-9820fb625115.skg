@@ -6,4 +6,8 @@ body: |2-
   most private skgrepo (no skgrepo restriction) includes it with a warning. The noninteractive form "fails closed" (fails before writing any files) unless passed
   =--include-overPrivateText-telescopes=:
 
-  : cargo run --bin skg -- export-org [config-path] [skgrepo-restriction] [output-dir] [--include-overPrivateText-telescopes]
+  : cargo run --bin skg -- export-org [config-path] [skgrepo-restriction] [output-dir] [--include-overPrivateText-telescopes] [--roots-in SKGREPO]
+
+  With =--roots-in SKGREPO=, only the nodes homed in SKGREPO that a
+  marker marks are exported; the other skgrepos are read only for their
+  content.

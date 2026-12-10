@@ -13,7 +13,8 @@
 //! the restriction keeps out its follow chain.
 //!
 //! The core (`export_to_org`) takes nodes + an SkgrepoRestriction + an
-//! output base, so it needs neither the live graph nor Tantivy and is
+//! output base (and, in 'export_to_org_with_roots_in', the one skgrepo
+//! whose roots it exports), so it needs neither the live graph nor Tantivy and is
 //! unit-testable. The server handler and the `export-org`
 //! subcommand both call it.
 //!
@@ -40,7 +41,7 @@ use crate::dbs::in_rust_graph::InRustGraph;
 use crate::echoed_text::{NoteAsItReads, text_of_note_under};
 use crate::skgrepo_sets::SkgrepoRestriction;
 use crate::types::config::SkgConfig;
-use crate::types::misc::ID;
+use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 
 use regex::Regex;
@@ -128,6 +129,7 @@ impl<'a> ExportGraph<'a> {
   /// Discovery's warnings go to 'warnings'.
   fn new (
     restriction : &'a SkgrepoRestriction,
+    roots_in    : Option<&SkgrepoName>,
     nodes       : &'a [Graphnode],
     warnings    : &mut Vec<String>,
   ) -> ExportGraph<'a> {
@@ -136,7 +138,7 @@ impl<'a> ExportGraph<'a> {
     let (roots_by_pid, marker_pids) : (HashMap<ID, ExportRoot>,
                                        HashSet<ID>) =
       discover_roots (
-        nodes, &alias_to_pid, restriction, warnings );
+        nodes, &alias_to_pid, restriction, roots_in, warnings );
     let echoed_text : HashMap<ID, NoteAsItReads> =
       echoed_text_under (restriction, nodes);
     ExportGraph { by_pid, alias_to_pid, roots_by_pid, marker_pids,
@@ -198,9 +200,20 @@ pub fn export_to_org (
   nodes       : &[Graphnode],
   output_base : &Path,
 ) -> Result<ExportReport, Box<dyn Error>> {
+  export_to_org_with_roots_in (restriction, None, nodes, output_base) }
+
+/// 'export_to_org', exporting, given 'roots_in', only the roots homed
+/// in that skgrepo: the rest of 'nodes' is read only as their content
+/// (as bash/export-docs.sh exports skg-system's documents).
+pub fn export_to_org_with_roots_in (
+  restriction : &SkgrepoRestriction,
+  roots_in    : Option<&SkgrepoName>,
+  nodes       : &[Graphnode],
+  output_base : &Path,
+) -> Result<ExportReport, Box<dyn Error>> {
   let mut warnings : Vec<String> = Vec::new ();
   let graph : ExportGraph = ExportGraph::new (
-    restriction, nodes, &mut warnings );
+    restriction, roots_in, nodes, &mut warnings );
 
   // Process roots in a deterministic order (by target), so that the
   // canonical home of a multiply-contained node is stable.
@@ -212,7 +225,7 @@ pub fn export_to_org (
   // rendering so anchors are guaranteed consistent.
   let root_events : Vec<(&ExportRoot, Vec<Ev>)> =
     roots . iter ()
-    . map ( |r| ( *r, collect_events (&r . root_pid, &graph) ) )
+    . map ( |r| ( *r, collect_events (r, &graph) ) )
     . collect ();
 
   let homes : HashMap<ID, Home> =
@@ -250,15 +263,16 @@ pub fn export_to_org (
 /// files and is therefore safe to use at the release preflight.
 pub fn export_candidate_pids (
   restriction : &SkgrepoRestriction,
-  nodes  : &[Graphnode],
+  roots_in    : Option<&SkgrepoName>,
+  nodes       : &[Graphnode],
 ) -> Vec<ID> {
   let mut ignored_warnings : Vec<String> = Vec::new ();
   let graph : ExportGraph = ExportGraph::new (
-    restriction, nodes, &mut ignored_warnings );
+    restriction, roots_in, nodes, &mut ignored_warnings );
   let mut candidates : HashSet<ID> = graph . marker_pids . clone ();
   for root in graph . roots_by_pid . values () {
     candidates . extend (
-      collect_events (&root . root_pid, &graph)
+      collect_events (root, &graph)
       . into_iter ()
       . map ( |event| event . pid ) ); }
   let mut candidates : Vec<ID> = candidates . into_iter () . collect ();
@@ -277,7 +291,7 @@ pub(crate) fn claimed_export_targets (
   let restriction : SkgrepoRestriction =
     SkgrepoRestriction::unrestricted (config);
   let mut warnings : Vec<String> = Vec::new ();
-  ExportGraph::new (&restriction, nodes, &mut warnings) . roots_by_pid
+  ExportGraph::new (&restriction, None, nodes, &mut warnings) . roots_by_pid
     . into_values ()
     .map (|root| (root . root_pid, root . target)) . collect ()
 }

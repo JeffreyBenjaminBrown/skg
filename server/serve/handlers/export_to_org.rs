@@ -66,7 +66,7 @@ pub fn handle_export_to_org_request (
     Err (error) => {
       send_export_result (stream, Err (error));
       return; }};
-  let candidate_pids = export_candidate_pids (&restriction, &nodes);
+  let candidate_pids = export_candidate_pids (&restriction, None, &nodes);
   let overPrivateText_pids : Vec<ID> =
     overPrivateText_pids_an_export_releases (&candidate_pids, &nodes, &restriction);
   let release = decide_for_overPrivateText_pids (

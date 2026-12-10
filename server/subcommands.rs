@@ -53,12 +53,14 @@ the commit FOLLOW_ID's attribution records, read from the gitrepo of the
 skgrepo the attribution names. Needs no server." },
   Subcommand {
     name        : "export-org",
-    arguments   : "[CONFIG] [SKGREPO-RESTRICTION] [OUTPUT-DIR] [--include-overPrivateText-telescopes]",
+    arguments   : "[CONFIG] [SKGREPO-RESTRICTION] [OUTPUT-DIR] [--include-overPrivateText-telescopes] [--roots-in SKGREPO]",
     description : "\
 Exports the notes marked for export to org files in OUTPUT-DIR (by
 default org-exports, relative to the current directory), showing
 nothing more private than SKGREPO-RESTRICTION (by default the config's
-most private skgrepo). Needs no server. See docs/COMMANDS.org,
+most private skgrepo), save the titles a marker's extend_titles_to
+asks for. With --roots-in, only the marked notes homed in SKGREPO are
+exported. Needs no server. See docs/COMMANDS.org,
 \"exporting to org\"." },
   Subcommand {
     name        : "export-obsidian",

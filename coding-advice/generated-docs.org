@@ -14,10 +14,17 @@ fresh export, or if no note exports it.
 * Export
 'bash/export-docs.sh' writes every document 'skg-system/' marks for
 export into the top of the repository. It needs no server: it runs
-'skg export-org' with 'bash/skg-system.skgconfig.toml', a config that
-owns 'skg-system/' alone, so other skgrepos' export markers never
-count. It overwrites files and deletes none: when a document is
-removed or renamed, delete its old file.
+'skg export-org' with '--roots-in skg-system', so other skgrepos'
+export markers never count. A document may hold notes of other
+skgrepos, read from the main checkout's 'data/': the script writes a
+config whose privacy ladder is skg-system, public, claude-public,
+pers-i, claude-private, and exports under claude-public, so nothing
+of pers-i or claude-private is published but the titles a marker's
+'extend_titles_to' asks for. A skgrepo whose folder is missing is left
+out, and the documents then lack what it holds: so the check passes
+only where that data is, as it is for Jeff and his agents. It
+overwrites files and deletes none: when a document is removed or
+renamed, delete its old file.
 A new document is a note with an export marker
 (see [[../docs/COMMANDS.org::*choosing what to export: export markers][how to mark a note for export]]).
 * How an agent edits them

@@ -3,7 +3,7 @@
 
 use super::{EXPORT_MARKER_ID, LINK_PATTERN, resolve_pid};
 use crate::skgrepo_sets::SkgrepoRestriction;
-use crate::types::misc::ID;
+use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 
 use std::collections::{HashMap, HashSet};
@@ -12,12 +12,18 @@ pub(super) struct ExportRoot {
   pub(super) root_pid      : ID,
   pub(super) target        : String, // relative, no extension, e.g. "docs/setup"
   pub(super) root_headline : bool, // see 'parse_root_headline'
+  /// The skgrepos the restriction keeps out whose notes, in this
+  /// root's tree, are drawn by their title alone, with no body and
+  /// nothing beneath: the owned ones through the marker's
+  /// 'extend_titles_to' ('parse_extend_titles_to').
+  pub(super) titles_only_from : HashSet<SkgrepoName>,
 }
 
 /// What an export marker's body says.
 struct MarkerInstructions {
-  target        : String,
-  root_headline : bool,
+  target           : String,
+  root_headline    : bool,
+  extend_titles_to : Option<SkgrepoName>,
 }
 
 /// Returns (root_pid -> ExportRoot, set of marker child pids).
@@ -34,10 +40,12 @@ struct MarkerInstructions {
 ///
 /// A node is an export root iff one of its `contains` children (in
 /// order) is a marker; that child's target_filepath is the file.
+/// Given 'roots_in', only a node homed in that skgrepo is one.
 pub(super) fn discover_roots (
   nodes        : &[Graphnode],
   alias_to_pid : &HashMap<ID, ID>,
   restriction  : &SkgrepoRestriction,
+  roots_in     : Option<&SkgrepoName>,
   warnings     : &mut Vec<String>,
 ) -> (HashMap<ID, ExportRoot>, HashSet<ID>) {
   // Sorted, so warnings and "first wins" are deterministic.
@@ -47,7 +55,8 @@ pub(super) fn discover_roots (
     : (HashSet<ID>, HashMap<ID, MarkerInstructions>) =
     markers_with_their_instructions (&sorted, alias_to_pid, warnings);
   let roots : HashMap<ID, ExportRoot> = roots_of_markers (
-    &sorted, &marker_instructions, alias_to_pid, restriction, warnings );
+    &sorted, &marker_instructions, alias_to_pid, restriction,
+    roots_in, warnings );
   (roots, marker_pids) }
 
 /// The markers among 'sorted', each by its pid, and the instructions
@@ -76,7 +85,10 @@ fn markers_with_their_instructions (
         marker_pids . insert (n . pid . clone ());
         marker_instructions . insert (
           n . pid . clone (),
-          MarkerInstructions { target, root_headline } ); },
+          MarkerInstructions {
+            target, root_headline,
+            extend_titles_to : parse_extend_titles_to (
+              n . body . as_deref () ) } ); },
       Ok (None) => {}, // links to the instruction node, but is content
       Err (e) => {
         marker_pids . insert (n . pid . clone ());
@@ -91,12 +103,13 @@ fn markers_with_their_instructions (
 /// skgrepo restriction shows, as an export root: the first such
 /// child's target and headline choice. A root the restriction keeps
 /// out, or whose target an earlier root claimed, is warned about and
-/// skipped.
+/// skipped; one homed outside 'roots_in', if given, is skipped.
 fn roots_of_markers (
   sorted              : &[&Graphnode],
   marker_instructions : &HashMap<ID, MarkerInstructions>,
   alias_to_pid        : &HashMap<ID, ID>,
   restriction         : &SkgrepoRestriction,
+  roots_in            : Option<&SkgrepoName>,
   warnings            : &mut Vec<String>,
 ) -> HashMap<ID, ExportRoot> {
   let mut roots : HashMap<ID, ExportRoot> = HashMap::new ();
@@ -110,10 +123,14 @@ fn roots_of_markers (
         marker_instructions . get (
           &resolve_pid (cid, alias_to_pid)) )
       . collect ();
-    let (target, root_headline) : (String, bool) =
+    let marker : &MarkerInstructions =
       match marker_children . first () {
-        Some (m) => (m . target . clone (), m . root_headline),
+        Some (m) => m,
         None     => continue, };
+    if roots_in . is_some_and ( |skgrepo| &parent . home_skgrepo != skgrepo ) {
+      continue; }
+    let (target, root_headline) : (String, bool) =
+      (marker . target . clone (), marker . root_headline);
     if marker_children . len () > 1 {
       warnings . push ( format! (
         "node {} has more than one export-marker child; using the \
@@ -132,13 +149,42 @@ fn roots_of_markers (
         target, owner, parent . pid, owner ) );
       continue; }
     target_owner . insert ( target . clone (), parent . pid . clone () );
+    let titles_only_from : HashSet<SkgrepoName> =
+      titles_only_from (
+        &parent . pid, marker . extend_titles_to . as_ref (),
+        restriction, warnings );
     roots . insert (
       parent . pid . clone (),
       ExportRoot {
         root_pid : parent . pid . clone (),
         target,
-        root_headline, } ); }
+        root_headline,
+        titles_only_from, } ); }
   roots }
+
+/// The skgrepos whose notes the tree of 'root' draws by title alone,
+/// its marker naming 'extend_titles_to': every owned skgrepo the
+/// restriction keeps out, most public first, through that one. A name
+/// the restriction shows asks for nothing (those notes are exported
+/// whole); any other name that is not an owned skgrepo it keeps out is
+/// warned about, and asks for nothing.
+fn titles_only_from (
+  root             : &ID,
+  extend_titles_to : Option<&SkgrepoName>,
+  restriction      : &SkgrepoRestriction,
+  warnings         : &mut Vec<String>,
+) -> HashSet<SkgrepoName> {
+  let Some (last) = extend_titles_to else { return HashSet::new (); };
+  match restriction . owned_kept_out_through (last) {
+    Some (skgrepos) => skgrepos . into_iter () . collect (),
+    None => {
+      if ! restriction . contains_skgrepo (last) {
+        warnings . push ( format! (
+          "export root {}: its marker's extend_titles_to names {}, \
+           which is not an owned skgrepo the skgrepo restriction {} \
+           keeps out; no note is drawn by its title alone",
+          root, last, restriction . most_private_shown ) ); }
+      HashSet::new () }, }}
 
 /// True if any link in `node`'s title points (after alias
 /// resolution) at `id`. Alias resolution matches the rewriting and
@@ -203,6 +249,18 @@ pub(super) fn parse_target_filepath (
 /// top-level headlines. The Markdown/Org importer writes that line for
 /// a document whose root it titled after the file, so such a document
 /// exports with its original outline. Absent, it is true.
+/// The skgrepo a marker body's 'extend_titles_to = NAME' line names,
+/// bare or quoted; None without one.
+pub(super) fn parse_extend_titles_to (
+  body : Option<&str>,
+) -> Option<SkgrepoName> {
+  body . unwrap_or ("") . lines ()
+    . filter_map ( |line| line . trim () . split_once ('=') )
+    . find ( |(key, _)| key . trim () == "extend_titles_to" )
+    . map ( |(_, value)| value . trim () . trim_matches ('"') )
+    . filter ( |name| ! name . is_empty () )
+    . map ( SkgrepoName::from ) }
+
 pub(super) fn parse_root_headline (
   body : Option<&str>,
 ) -> Result<bool, String> {

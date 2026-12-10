@@ -17,8 +17,9 @@ use std::ops::Range;
 
 /// PIDs that some rendered link addresses by CUSTOM_ID. Only their
 /// headlines get a ':CUSTOM_ID:' drawer. Mirrors what 'render_root'
-/// emits: links in titles and bodies of Normal events (broken
-/// ones going to the sink), and LinkLeaf headlines.
+/// emits: links in titles and bodies of Normal events and titles of
+/// TitleOnly ones (broken ones going to the sink), and LinkLeaf
+/// headlines.
 pub(super) fn custom_id_link_targets (
   root_events  : &[(&ExportRoot, Vec<Ev>)],
   homes        : &HashMap<ID, Home>,
@@ -32,13 +33,15 @@ pub(super) fn custom_id_link_targets (
     for ev in events {
       match ev . kind {
         EvKind::LinkLeaf => linked . push (ev . pid . clone ()),
-        EvKind::Normal => {
+        EvKind::Normal | EvKind::TitleOnly => {
           let Some (node) = by_pid . get (&ev . pid) else { continue; };
           let title_is_shown : bool =
             root . root_headline || ev . pid != root . root_pid;
+          let body_is_shown : bool = matches! (ev . kind, EvKind::Normal);
           let texts : [&str; 2] = [
             if title_is_shown { graph . title_shown (node) } else { "" },
-            graph . body_shown (node) . unwrap_or ("") ];
+            if body_is_shown { graph . body_shown (node) . unwrap_or ("") }
+            else { "" } ];
           for text in texts {
             for (_, link) in
               links_with_wrapped_labels_and_ranges_from_text (text) {
@@ -80,6 +83,12 @@ pub(super) fn render_root (
           Some (home) => org_link_for_home (home, target, &label),
           None        => label, }; // unreachable: link-leaf targets are homed
         out . push_str ( & format! ("{} {}\n", stars, link) ); },
+      EvKind::TitleOnly => { // never the root, so never at depth 0
+        let headline : String =
+          rewrite_links ( graph . title_shown (node), target, homes,
+                          graph, broken, warnings );
+        out . push_str ( & format! (
+          "{} {}\n", stars, headline . trim_end () ) ); },
       EvKind::Normal => {
         if depth > 0 {
           let headline : String = // keeps its links, rewritten like body links
