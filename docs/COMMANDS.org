@@ -320,8 +320,8 @@ stands in it starting where one of its words starts, case ignored:
 so it completes rightward within a word (=lo= to =love=), and finds
 the text in both directions across words (=love= offers =justice &
 love=), never leftward within a word (=as= does not offer =nmas=). A
-title is offered too when each word you typed begins a word of it,
-in order, with other words between: =skg- re= offers =skg-system:
+title is offered too when each word you typed begins a different word of it,
+in any order, other words between or not: =skg- re= and =re skg-= both offer =skg-system:
 the README=. Such titles are listed after the others; while any is
 offered TAB extends the text only when it is the one title offered,
 and then to the whole of it. Titles of more

@@ -6,16 +6,16 @@
 //! extends rightward within a word ("lo" offers "love") and in both
 //! directions across words ("love" offers "justice & love"), never
 //! leftward within a word ("as" does not offer "nmas"). It is offered
-//! too when each typed word begins a word of the title, in order,
-//! with other words between ("skg- re" offers "skg-system: the
-//! README"). Case is ignored. Titles of more than
+//! too when each typed word begins a different word of the title, in
+//! any order, other words between or not ("skg- re" and "re skg-"
+//! both offer "skg-system: the README"). Case is ignored. Titles of more than
 //! 'MAX_COMPLETED_TITLE_WORDS' whitespace-separated words are never
 //! offered, though typing one whole still finds its node.
 //!
 //! The completion ('complete_title') extends the text by what every
 //! offered title continues it with, the mandatory extension, when the
-//! text stands whole in each; when words stand between, it extends
-//! only to the one title offered, if just one is. It lists the titles
+//! text stands whole in each; when its words stand apart or out of
+//! order, it extends only to the one title offered, if just one is. It lists the titles
 //! offered, other than the completed text itself, and names the nodes
 //! whose title the completed text is.
 //!
@@ -61,8 +61,8 @@ pub struct TitleCompletion {
   pub exact_title    : Option<String>,
   /// The titles offered other than 'completed', at most
   /// 'MAX_LISTED_TITLES': first those the text begins, then those it
-  /// stands later in, then those its words begin with words between,
-  /// each group shortest first.
+  /// stands later in, then those its words begin apart or out of
+  /// order, each group shortest first.
   pub listed         : Vec<String>,
   /// How many titles other than 'completed' are offered, listed or not.
   pub offered_count  : usize,
@@ -102,7 +102,7 @@ pub fn complete_title (
       let starts : Vec<usize> = word_aligned_starts (&title_lower, &typed_lower);
       if starts . is_empty () {
         if words_begin_words (&title_lower, &typed_lower) {
-          offered . push ( (Placement::WordsBetween, title, entry) ); }
+          offered . push ( (Placement::WordsApart, title, entry) ); }
         continue; }
       for start in &starts {
         continuations . push ( title [ start + typed . len () .. ] . to_vec () ); }
@@ -111,7 +111,7 @@ pub fn complete_title (
                          title, entry ) ); }}
   let extension : Vec<char> =
     if ! extend { Vec::new () }
-    else if offered . iter () . all ( |(placement, _, _)| *placement != Placement::WordsBetween ) {
+    else if offered . iter () . all ( |(placement, _, _)| *placement != Placement::WordsApart ) {
       common_prefix (&continuations) }
     else { Vec::new () };
   let sole_title : Option<String> = {
@@ -120,7 +120,7 @@ pub fn complete_title (
     distinct . sort ();
     distinct . dedup ();
     if extend && distinct . len () == 1
-       && offered . iter () . any ( |(placement, _, _)| *placement == Placement::WordsBetween )
+       && offered . iter () . any ( |(placement, _, _)| *placement == Placement::WordsApart )
     { offered . first () . map ( |(_, title, _)| title . iter () . collect () ) }
     else { None } };
   let completed : String = sole_title . unwrap_or_else ( ||
@@ -171,23 +171,43 @@ enum Placement {
   Begins,
   /// It stands whole later in the title, from a word's start.
   Later,
-  /// Each of its words begins a word of the title, in order, other
-  /// words standing between.
-  WordsBetween,
+  /// Each of its words begins a different word of the title, in any
+  /// order, other words between or not.
+  WordsApart,
 }
 
-/// Whether each word of 'typed' begins a word of 'title', both
-/// lowered, each a later word than the one before. Taking the first
-/// word each can begin is as good as any choice.
+/// Whether each word of 'typed' begins a different word of 'title',
+/// both lowered, in any order. The first title word a typed word can
+/// begin is not always the one to give it ("a ab" in "ab a": "a" must
+/// leave "ab" to "ab"), so the pairing is searched for; a title has
+/// at most 'MAX_COMPLETED_TITLE_WORDS' words, so the search is small.
 fn words_begin_words (
   title : &[char],
   typed : &[char],
 ) -> bool {
   let title_text : String = title . iter () . collect ();
   let typed_text : String = typed . iter () . collect ();
-  let mut title_words = title_text . split_whitespace ();
-  typed_text . split_whitespace () . all ( |word|
-    title_words . any ( |title_word| title_word . starts_with (word) )) }
+  let title_words : Vec<&str> = title_text . split_whitespace () . collect ();
+  let typed_words : Vec<&str> = typed_text . split_whitespace () . collect ();
+  let mut taken : Vec<bool> = vec! [false; title_words . len ()];
+  ! typed_words . is_empty ()
+    && typed_words . len () <= title_words . len ()
+    && pair_words (&typed_words, &title_words, &mut taken) }
+
+/// Whether each of 'typed' can begin a title word not yet 'taken',
+/// each a different one.
+fn pair_words (
+  typed : &[&str],
+  title : &[&str],
+  taken : &mut Vec<bool>,
+) -> bool {
+  let Some ((word, rest)) = typed . split_first () else { return true; };
+  for i in 0 .. title . len () {
+    if ! taken [i] && title [i] . starts_with (word) {
+      taken [i] = true;
+      if pair_words (rest, title, taken) { return true; }
+      taken [i] = false; }}
+  false }
 
 /// Where 'typed' stands in 'title', both lowered, starting where a
 /// word of 'title' starts.

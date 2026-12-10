@@ -17,8 +17,8 @@
 ;;; buffer `skg--title-completion-list-buffer', the menu. A title is
 ;;; offered when the text stands in it starting where one of its
 ;;; words starts, case ignored: rightward within a word, in both
-;;; directions across words; or when each typed word begins a word of
-;;; it, in order ("skg- re" offers "skg-system: the README"). Titles
+;;; directions across words; or when each typed word begins a different word
+;;; of it, in any order ("re skg-" offers "skg-system: the README"). Titles
 ;;; of more than five words are never offered. After the text TAB
 ;;; writes, in the nonstandard herald style, "(Matched. C-f for yet
 ;;; more.)" when a node has it as its title and longer titles are

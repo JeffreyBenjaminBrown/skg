@@ -232,14 +232,14 @@ So far there are these endpoints:
     (exact-ids (ID ...)) (exact-title TITLE) (listed (TITLE ...))
     (offered-count N) (listed-nodes ((TITLE ID SKGREPO) ...))=. TEXT2 is TEXT extended as far as every title
     offered agrees when =extend= is ="true"=, else TEXT; when a title
-    is offered whose words TEXT's begin with other words between, it
+    is offered whose words TEXT's begin apart or out of order, it
     extends only to the one title offered, if just one is. An alias
     counts as a title throughout. =exact-ids= are the nodes whose
     title or an alias is TEXT2, case ignored, each once;
     =exact-title=, present when there is one, the first such title or
     alias as it is spelled. =listed= are the titles offered other
     than TEXT2, at most 100, those TEXT2 begins first, then those it
-    stands later in, then those its words begin with words between,
+    stands later in, then those its words begin apart or out of order,
     each group shortest first; =offered-count= counts them all.
     =listed-nodes= names the nodes behind =listed=, in its order, each
     once, at most 100, by the title or alias each was offered by and

@@ -100,15 +100,26 @@ fn it_lists_at_most_a_hundred () {
   assert_eq! ( completion . offered_count, 150 ); }
 
 #[test]
-fn each_typed_word_may_begin_a_later_word_of_the_title () {
+fn each_typed_word_may_begin_any_word_of_the_title_in_any_order () {
   let titles = entries (&[ "skg-system: the README", "skg docs", "the README" ]);
-  let completion = complete_title (&titles, "skg- re", true);
-  // One title offered, words between: TAB completes to it whole.
-  assert_eq! ( completion . completed, "skg-system: the README" );
-  assert_eq! ( completion . exact_gnids, vec! [ ID::new ("g0") ] );
-  assert! ( completion . listed . is_empty () );
-  // Out of order it is not offered.
-  assert_eq! ( complete_title (&titles, "re skg", true) . offered_count, 0 ); }
+  // In order, words between; and out of order: the same one title
+  // offered, so TAB completes to it whole.
+  for typed in [ "skg- re", "re skg-", "readme skg" ] {
+    let completion = complete_title (&titles, typed, true);
+    assert_eq! ( completion . completed, "skg-system: the README", "typed {:?}", typed );
+    assert_eq! ( completion . exact_gnids, vec! [ ID::new ("g0") ], "typed {:?}", typed );
+    assert! ( completion . listed . is_empty (), "typed {:?}", typed ); }
+  // Out of order with no words between.
+  assert_eq! ( complete_title (&entries (&[ "justice & love" ]), "love justice", true) . completed,
+               "justice & love" ); }
+
+#[test]
+fn each_typed_word_needs_a_title_word_of_its_own () {
+  // "love love" needs two words that "love" begins.
+  assert_eq! ( complete_title (&entries (&[ "love story" ]), "love lo", true) . offered_count, 0 );
+  assert_eq! ( complete_title (&entries (&[ "love lost" ]), "lo love", true) . completed, "love lost" );
+  // Giving "a" the first word it begins would leave "ab" nothing.
+  assert_eq! ( complete_title (&entries (&[ "ab a" ]), "a ab", true) . completed, "ab a" ); }
 
 #[test]
 fn titles_with_words_between_come_after_and_stop_the_extension () {
