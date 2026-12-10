@@ -18,3 +18,4 @@ library
     Skg.Core.Check
     Skg.Core.Instruction
     Skg.Domain.Grammar
+    Skg.Domain.View
