@@ -53,7 +53,7 @@ module Skg.Lang.Rules
   , sessionRules
   ) where
 
-import Skg.Core.Graph (Node, Q, Skgrepo)
+import Skg.Core.Graph (Gnode, Q, Skgrepo)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 import Skg.Lang.Save
@@ -90,7 +90,7 @@ data Implied
 data Judges
   = TheGraphAfter Relation
     -- ^ This relation reaches nothing from any note of the user's.
-  | EveryNote (Node -> Q Bool)
+  | EveryNote (Gnode -> Q Bool)
     -- ^ This holds of every note, in the graph the save would leave.
   | EachNote ([Headline] -> Bool)
     -- ^ Of all the headlines in the buffer showing one note.
@@ -124,7 +124,7 @@ never :: Relation -> Judges
 never = TheGraphAfter
 
 -- | The other kinds of 'Judges', as words to write rules with.
-everyNote :: (Node -> Q Bool) -> Judges
+everyNote :: (Gnode -> Q Bool) -> Judges
 everyNote = EveryNote
 
 eachNote :: ([Headline] -> Bool) -> Judges
@@ -239,7 +239,7 @@ saveRules =
         _ -> pure True) ]
   where
     merged cs = concat [ [a, b] | Merged a b <- cs ]
-    fates :: Node -> Change -> Bool
+    fates :: Gnode -> Change -> Bool
     fates n c = case c of
       Merged a b -> n == a || n == b
       Deleted a -> n == a

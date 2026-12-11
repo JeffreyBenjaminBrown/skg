@@ -169,23 +169,25 @@ contentView = view
   , hiddenOutside ==>
       [ members (hidden `minus` content `ofEach` partners) ]
 
-    -- A member of the flock, "as such": what it adds to the note.
+    -- A member of the flock, "as such": what it adds to the note. From
+    -- the member, ancestor 1 is the flock folder and ancestor 2 the
+    -- note; from a folder under the member, the note is ancestor 3.
   , memberOf flock ==>
       [ unlessEmpty keptElsewhereFolder
       , unlessEmpty hiddenInIt
       , unlessEmpty hiddenByIt
       , followedWhenCut $
-          members (content `minus` ofTheNote (hidden <> content) `dropping` keptElsewhere) ]
+          members (content `minus` fromAncestor 2 (hidden <> content) `dropping` keptElsewhere) ]
       `toDepth` 1
 
   , keptElsewhereFolder ==>
-      [ content `minus` ofTheNote (hidden <> content) `keeping` keptElsewhere ]
+      [ content `minus` fromAncestor 3 (hidden <> content) `keeping` keptElsewhere ]
 
   , hiddenInIt ==>
-      [ content `within` ofTheNote hidden ]
+      [ content `within` fromAncestor 3 hidden ]
 
   , hiddenByIt ==>
-      [ hidden `within` ofTheNote content ]
+      [ hidden `within` fromAncestor 3 content ]
 
   , mirroredContent ==>
       [ unlessEmpty hiddenMirrored

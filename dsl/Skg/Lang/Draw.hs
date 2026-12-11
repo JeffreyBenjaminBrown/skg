@@ -14,6 +14,7 @@
 -- its folds, focus and vnids, is still to come.
 module Skg.Lang.Draw
   ( Drawn (..)
+  , descendants
   , Line (..)
   , Requests
   , draw
@@ -21,10 +22,11 @@ module Skg.Lang.Draw
   ) where
 
 import Data.List (nub, sortOn)
+import Data.Maybe (mapMaybe)
 import qualified Data.Map as Map
 import Data.Ord (Down (..))
 import qualified Data.Set as Set
-import Skg.Core.Graph (Node (..), Q)
+import Skg.Core.Graph (Gnode (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 
@@ -34,14 +36,20 @@ type Editability = Bool
 -- | One drawn headline, without what stands under it. A headline
 -- "claims" if a save reads it back (a 'members' part drew it).
 data Line
-  = NoteLine Node Editability Bool  -- ^ a note: editable or not; claiming or not
+  = NoteLine Gnode Editability Bool -- ^ a note: editable or not; claiming or not
   | FolderLine String               -- ^ a folder, by name
   | ValueLine String Bool           -- ^ text, claiming or not
   deriving (Eq, Show)
 
--- | A drawn headline, and what stands under it.
+-- | A drawn vnode, and what stands under it.
 data Drawn = Drawn Line [Drawn]
   deriving (Eq, Show)
+
+-- | D's descendants N levels down: D itself at 0, its children at 1,
+-- and so on.
+descendants :: Int -> Drawn -> [Drawn]
+descendants 0 d = [d]
+descendants n (Drawn _ kids) = concatMap (descendants (n - 1)) kids
 
 -- | What the user asked for under which note: its gnid, and the name of
 -- the part asked for ('partName').
@@ -52,7 +60,7 @@ outline :: [Drawn] -> [String]
 outline = concatMap (go 0)
   where
     go d (Drawn line kids) = (replicate (2 * d) ' ' ++ say line) : concatMap (go (d + 1)) kids
-    say (NoteLine (Node g) e c) = g ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
+    say (NoteLine (Gnode g) e c) = g ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
     say (FolderLine name) = "[" ++ name ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
 
@@ -61,12 +69,12 @@ outline = concatMap (go 0)
 --
 
 -- | A note's headline, write-protected, holding nothing.
-leaf :: Node -> Drawn
+leaf :: Gnode -> Drawn
 leaf n = Drawn (NoteLine n False False) []
 
 -- | The first parent, by content, of each note START's content reaches,
 -- level by level, until all of WANTED are reached.
-firstParents :: Node -> Set.Set Node -> Q (Map.Map Node Node)
+firstParents :: Gnode -> Set.Set Gnode -> Q (Map.Map Gnode Gnode)
 firstParents start wanted = go (Set.singleton start) [start] Map.empty
   where
     go _ [] found = pure found
@@ -82,36 +90,35 @@ firstParents start wanted = go (Set.singleton start) [start] Map.empty
           go seen' (reverse next) found'
 
 -- | Paths as a forest, a shared beginning drawn once.
-trie :: [[Node]] -> [Drawn]
+trie :: [[Gnode]] -> [Drawn]
 trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths, y == x ])
              | x <- nub [ x | (x : _) <- paths ] ]
 
--- | What a user's folder holds: the notes R finds from H, drawn in
+-- | What a user's folder holds: the gnodes R finds from V, drawn in
 -- SHAPE, write-protected.
-drawnBy :: Shape -> Rel -> Here -> Q [Drawn]
-drawnBy Flat r h = map leaf <$> relFn r h
-drawnBy InContext r h = do
-  hits <- relFn r h
-  parents <- firstParents (this h) (Set.fromList hits)
-  let path x = reverse (takeWhile (/= this h) (up x))
-      up y = y : maybe [] up (Map.lookup y parents)
-      reached = [ path x | x <- hits, Map.member x parents ]
-      alone = [ x | x <- hits, not (Map.member x parents), x /= this h ]
-  pure (trie reached ++ map leaf alone)
+drawnBy :: Shape -> Rel -> Vnode -> Q [Drawn]
+drawnBy Flat r v = map leaf <$> relFn r v
+drawnBy InContext r v = case gnodeAt v of
+  Nothing -> pure []
+  Just start -> do
+    hits <- relFn r v
+    parents <- firstParents start (Set.fromList hits)
+    let path x = reverse (takeWhile (/= start) (up x))
+        up y = y : maybe [] up (Map.lookup y parents)
+        reached = [ path x | x <- hits, Map.member x parents ]
+        alone = [ x | x <- hits, not (Map.member x parents), x /= start ]
+    pure (trie reached ++ map leaf alone)
 
 --
 -- What grows
 --
 
--- | What the engine knows of a headline while the view grows: where
--- it stands, and what of the headlines above it bears on what stands
--- under it.
+-- | What the engine knows of a vnode while the view grows: the vnode,
+-- with its ancestors, and what of them bears on what stands under it.
 data Context = Context
-  { kinds      :: [Kind]          -- ^ its own kind, then those above it
-  , here       :: Here
+  { vnode      :: Vnode
   , depthLeft  :: Maybe Int       -- ^ how many more levels of notes may stand under it
   , chain      :: Maybe Rel       -- ^ a chain it stands in ('chainOf')
-  , above      :: [Node]          -- ^ the notes above it, nearest first
   , folderDef  :: Maybe Folder    -- ^ for a folder, the folder
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
   }
@@ -126,14 +133,14 @@ data Seed = Seed
 
 -- | Where a root stands: a note with nothing above it, editable if
 -- EDITABLE.
-rootContext :: Bool -> Node -> Context
-rootContext editable r = Context [NoteKind] (Here r Nothing) Nothing Nothing [] Nothing editable
+rootContext :: Bool -> Gnode -> Context
+rootContext editable r = Context (rootShowing r) Nothing Nothing Nothing editable
 
 -- | A drawing so far.
 data State = State
   { nextId        :: Int                      -- ^ the next headline's number
   , budget        :: Int                      -- ^ how many more notes may be made editable (the node limit)
-  , editableNotes :: Set.Set Node             -- ^ the notes already editable somewhere
+  , editableNotes :: Set.Set Gnode            -- ^ the notes already editable somewhere
   , lines'        :: Map.Map Int (Line, [Int])  -- ^ each grown headline: its line, its children's numbers
   , prebuilt      :: Map.Map Int Drawn        -- ^ what users' folders drew whole
   }
@@ -184,10 +191,10 @@ build st i = case Map.lookup i (prebuilt st) of
 -- One headline's step
 --
 
--- | The parts of the most specific sentence that fits these kinds.
-partsFor :: View -> [Kind] -> [Part]
-partsFor v ks = case sortOn (Down . specificity . fst)
-                            [ (p, parts) | Sentence p parts <- sentences v, fits p ks ] of
+-- | The parts of the most specific sentence that fits VN.
+partsFor :: View -> Vnode -> [Part]
+partsFor v vn = case sortOn (Down . specificity . fst)
+                            [ (p, parts) | Sentence p parts <- sentences v, fits p vn ] of
   ((_, parts) : _) -> parts
   [] -> []
 
@@ -200,17 +207,13 @@ minDepth Nothing b = b
 -- | Note M's headline, standing under the headline at CTX: claiming
 -- if CLAIMSIT, asking to be editable if ASKSEDITABLE, in the chain
 -- INCHAIN if any, and at most LIMIT levels deep.
-noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Node -> Child
+noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Gnode -> Child
 noteChild ctx claimsIt asksEditable inChain limit m = Child
   { childLine = NoteLine m False claimsIt
   , childContext = Context
-      { kinds = NoteKind : kinds ctx
-      , here = Here m (case kinds ctx of
-                         (FolderKind _ : _) -> Just (this (here ctx))
-                         _ -> theNote (here ctx))
+      { vnode = m `showingUnder` vnode ctx
       , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
       , chain = inChain
-      , above = this (here ctx) : above ctx
       , folderDef = Nothing
       , isEditable = False }
   , wantsEditable = asksEditable && isEditable ctx
@@ -221,15 +224,19 @@ childrenOf :: View -> Requests -> Seed -> Q [Child]
 childrenOf v requests seed = case seedLine seed of
   ValueLine _ _ -> pure []
   _ | depthLeft ctx == Just 0 -> pure []
-  NoteLine n _ _ | Just r <- chain ctx ->
+  NoteLine _ _ _ | Just r <- chain ctx ->
     map (\m -> noteChild ctx False False (Just r) Nothing m)
-      . filter (`notElem` (n : above ctx)) <$> relFn r (here ctx)
+      . filter (`notElem` shownAbove) <$> relFn r (vnode ctx)
   FolderLine _ | Just (Folder _ (Listed r)) <- folderDef ctx ->
-    map (noteChild ctx False False Nothing Nothing) <$> relFn r (here ctx)
+    map (noteChild ctx False False Nothing Nothing) <$> relFn r (vnode ctx)
   FolderLine _ | Just (Folder _ (Found shape r)) <- folderDef ctx ->
-    map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (here ctx)
-  _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (kinds ctx))
-  where ctx = context seed
+    map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (vnode ctx)
+  _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (vnode ctx))
+  where
+    ctx = context seed
+    -- The gnodes this vnode and its ancestors show: a chain draws none
+    -- of them again.
+    shownAbove = mapMaybe gnodeOf (ancestors (vnode ctx))
 
 -- | What one part draws under the headline standing at CTX.
 partChildren :: View -> Requests -> Context -> Part -> Q [Child]
@@ -238,19 +245,20 @@ partChildren v requests ctx p
   | otherwise = case appears p of
       Always -> drawnHere
       OnRequest
-        | (G.gnid (this (here ctx)), partName p) `elem` requests -> drawnHere
+        | (maybe "" G.gnid (gnodeAt (vnode ctx)), partName p) `elem` requests -> drawnHere
         | otherwise -> pure []
-      Whenever test -> test (here ctx) >>= \ok -> if ok then drawnHere else pure []
+      Whenever test -> test (vnode ctx) >>= \ok -> if ok then drawnHere else pure []
       UnlessEmpty -> drawnHere >>= nonEmpty
   where
     drawnHere = case draws p of
       Notes r -> map (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
-                   <$> relFn r (here ctx)
-      Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (here ctx)
-      Values _ f -> map (\t -> Child (ValueLine t (claims p)) ctx False Nothing)
-                      <$> f (this (here ctx))
+                   <$> relFn r (vnode ctx)
+      Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (vnode ctx)
+      Values _ f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
+                      <$> maybe (pure []) f (gnodeAt (vnode ctx))
       AFolder f -> pure [ Child (FolderLine (folderName f)) (folderContext f) False Nothing ]
-    folderContext f = ctx { kinds = FolderKind (folderName f) : kinds ctx
+    valueContext t = ctx { vnode = Vnode (ShowsValue t) (Just (vnode ctx)) }
+    folderContext f = ctx { vnode = Vnode (ShowsFolder (folderName f)) (Just (vnode ctx))
                           , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
                           , chain = Nothing, folderDef = Just f }
     -- A folder is kept unless empty when what it would hold is not
@@ -280,7 +288,7 @@ grow v requests seeds st = do
 -- | The view V drawn from ROOTS, with the parts REQUESTS asks for, at
 -- most LIMIT notes made editable beyond the roots. The roots are
 -- editable unless the view makes nothing editable (a search's).
-draw :: View -> Requests -> Int -> [Node] -> Q [Drawn]
+draw :: View -> Requests -> Int -> [Gnode] -> Q [Drawn]
 draw v requests limit roots = do
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]

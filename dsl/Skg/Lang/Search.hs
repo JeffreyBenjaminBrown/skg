@@ -45,7 +45,7 @@ module Skg.Lang.Search
   ) where
 
 import Data.Char (isAlphaNum)
-import Skg.Core.Graph (Hit (..), Node, Q, matching)
+import Skg.Core.Graph (Hit (..), Gnode, Q, matching)
 import Skg.Core.Query (filterM)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Ask
@@ -122,13 +122,13 @@ hits s = narrowing s found
 -- | What S answers when asked at the note POINT (if any): its hits,
 -- the roots of the view it draws ('searchView'), and the parts it asks to have drawn: the
 -- alias folder of each hit found through an alias.
-answer :: Search -> Maybe Node -> Q ([Node], [(Node, String)])
+answer :: Search -> Maybe Gnode -> Q ([Gnode], [(Gnode, String)])
 answer s point = do
   found <- matching (wordsOf (terms s)) (inBodies s)
-  kept <- relate (hits s) (Here (maybe nowhere id point) Nothing)
+  kept <- relate (hits s) (rootShowing (maybe nowhere id point))
   pure ( kept
        , [ (hitNote h, partName aliasFolder) | h <- found, throughAlias h, hitNote h `elem` kept ] )
-  where nowhere = G.Node ""
+  where nowhere = G.Gnode ""
 
 --
 -- What a search draws

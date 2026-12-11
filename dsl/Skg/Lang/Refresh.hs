@@ -28,7 +28,7 @@ module Skg.Lang.Refresh
   , asked
   ) where
 
-import Skg.Core.Graph (Node (..))
+import Skg.Core.Graph (Gnode (..))
 import Skg.Lang.Draw (Drawn (..), Line (..), Requests)
 
 -- | What a refresh keeps of the buffer.
@@ -77,6 +77,6 @@ asked :: [Drawn] -> Requests
 asked = concatMap (go Nothing)
   where
     go above (Drawn line kids) = case line of
-      NoteLine (Node g) _ _ -> concatMap (go (Just g)) kids
+      NoteLine (Gnode g) _ _ -> concatMap (go (Just g)) kids
       FolderLine f -> [ (g, f) | Just g <- [above] ] ++ concatMap (go above) kids
       ValueLine _ _ -> []

@@ -57,13 +57,13 @@ sameEverywhere w _ = w
 -- | Answer one question in one world.
 answerIn :: World -> Question a -> a
 answerIn w q = case q of
-  Related r Out n -> map Node (filter known (outOf r (recordOf n)))
-  Related r In n -> [ Node g | (g, rec) <- Map.toList (notes w), gnid n `elem` outOf r (Just rec) ]
+  Related r Out n -> map Gnode (filter known (outOf r (recordOf n)))
+  Related r In n -> [ Gnode g | (g, rec) <- Map.toList (notes w), gnid n `elem` outOf r (Just rec) ]
   Memberships n ->
     [ Membership n r m (Skgrepo (maybe "" recHome (recordOf n)))
     | r <- [Contains, Follows, Hides], m <- outOf r (recordOf n) ]
   Exists g -> isJust' (resolveIn g)
-  Resolve g -> Node <$> resolveIn g
+  Resolve g -> Gnode <$> resolveIn g
   Title n -> maybe "" recTitle (recordOf n)
   Body n -> recordOf n >>= recBody
   Aliases n -> maybe [] recAliases (recordOf n)
@@ -75,7 +75,7 @@ answerIn w q = case q of
   -- In memory, no ranking: each note whose title (or body) holds every
   -- word, else whose alias does, in ID order.
   Matching ws bodies ->
-    [ Hit (Node g) (not inTitle)
+    [ Hit (Gnode g) (not inTitle)
     | (g, rec) <- Map.toList (notes w)
     , let inTitle = holdsAll (recTitle rec) || (bodies && maybe False holdsAll (recBody rec))
     , inTitle || any holdsAll (recAliases rec) ]

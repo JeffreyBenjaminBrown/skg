@@ -57,8 +57,9 @@
 --   other note is write-protected, and every folder and value.
 -- * That a relation reaches each note once, and that '<>' puts A's
 --   notes first.
--- * Which note 'theNote' is: the one whose folder the headline stands
---   in, or, under a note, the same note as for that one.
+-- * Which gnode a relation reads from at a vnode: the one the vnode
+--   shows, or, for a folder or a value, the one its nearest ancestor
+--   shows ('gnodeAt').
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
 -- * How a request is matched: by the note's gnid and the part's name
@@ -75,9 +76,9 @@
 -- What the language shows whoever writes a view, but does not let them
 -- change:
 --
--- * The kinds a sentence can be about ('Kind'): a note, or a folder
---   by name. There is no other kind to make, and a value ('values')
---   has none: no sentence can be about an alias.
+-- * What a vnode can show ('Shows'): a gnode, a folder by name, or a
+--   value. There is nothing else to make, and no sentence can be about
+--   a value: an alias has nothing under it.
 -- * The two editing rules ('Editing').
 -- * The two shapes of a user's folder ('Shape'). 'inContext' always
 --   follows content, by the first path found.
@@ -90,12 +91,14 @@
 --   it. A view says what each part shows; it cannot say how a removal
 --   is written, only make it possible (by leaving out what the note
 --   hides) or not.
--- * Where a headline stands ('Here'): its note, and the note whose
---   folder it is in. A relation reads them; their meaning is fixed.
+-- * What a relation reads ('Vnode'): the vnode it is drawn under, and
+--   that vnode's ancestors. Not what stands under it: that is what the
+--   relation is about to draw.
 -- * The questions the graph answers ('Skg.Core.Graph'): every relation
 --   and test is built from those, and no other.
--- * What a drawn view is ('Skg.Lang.Draw.Drawn'): notes, folders and
---   values, each note editable or not, claiming or not.
+-- * What a drawn view is ('Skg.Lang.Draw.Drawn'): vnodes, each with
+--   its descendants ('Skg.Lang.Draw.descendants'), each note editable
+--   or not, claiming or not.
 --
 -- Defaults are the common case, so only the exceptions are written.
 -- A part is drawn in the graph's order, always, write-protected, and
@@ -113,8 +116,15 @@
 -- simplest words up: here, from where a headline stands to whole views.
 -- (For the big picture first, read a file from the bottom.)
 module Skg.Lang.Language
-  ( -- * Where a headline stands
-    Here (..)
+  ( -- * Gnodes and vnodes
+    Shows (..)
+  , Vnode (..)
+  , ancestor
+  , ancestors
+  , gnodeOf
+  , gnodeAt
+  , rootShowing
+  , showingUnder
   , Test
   , Rel (..)
     -- * Parts
@@ -157,7 +167,7 @@ module Skg.Lang.Language
   , keeping
   , dropping
   , ofEach
-  , ofTheNote
+  , fromAncestor
   , recursively
   , upTo
   , chainOf
@@ -178,7 +188,6 @@ module Skg.Lang.Language
   , flat
   , inContext
     -- * Sentences
-  , Kind (..)
   , Pattern (..)
   , note
   , root
@@ -198,31 +207,74 @@ module Skg.Lang.Language
   ) where
 
 import Data.List (nub)
+import Data.Maybe (isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
 import qualified Data.Set as Set
-import Skg.Core.Graph (Node (..), Q)
+import Skg.Core.Graph (Gnode (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Core.Query (anyM, concatMapM, filterM)
 
 --
--- Where a headline stands
+-- Gnodes and vnodes
 --
+-- A gnode ('Gnode', from 'Skg.Core.Graph') is a note of the graph. A
+-- vnode is a headline of a view. One gnode may be shown by many vnodes,
+-- or by none. (The server's Rust calls them graphnodes and viewnodes.)
 
--- | Where a headline stands: the note it shows, or, for a folder, the
--- note it describes; and the note whose folder it stands in, if any.
-data Here = Here
-  { this    :: Node
-  , theNote :: Maybe Node
+-- | What a vnode shows.
+data Shows
+  = ShowsGnode Gnode
+  | ShowsFolder String   -- ^ a folder, by name
+  | ShowsValue String    -- ^ text that is no note, such as an alias
+  deriving (Eq, Show)
+
+-- | A vnode, as a relation reads it: what it shows, and the vnode it
+-- stands under ('Nothing' for a root). What stands under it is not
+-- here: a relation is read to draw that. (A vnode once drawn, with
+-- what stands under it, is a 'Skg.Lang.Draw.Drawn'.)
+data Vnode = Vnode
+  { showing :: Shows
+  , parent  :: Maybe Vnode
   }
 
--- | A question about one note.
-type Test = Node -> Q Bool
+-- | V's ancestor N levels up: V itself at 0, its parent at 1, and so
+-- on; 'Nothing' above the root.
+ancestor :: Int -> Vnode -> Maybe Vnode
+ancestor 0 v = Just v
+ancestor n v = parent v >>= ancestor (n - 1)
 
--- | A way from where a headline stands to a list of notes, by name:
--- "content" leads from a note to what it contains. ('Relation', below,
--- makes one usable in a view.)
+-- | V's ancestors at every level, nearest first: V, its parent, ...
+ancestors :: Vnode -> [Vnode]
+ancestors v = v : maybe [] ancestors (parent v)
+
+-- | The gnode V shows, if it shows one.
+gnodeOf :: Vnode -> Maybe Gnode
+gnodeOf v = case showing v of
+  ShowsGnode g -> Just g
+  _ -> Nothing
+
+-- | The gnode a relation reads from at V: the one V shows, or, if V is
+-- a folder or a value, the one its nearest ancestor shows. (A folder
+-- under a note is about that note.)
+gnodeAt :: Vnode -> Maybe Gnode
+gnodeAt = listToMaybe . mapMaybe gnodeOf . ancestors
+
+-- | A root vnode showing G.
+rootShowing :: Gnode -> Vnode
+rootShowing g = Vnode (ShowsGnode g) Nothing
+
+-- | A vnode showing G, under V.
+showingUnder :: Gnode -> Vnode -> Vnode
+showingUnder g v = Vnode (ShowsGnode g) (Just v)
+
+-- | A question about one gnode.
+type Test = Gnode -> Q Bool
+
+-- | A way from a vnode to a list of gnodes, by name: "content" leads
+-- from a note to what it contains. ('Relation', below, makes one
+-- usable in a view.)
 data Rel = Rel
   { relName :: String
-  , relFn   :: Here -> Q [Node]
+  , relFn   :: Vnode -> Q [Gnode]
   }
 
 --
@@ -251,13 +303,13 @@ data Draws
   = Notes Rel              -- ^ the notes a 'Rel' reaches, each a headline
   | Chain Rel              -- ^ the same, each holding what the 'Rel' reaches from it, and so on ('chainOf')
   | AFolder Folder         -- ^ a folder
-  | Values String (Node -> Q [String])  -- ^ text that is no note, such as aliases
+  | Values String (Gnode -> Q [String])  -- ^ text that is no note, such as aliases
 
 -- | When a part is drawn.
 data Appears
   = Always
   | OnRequest                -- ^ when the user asks for it under the headline
-  | Whenever (Here -> Q Bool)  -- ^ when this holds where the headline stands
+  | Whenever (Vnode -> Q Bool)  -- ^ when this holds of the vnode it is drawn under
   | UnlessEmpty              -- ^ when it would hold something
 
 -- | The lists a note stores, and so the only lists a save can change
@@ -321,8 +373,8 @@ partName p = case draws p of
 onRequest :: Part -> Part
 onRequest p = p { appears = OnRequest }
 
--- | P, drawn when TEST holds where the headline above it stands.
-whenever :: Part -> (Here -> Q Bool) -> Part
+-- | P, drawn when TEST holds of the vnode it is drawn under.
+whenever :: Part -> (Vnode -> Q Bool) -> Part
 whenever p test = p { appears = Whenever test }
 
 infixl 5 `whenever`
@@ -403,13 +455,12 @@ relOf p = case draws p of
   Chain r -> r
   _ -> Rel (partName p) (const (pure []))
 
--- | What R reaches from where the headline stands.
-relate :: Relation -> Here -> Q [Node]
+-- | What R reaches from V.
+relate :: Relation -> Vnode -> Q [Gnode]
 relate = relFn . relOf
 
--- | The relation of this name, reaching what F does from where a
--- headline stands.
-fromRel :: String -> (Here -> Q [Node]) -> Relation
+-- | The relation of this name, reaching what F does from a vnode.
+fromRel :: String -> (Vnode -> Q [Gnode]) -> Relation
 fromRel name f = part (Notes (Rel name f))
 
 -- | A relation's name: what a request for it uses ('partName').
@@ -422,9 +473,9 @@ instance Semigroup Part where
   a <> b = fromRel (relationName a ++ " and " ++ relationName b)
                    (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
 
--- | A relation of the note a headline shows.
-relation :: String -> (Node -> Q [Node]) -> Relation
-relation name f = fromRel name (f . this)
+-- | A relation of the gnode a vnode is about ('gnodeAt').
+relation :: String -> (Gnode -> Q [Gnode]) -> Relation
+relation name f = fromRel name (maybe (pure []) f . gnodeAt)
 
 -- | The graph's relations, by their usual names. 'content', 'hidden'
 -- and 'followees' are lists the note stores, so each is also a window
@@ -448,7 +499,7 @@ followers  = relation "followers"  G.followers
 
 -- | The note itself.
 itself :: Relation
-itself = fromRel "itself" (\h -> pure [this h])
+itself = fromRel "itself" (pure . maybeToList . gnodeAt)
 
 -- | 'minus', on relations only.
 minusRel :: Relation -> Relation -> Relation
@@ -489,41 +540,43 @@ dropping r t = narrowed (`droppingRel` t) r
 -- 'content `ofEach` followers' is the followers' content.
 ofEach :: Relation -> Relation -> Relation
 ofEach r s = fromRel (relationName r ++ " of each of " ++ relationName s)
-  (\h -> relate s h >>= fmap nub . concatMapM (\x -> relate r h { this = x }))
+  (\v -> relate s v >>= fmap nub . concatMapM (\x -> relate r (x `showingUnder` v)))
 
 infixl 8 `ofEach`
 infixl 7 `minus`, `within`, `keeping`, `dropping`
 
--- | R, from the note whose folder the headline stands in, rather than
--- from the headline's own note: under a member of a flock folder,
--- 'ofTheNote hidden' is what the flock's note hides.
-ofTheNote :: Relation -> Relation
-ofTheNote r = fromRel (relationName r ++ " of the note")
-  (\h -> maybe (pure []) (\n -> relate r (Here n Nothing)) (theNote h))
+-- | R, read from the vnode's ancestor N levels up rather than from the
+-- vnode: under a member of a flock folder, 'fromAncestor 2 hidden' is
+-- what the flock's note hides (the member is 0, the flock folder 1,
+-- its note 2).
+fromAncestor :: Int -> Relation -> Relation
+fromAncestor n r = fromRel (relationName r ++ " from ancestor " ++ show n)
+  (maybe (pure []) (relate r) . ancestor n)
 
--- | The notes R reaches from H's note, level by level (each level's
--- questions asked together), each once, at most LIMIT levels out.
-levels :: Relation -> Here -> Maybe Int -> Q [Node]
-levels r h limit0 = go limit0 Set.empty [this h] []
+-- | The gnodes R reaches from V, level by level (each level's questions
+-- asked together), each once, at most LIMIT levels out. Each is read
+-- from as if drawn under V.
+levels :: Relation -> Vnode -> Maybe Int -> Q [Gnode]
+levels r v limit0 = go limit0 Set.empty [v] []
   where
     go (Just 0) _ _ found = pure (reverse found)
     go _ _ [] found = pure (reverse found)
     go limit seen frontier found = do
-      next <- concatMapM (\x -> relate r h { this = x }) frontier
+      next <- concatMapM (relate r) frontier
       let fresh = nub [ x | x <- next, not (Set.member x seen) ]
           seen' = foldr Set.insert seen fresh
-      go (subtract 1 <$> limit) seen' fresh (reverse fresh ++ found)
+      go (subtract 1 <$> limit) seen' (map (`showingUnder` v) fresh) (reverse fresh ++ found)
 
 -- | Every note R reaches, then what R reaches from those, and so on,
 -- each once, nearest first. The start is among them only if R leads
 -- back to it.
 recursively :: Relation -> Relation
-recursively r = fromRel ("all " ++ relationName r) (\h -> levels r h Nothing)
+recursively r = fromRel ("all " ++ relationName r) (\v -> levels r v Nothing)
 
 -- | As 'recursively', at most K steps out.
 upTo :: Int -> Relation -> Relation
 upTo k r = fromRel (relationName r ++ ", up to " ++ show k ++ " steps")
-                   (\h -> levels r h (Just k))
+                   (\v -> levels r v (Just k))
 
 -- | The notes R reaches, each holding what R reaches from it, and so
 -- on, a note never under itself: the containerward chain is
@@ -536,7 +589,7 @@ chainOf r = part (Chain (relOf r))
 --
 
 -- | Text that is no note, one headline each.
-values :: String -> (Node -> Q [String]) -> Part
+values :: String -> (Gnode -> Q [String]) -> Part
 values name f = part (Values name f)
 
 -- | The note's aliases.
@@ -556,9 +609,9 @@ flags = values "flags" G.flags
 -- Tests
 --
 
--- | Whether R reaches anything from where the headline stands.
-has :: Relation -> Here -> Q Bool
-has r h = not . null <$> relate r h
+-- | Whether R reaches anything from V.
+has :: Relation -> Vnode -> Q Bool
+has r v = not . null <$> relate r v
 
 -- | Whether the note is the user's own: homed in a skgrepo the user owns.
 mine :: Test
@@ -568,9 +621,9 @@ mine = G.isMine
 homedIn :: [String] -> Test
 homedIn repos n = (`elem` repos) . G.skgrepoName <$> G.home n
 
--- | Whether TEST holds for any note R reaches from the note.
+-- | Whether TEST holds for any gnode R reaches from the gnode.
 anyOf :: Relation -> Test -> Test
-anyOf r t n = relate r (Here n Nothing) >>= anyM t
+anyOf r t g = relate r (rootShowing g) >>= anyM t
 
 --
 -- Folders
@@ -607,27 +660,22 @@ inContext = InContext
 -- Sentences
 --
 
--- | What kind of headline one is: a note's, or a folder's, by the
--- folder's name.
-data Kind = NoteKind | FolderKind String
-  deriving (Eq, Show)
-
--- | Which headlines a sentence is about, by the kinds of the headline
--- and of those above it, nearest first. Where two sentences fit a
--- headline, the more specific one speaks for it.
+-- | Which vnodes a sentence is about, by what they and their ancestors
+-- show. Where two sentences fit a vnode, the more specific one speaks
+-- for it.
 data Pattern = Pattern
   { patternName :: String
   , specificity :: Int
-  , fits        :: [Kind] -> Bool
+  , fits        :: Vnode -> Bool
   }
 
--- | Every note's headline.
+-- | Every vnode that shows a gnode.
 note :: Pattern
-note = Pattern "note" 0 (\ks -> take 1 ks == [NoteKind])
+note = Pattern "note" 0 (isJust . gnodeOf)
 
--- | A headline with nothing above it: a root of the view.
+-- | A vnode that shows a gnode and has no parent: a root of the view.
 root :: Pattern
-root = Pattern "root" 1 (== [NoteKind])
+root = Pattern "root" 1 (\v -> isJust (gnodeOf v) && isNothing (parent v))
 
 -- | One folder, or several.
 class Folders fs where
@@ -643,13 +691,14 @@ instance Folders [Part] where
   folderNames :: [Part] -> [String]
   folderNames = concatMap folderNames
 
--- | The notes standing directly in one of FOLDERS.
+-- | A vnode that shows a gnode, whose parent (ancestor 1) is one of
+-- FOLDERS.
 memberOf :: Folders fs => fs -> Pattern
 memberOf fs = Pattern ("member of " ++ unwords names) 2 fit
   where
     names = folderNames fs
-    fit (NoteKind : FolderKind f : _) = f `elem` names
-    fit _ = False
+    fit v = isJust (gnodeOf v) && any (`isFolder` v) names
+    isFolder name v = fmap showing (ancestor 1 v) == Just (ShowsFolder name)
 
 -- | What a sentence can be about: a 'Pattern', or a folder, meaning
 -- every headline of that folder.
@@ -663,7 +712,7 @@ instance Subject Pattern where
 instance Subject Part where
   pattern :: Part -> Pattern
   pattern p = case draws p of
-    AFolder f -> Pattern (folderName f) 1 (\ks -> take 1 ks == [FolderKind (folderName f)])
+    AFolder f -> Pattern (folderName f) 1 ((== ShowsFolder (folderName f)) . showing)
     _ -> Pattern (partName p) 1 (const False)
 
 -- | What stands under a kind of headline: its parts, in order.

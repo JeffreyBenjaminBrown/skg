@@ -48,8 +48,8 @@ module Skg.Lang.Save
   , skgPolicy
   ) where
 
-import Skg.Core.Graph (Gnid, Node (..), Skgrepo)
-import Skg.Lang.Draw (Drawn (..), Line (..))
+import Skg.Core.Graph (Gnid, Gnode (..), Skgrepo)
+import Skg.Lang.Draw (Drawn (..), Line (..), descendants)
 import Skg.Lang.Language (List (..))
 
 --
@@ -76,12 +76,16 @@ data Lever
 levers :: [Lever]
 levers = [TheList, WhatTheNoteHides]
 
--- | Every headline of DS, each before those under it.
+-- | D and its descendants at every level, level by level.
+throughout :: Drawn -> [Drawn]
+throughout d = concat (takeWhile (not . null) [ descendants k d | k <- [0 ..] ])
+
+-- | Every vnode of DS.
 everyHeadline :: [Drawn] -> [Drawn]
-everyHeadline = concatMap (\d@(Drawn _ kids) -> d : everyHeadline kids)
+everyHeadline = concatMap throughout
 
 -- | Note N's editable headline in DS, if it has one.
-editableOccurrence :: Node -> [Drawn] -> Maybe Drawn
+editableOccurrence :: Gnode -> [Drawn] -> Maybe Drawn
 editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHeadline ds, m == n ] of
   (d : _) -> Just d
   [] -> Nothing
@@ -89,13 +93,13 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHea
 -- | A headline as 'savedAsShown' compares it: a note by its ID, a
 -- folder by its name in brackets, a value by its text.
 label :: Line -> String
-label (NoteLine (Node g) _ _) = g
+label (NoteLine (Gnode g) _ _) = g
 label (FolderLine f) = "[" ++ f ++ "]"
 label (ValueLine t _) = show t
 
--- | Every headline under D, each by its label.
+-- | Every descendant of D (levels 1 and down), each by its label.
 everythingBelow :: Drawn -> [String]
-everythingBelow (Drawn _ kids) = concatMap (\d@(Drawn l _) -> label l : everythingBelow d) kids
+everythingBelow d = [ label l | Drawn l _ <- drop 1 (throughout d) ]
 
 -- | Whether a save reads the headline back.
 claimsLine :: Line -> Bool
@@ -103,12 +107,14 @@ claimsLine (NoteLine _ _ c) = c
 claimsLine (FolderLine _) = False
 claimsLine (ValueLine _ c) = c
 
--- | Each headline at or below D, by the path to it, with its members.
+-- | D and each of its descendants, by the path to it, with its members:
+-- the children (descendants 1) a save reads back.
 membersBelow :: Drawn -> [([String], [String])]
 membersBelow = go []
   where
-    go path (Drawn line kids) =
+    go path d@(Drawn line _) =
       let here = path ++ [label line]
+          kids = descendants 1 d
       in (here, [ label l | Drawn l _ <- kids, claimsLine l ]) : concatMap (go here) kids
 
 -- | Whether REDRAWN, the view drawn again from the graph a save left,
@@ -129,7 +135,7 @@ savedAsShown left redrawn = and
 
 -- | What a headline shows.
 data Is
-  = ANote (Maybe Node)  -- ^ a note; Nothing for one the user typed, which is new
+  = ANote (Maybe Gnode) -- ^ a note; Nothing for one the user typed, which is new
   | AFolder String      -- ^ a folder, by name
   | AValue              -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
@@ -137,7 +143,7 @@ data Is
 -- | What the user can ask of a note, on its headline.
 data Request
   = Delete
-  | Merge Node              -- ^ this note acquires that one
+  | Merge Gnode             -- ^ this note acquires that one
   | Flag String Bool
   | StripAttribution
   | RecordIn Skgrepo        -- ^ record its membership in its parent's list here
@@ -145,7 +151,7 @@ data Request
   | ShowPart String         -- ^ a view request: draw the part of this name ('onRequest')
   deriving (Eq, Show)
 
--- | A headline as the user leaves it.
+-- | A vnode as the user leaves it in the buffer, before the save.
 data Headline = Headline
   { is        :: Is
   , editable  :: Bool
@@ -167,20 +173,20 @@ data Entry = Entry
 
 -- | What a save can change in the graph.
 data Change
-  = Created Node Skgrepo
-  | Retitled Node String
-  | Rebodied Node (Maybe String)
-  | Relisted Node List [Entry]  -- ^ the note's list of that kind, now this
-  | Deleted Node                -- ^ and it leaves every list that named it
-  | Merged Node Node
-  | Flagged Node String Bool
-  | AttributionStripped Node
+  = Created Gnode Skgrepo
+  | Retitled Gnode String
+  | Rebodied Gnode (Maybe String)
+  | Relisted Gnode List [Entry] -- ^ the note's list of that kind, now this
+  | Deleted Gnode               -- ^ and it leaves every list that named it
+  | Merged Gnode Gnode
+  | Flagged Gnode String Bool
+  | AttributionStripped Gnode
   deriving (Eq, Show)
 
 -- | What a headline says of its own note: if it is editable, its
 -- title and body are the note's. A headline the user typed is a new
 -- note, homed where the nearest note above it is.
-ownText :: Node -> Headline -> [Change]
+ownText :: Gnode -> Headline -> [Change]
 ownText n h
   | not (editable h) = []
   | otherwise = case is h of
@@ -189,7 +195,7 @@ ownText n h
 
 -- | What a request asks the save for. View requests ask it for
 -- nothing: they ask the next drawing ('Skg.Lang.Refresh').
-meaning :: Node -> Request -> [Change]
+meaning :: Gnode -> Request -> [Change]
 meaning n r = case r of
   Delete -> [Deleted n]
   Merge m -> [Merged n m]

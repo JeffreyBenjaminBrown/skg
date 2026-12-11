@@ -14,7 +14,7 @@
 -- relRepo of a membership) is written once, over 'Relation', instead
 -- of four times.
 --
--- The notes themselves: a note ('Node') is its primary ID. Everything
+-- The notes themselves: a note ('Gnode', a graph node) is its primary ID. Everything
 -- else about it is a question, so that a rule reads only what it needs
 -- and the engine can batch what many rules need ('Skg.Core.Query').
 module Skg.Core.Graph
@@ -22,7 +22,7 @@ module Skg.Core.Graph
     Q
   , Question (..)
     -- * Notes and skgrepos
-  , Node (..)
+  , Gnode (..)
   , Gnid
   , Skgrepo (..)
   , Relation (..)
@@ -73,8 +73,9 @@ import Skg.Core.Query
 -- | A note's primary ID.
 type Gnid = String
 
--- | A note, by its primary ID ('pid' in its '.skg' file).
-newtype Node = Node { gnid :: Gnid }
+-- | A gnode: a note of the graph, by its primary ID ('pid' in its
+-- '.skg' file). (The server's Rust calls it a graphnode.)
+newtype Gnode = Gnode { gnid :: Gnid }
   deriving (Eq, Ord, Show)
 
 -- | A skgrepo, by its name in the config ('[[repos]] name').
@@ -108,7 +109,7 @@ data Direction = Out | In
 -- (the leak-shaped-membership warnings, the relRepo requests, the
 -- skgrepo floors) reads this, not just 'related'.
 data Membership = Membership
-  { recorder :: Node
+  { recorder :: Gnode
   , relation :: Relation
   , member :: Gnid
     -- ^ As written: it may name no note ('exists' says), or name one
@@ -133,25 +134,25 @@ data EchoedField = EchoesTitle | EchoesBody
 -- | A note a text search found, and whether it was found through one
 -- of its aliases (rather than its title or body).
 data Hit = Hit
-  { hitNote      :: Node
+  { hitNote      :: Gnode
   , throughAlias :: Bool
   } deriving (Eq, Show)
 
 -- | The questions. The answer to a 'Question a' has type 'a'.
 data Question :: Type -> Type where
   -- About the graph's notes.
-  Related :: Relation -> Direction -> Node -> Question [Node]
-  Memberships :: Node -> Question [Membership]
+  Related :: Relation -> Direction -> Gnode -> Question [Gnode]
+  Memberships :: Gnode -> Question [Membership]
   Exists :: Gnid -> Question Bool
-  Resolve :: Gnid -> Question (Maybe Node)
-  Title :: Node -> Question String
-  Body :: Node -> Question (Maybe String)
-  Aliases :: Node -> Question [String]
-  ExtraIds :: Node -> Question [Gnid]
-  Flags :: Node -> Question [String]
-  Home :: Node -> Question Skgrepo
-  AttributionOf :: Node -> Question (Maybe Attribution)
-  Echoes :: Node -> Question [EchoedField]
+  Resolve :: Gnid -> Question (Maybe Gnode)
+  Title :: Gnode -> Question String
+  Body :: Gnode -> Question (Maybe String)
+  Aliases :: Gnode -> Question [String]
+  ExtraIds :: Gnode -> Question [Gnid]
+  Flags :: Gnode -> Question [String]
+  Home :: Gnode -> Question Skgrepo
+  AttributionOf :: Gnode -> Question (Maybe Attribution)
+  Echoes :: Gnode -> Question [EchoedField]
   -- | The notes whose title or an alias (or, if asked, body) holds
   -- every one of the words, best first: the search index's answer.
   Matching :: [String] -> Bool -> Question [Hit]
@@ -172,12 +173,12 @@ matching ws bodies = ask (Matching ws bodies)
 
 -- | The notes N relates to (Out) or that relate to N (In), in the
 -- recorder's order where it has one.
-related :: Relation -> Direction -> Node -> Q [Node]
+related :: Relation -> Direction -> Gnode -> Q [Gnode]
 related r d n = ask (Related r d n)
 
 -- | The usual names. 'content' is what N contains, in N's order.
 containers, content, mentions, mentioners, hides, hiders, follows, followers
-  :: Node -> Q [Node]
+  :: Gnode -> Q [Gnode]
 containers = related Contains In
 content = related Contains Out
 mentions = related LinksTo Out
@@ -188,7 +189,7 @@ follows = related Follows Out
 followers = related Follows In
 
 -- | Every membership N records, with each one's relRepo.
-memberships :: Node -> Q [Membership]
+memberships :: Gnode -> Q [Membership]
 memberships = ask . Memberships
 
 -- | Whether some note has this ID, as its pid or an extra ID.
@@ -197,34 +198,34 @@ exists = ask . Exists
 
 -- | The note an ID names: by its pid, or by an extra ID it acquired in
 -- a merge.
-resolve :: Gnid -> Q (Maybe Node)
+resolve :: Gnid -> Q (Maybe Gnode)
 resolve = ask . Resolve
 
 -- | N's title, or, if N echoes its title, its followee's (the
 -- "unreachable-text placeholder" if that cannot be read).
-title :: Node -> Q String
+title :: Gnode -> Q String
 title = ask . Title
 
 -- | N's body, or, if it echoes its body, its followee's.
-body :: Node -> Q (Maybe String)
+body :: Gnode -> Q (Maybe String)
 body = ask . Body
 
-aliases :: Node -> Q [String]
+aliases :: Gnode -> Q [String]
 aliases = ask . Aliases
 
 -- | N's IDs other than its pid: those it acquired in merges.
-extraIds :: Node -> Q [Gnid]
+extraIds :: Gnode -> Q [Gnid]
 extraIds = ask . ExtraIds
 
-flags :: Node -> Q [String]
+flags :: Gnode -> Q [String]
 flags = ask . Flags
 
 -- | Where N was followed from, if from another skgrepo.
-attribution :: Node -> Q (Maybe Attribution)
+attribution :: Gnode -> Q (Maybe Attribution)
 attribution = ask . AttributionOf
 
 -- | Which of its fields N echoes from its followee.
-echoes :: Node -> Q [EchoedField]
+echoes :: Gnode -> Q [EchoedField]
 echoes = ask . Echoes
 
 -- | Whether the config names R.
@@ -242,7 +243,7 @@ shownNow :: Skgrepo -> Q Bool
 shownNow = ask . ShownNow
 
 -- | N's home: its most public section's skgrepo.
-home :: Node -> Q Skgrepo
+home :: Gnode -> Q Skgrepo
 home = ask . Home
 
 -- | Whether the user owns R: configured, and not 'foreign = true'.
@@ -254,5 +255,5 @@ isForeign :: Skgrepo -> Q Bool
 isForeign r = (&&) <$> configured r <*> (not <$> owned r)
 
 -- | Whether N lives in a skgrepo the user owns.
-isMine :: Node -> Q Bool
+isMine :: Gnode -> Q Bool
 isMine n = home n >>= owned

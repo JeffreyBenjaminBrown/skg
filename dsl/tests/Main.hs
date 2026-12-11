@@ -80,7 +80,7 @@ answering as (A.Asking q k) = case q of
 brokenGraphRules :: World -> [String]
 brokenGraphRules w =
   [ R.says r | r <- R.graphRules, R.TheGraphAfter rel <- [R.judges r]
-             , any (\g -> not (null (runIn (const w) (L.relate rel (L.Here (Node g) Nothing)))))
+             , any (\g -> not (null (runIn (const w) (L.relate rel (L.rootShowing (Gnode g))))))
                    (Map.keys (notes w)) ]
 
 -- | The content view of the view language ('Skg.Lang.Content', with
@@ -88,10 +88,10 @@ brokenGraphRules w =
 -- REQUESTS.
 viewOutline :: V.Requests -> [String]
 viewOutline requests =
-  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
+  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Gnode "1"]))
 
 -- | The search view, for SEARCH asked at POINT.
-searchOutline :: S.Search -> Maybe Node -> [String]
+searchOutline :: S.Search -> Maybe Gnode -> [String]
 searchOutline s point = runIn (const viewWorld) $ do
   (roots, parts) <- S.answer s point
   V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
@@ -177,8 +177,8 @@ checks =
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"
     , fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
-                                             (Just (Node "3"))))
-        == map Node ["7", "8", "9"] )
+                                             (Just (Gnode "3"))))
+        == map Gnode ["7", "8", "9"] )
   , ( "search: the interactive search asks for the threshold only after option n"
     , let s = answering ["heron", "rn", "3"] S.interactiveSearch
           s' = answering ["heron", "b"] S.interactiveSearch
@@ -189,18 +189,18 @@ checks =
         && brokenGraphRules (withRecord "1" (\r -> r { recContains = "1" : recContains r }) viewWorld)
              == ["A note contains itself."] )
   , ( "a save is right when the view, redrawn, shows what the user left in it"
-    , let d = runIn (const viewWorld) (V.draw myView [] 20 [Node "1"])
+    , let d = runIn (const viewWorld) (V.draw myView [] 20 [Gnode "1"])
           withoutTwo = [ V.Drawn l (drop 1 kids) | V.Drawn l kids <- d ]
       in LS.savedAsShown d d && not (LS.savedAsShown withoutTwo d) )
   , ( "independent questions cost one round"
-    , snd (roundsIn (const viewWorld) (traverse title (map Node ["1", "2", "3", "4", "5"]))) == 1 )
+    , snd (roundsIn (const viewWorld) (traverse title (map Gnode ["1", "2", "3", "4", "5"]))) == 1 )
   , ( "dependent questions cost one round each"
-    , snd (roundsIn (const viewWorld) (title (Node "1") >>= \_ -> title (Node "2"))) == 2 )
+    , snd (roundsIn (const viewWorld) (title (Gnode "1") >>= \_ -> title (Gnode "2"))) == 2 )
   , ( "a drawing asks no more rounds of a wide tree than of a narrow one (a level is one batch)"
-    , snd (roundsIn (const wide) (V.draw contentView [] 10 [Node "1"]))
-        == snd (roundsIn (const narrow) (V.draw contentView [] 10 [Node "1"])) )
+    , snd (roundsIn (const wide) (V.draw contentView [] 10 [Gnode "1"]))
+        == snd (roundsIn (const narrow) (V.draw contentView [] 10 [Gnode "1"])) )
   , ( "a drawing of a containment cycle ends, the note's second occurrence write-protected"
-    , V.outline (runIn (const loop) (V.draw contentView [] 10 [Node "1"]))
+    , V.outline (runIn (const loop) (V.draw contentView [] 10 [Gnode "1"]))
         == ["1", "  2 (claims)", "    1 (wp) (claims)"] ) ]
 
 main :: IO ()
