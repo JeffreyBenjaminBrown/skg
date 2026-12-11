@@ -81,6 +81,7 @@ PRUNE_DIRS=(
   .git
   .local
   .npm
+  .worktrees
   _burying
   abandoned
   data
