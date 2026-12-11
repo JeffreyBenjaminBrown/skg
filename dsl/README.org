@@ -59,17 +59,17 @@ user left in it. Every inferred hide the server's eight visibility
 steps compute follows from that rule and the sentences; one behavior
 does not, and is written where it happens (=followedWhenCut=).
 
-| File                       | What it says                                                             |
-|----------------------------+--------------------------------------------------------------------------|
-| [[file:Skg/Lang/Language.hs]]  | the words, defined bottom-up: from where a headline stands to views      |
-| [[file:Skg/Lang/Ask.hs]]       | what a command asks first, in the minibuffer                             |
-| [[file:Skg/Lang/Draw.hs]]      | the engine that draws a view, for the checks                             |
-| [[file:Skg/Lang/Save.hs]]      | the save's one rule; a headline's own text; requests; policy             |
-| [[file:Skg/Lang/Refresh.hs]]   | what a refresh keeps of the buffer, and what goes                        |
-| [[file:Skg/Lang/Rules.hs]]     | what a save may not do: implied by the view, of the graph, of the buffer |
-| [[file:Skg/Lang/Content.hs]]   | the content view: what each kind of headline holds, and reads back       |
-| [[file:Skg/Lang/MyFolders.hs]] | a user's own folders                                                     |
-| [[file:Skg/Lang/Search.hs]]    | what a search finds, how it is narrowed, what it draws                   |
+| File                        | What it says                                                             |
+|-----------------------------+--------------------------------------------------------------------------|
+| [[file:Skg/Lang/Language.hs]]   | the words, defined bottom-up: from where a headline stands to views      |
+| [[file:Skg/Lang/Ask.hs]]        | what a command asks first, in the minibuffer                             |
+| [[file:Skg/Lang/Draw.hs]]       | the engine that draws a view, for the checks                             |
+| [[file:Skg/Lang/Save.hs]]       | the save's one rule; a headline's own text; requests; policy             |
+| [[file:Skg/Lang/Refresh.hs]]    | what a refresh keeps of the buffer, and what goes                        |
+| [[file:Skg/Lang/SaveMayNot.hs]] | what a save may not do: implied by the view, of the graph, of the buffer |
+| [[file:Skg/Lang/Content.hs]]    | the content view: what each kind of headline holds, and reads back       |
+| [[file:Skg/Lang/MyFolders.hs]]  | a user's own folders                                                     |
+| [[file:Skg/Lang/Search.hs]]     | what a search finds, how it is narrowed, what it draws                   |
 
 Each module's header says what it hides from whoever writes in it,
 and what it shows them without letting them change it. The heralds

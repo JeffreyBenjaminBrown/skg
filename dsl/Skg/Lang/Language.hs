@@ -26,7 +26,7 @@
 -- * what a save reads: 'members' and 'editably' parts, and one rule
 --   ('Skg.Lang.Save');
 -- * what a refresh keeps of the buffer it redraws ('Skg.Lang.Refresh');
--- * what a save may not do ('Skg.Lang.Rules');
+-- * what a save may not do ('Skg.Lang.SaveMayNot');
 -- * what a search finds, and what it asks first ('Skg.Lang.Search',
 --   'Skg.Lang.Ask').
 --
@@ -76,9 +76,9 @@
 -- What the language shows whoever writes a view, but does not let them
 -- change:
 --
--- * What a vnode can show ('Shows'): a gnode, a folder by name, or a
---   value. There is nothing else to make, and no sentence can be about
---   a value: an alias has nothing under it.
+-- * What a vnode can show ('Vnode'): a gnode, a folder, or a value.
+--   Folders are the one kind a user adds to ('IsFolder'). No sentence
+--   can be about a value: an alias has nothing under it.
 -- * The two editing rules ('Editing').
 -- * The two shapes of a user's folder ('Shape'). 'inContext' always
 --   follows content, by the first path found.
@@ -91,7 +91,7 @@
 --   it. A view says what each part shows; it cannot say how a removal
 --   is written, only make it possible (by leaving out what the note
 --   hides) or not.
--- * What a relation reads ('Vnode'): the vnode it is drawn under, and
+-- * What a relation reads ('SitedVnode'): the vnode it is drawn under, and
 --   that vnode's ancestors. Not what stands under it: that is what the
 --   relation is about to draw.
 -- * The questions the graph answers ('Skg.Core.Graph'): every relation
@@ -117,20 +117,22 @@
 -- (For the big picture first, read a file from the bottom.)
 module Skg.Lang.Language
   ( -- * Gnodes and vnodes
-    Shows (..)
+    IsFolder (..)
+  , Folder (..)
+  , titleOf
   , Vnode (..)
+  , SitedVnode (..)
   , ancestor
   , ancestors
   , gnodeOf
   , gnodeAt
   , rootShowing
   , showingUnder
-  , Test
   , Rel (..)
     -- * Parts
   , Shape (..)
   , Members (..)
-  , Folder (..)
+  , FolderDef (..)
   , Draws (..)
   , Appears (..)
   , List (..)
@@ -208,6 +210,7 @@ module Skg.Lang.Language
 
 import Data.List (nub)
 import Data.Maybe (isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
+import Data.Typeable (Typeable, cast)
 import qualified Data.Set as Set
 import Skg.Core.Graph (Gnode (..), Q)
 import qualified Skg.Core.Graph as G
@@ -220,61 +223,84 @@ import Skg.Core.Query (anyM, concatMapM, filterM)
 -- vnode is a headline of a view. One gnode may be shown by many vnodes,
 -- or by none. (The server's Rust calls them graphnodes and viewnodes.)
 
+-- | A kind of folder. Folders come in sum types: skg's own are
+-- 'Skg.Lang.Content.ContentFolder' (a flock, an alias folder, ...). A
+-- user adds folders with a sum type of their own and an instance of
+-- this class ('Skg.Lang.MyFolders.MyFolder'); no list of all folders
+-- needs editing.
+class (Typeable f, Eq f, Show f) => IsFolder f where
+  -- | What the folder's headline says.
+  folderTitle :: f -> String
+
+-- | A folder of any kind. Two are equal when they are the same value of
+-- the same type.
+data Folder = forall f. IsFolder f => Folder f
+
+instance Eq Folder where
+  (==) :: Folder -> Folder -> Bool
+  Folder a == Folder b = Just a == cast b
+
+instance Show Folder where
+  show :: Folder -> String
+  show (Folder f) = show f
+
+-- | What a folder's headline says.
+titleOf :: Folder -> String
+titleOf (Folder f) = folderTitle f
+
 -- | What a vnode shows.
-data Shows
-  = ShowsGnode Gnode
-  | ShowsFolder String   -- ^ a folder, by name
-  | ShowsValue String    -- ^ text that is no note, such as an alias
+data Vnode
+  = GnodeVnode Gnode
+  | FolderVnode Folder
+  | ValueVnode String    -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
 
--- | A vnode, as a relation reads it: what it shows, and the vnode it
--- stands under ('Nothing' for a root). What stands under it is not
--- here: a relation is read to draw that. (A vnode once drawn, with
--- what stands under it, is a 'Skg.Lang.Draw.Drawn'.)
-data Vnode = Vnode
-  { showing :: Shows
-  , parent  :: Maybe Vnode
+-- | A vnode where it stands: what it shows, and the sited vnode it
+-- stands under ('Nothing' for a root). This is what a relation reads.
+-- What stands under it is not here: a relation is read to draw that.
+-- (A vnode once drawn, with what stands under it, is a
+-- 'Skg.Lang.Draw.Drawn'.)
+data SitedVnode = SitedVnode
+  { vnode  :: Vnode
+  , parent :: Maybe SitedVnode
   }
 
 -- | V's ancestor N levels up: V itself at 0, its parent at 1, and so
 -- on; 'Nothing' above the root.
-ancestor :: Int -> Vnode -> Maybe Vnode
+ancestor :: Int -> SitedVnode -> Maybe SitedVnode
 ancestor 0 v = Just v
 ancestor n v = parent v >>= ancestor (n - 1)
 
 -- | V's ancestors at every level, nearest first: V, its parent, ...
-ancestors :: Vnode -> [Vnode]
+ancestors :: SitedVnode -> [SitedVnode]
 ancestors v = v : maybe [] ancestors (parent v)
 
 -- | The gnode V shows, if it shows one.
 gnodeOf :: Vnode -> Maybe Gnode
-gnodeOf v = case showing v of
-  ShowsGnode g -> Just g
+gnodeOf v = case v of
+  GnodeVnode g -> Just g
   _ -> Nothing
 
 -- | The gnode a relation reads from at V: the one V shows, or, if V is
 -- a folder or a value, the one its nearest ancestor shows. (A folder
 -- under a note is about that note.)
-gnodeAt :: Vnode -> Maybe Gnode
-gnodeAt = listToMaybe . mapMaybe gnodeOf . ancestors
+gnodeAt :: SitedVnode -> Maybe Gnode
+gnodeAt = listToMaybe . mapMaybe (gnodeOf . vnode) . ancestors
 
 -- | A root vnode showing G.
-rootShowing :: Gnode -> Vnode
-rootShowing g = Vnode (ShowsGnode g) Nothing
+rootShowing :: Gnode -> SitedVnode
+rootShowing g = SitedVnode (GnodeVnode g) Nothing
 
 -- | A vnode showing G, under V.
-showingUnder :: Gnode -> Vnode -> Vnode
-showingUnder g v = Vnode (ShowsGnode g) (Just v)
-
--- | A question about one gnode.
-type Test = Gnode -> Q Bool
+showingUnder :: Gnode -> SitedVnode -> SitedVnode
+showingUnder g v = SitedVnode (GnodeVnode g) (Just v)
 
 -- | A way from a vnode to a list of gnodes, by name: "content" leads
 -- from a note to what it contains. ('Relation', below, makes one
 -- usable in a view.)
 data Rel = Rel
   { relName :: String
-  , relFn   :: Vnode -> Q [Gnode]
+  , relFn   :: SitedVnode -> Q [Gnode]
   }
 
 --
@@ -292,24 +318,24 @@ data Members
   | Listed Rel              -- ^ the notes a 'Rel' reaches, each drawn as the view draws a note
   | Found Shape Rel         -- ^ a user's folder: what a 'Rel' finds, drawn whole, in a 'Shape'
 
--- | A folder: a headline that groups what it holds.
-data Folder = Folder
-  { folderName    :: String
-  , folderMembers :: Members
+-- | A folder as a part draws it: which folder, and what it holds.
+data FolderDef = FolderDef
+  { whichFolder :: Folder
+  , holds       :: Members
   }
 
 -- | What a part puts under a headline.
 data Draws
   = Notes Rel              -- ^ the notes a 'Rel' reaches, each a headline
   | Chain Rel              -- ^ the same, each holding what the 'Rel' reaches from it, and so on ('chainOf')
-  | AFolder Folder         -- ^ a folder
+  | AFolder FolderDef      -- ^ a folder
   | Values String (Gnode -> Q [String])  -- ^ text that is no note, such as aliases
 
 -- | When a part is drawn.
 data Appears
   = Always
   | OnRequest                -- ^ when the user asks for it under the headline
-  | Whenever (Vnode -> Q Bool)  -- ^ when this holds of the vnode it is drawn under
+  | Whenever (SitedVnode -> Q Bool)  -- ^ when this holds of the vnode it is drawn under
   | UnlessEmpty              -- ^ when it would hold something
 
 -- | The lists a note stores, and so the only lists a save can change
@@ -366,7 +392,7 @@ partName :: Part -> String
 partName p = case draws p of
   Notes r -> relName r
   Chain r -> "chain of " ++ relName r
-  AFolder f -> folderName f
+  AFolder d -> titleOf (whichFolder d)
   Values name _ -> name
 
 -- | P, drawn only when the user asks for it under the headline.
@@ -374,7 +400,7 @@ onRequest :: Part -> Part
 onRequest p = p { appears = OnRequest }
 
 -- | P, drawn when TEST holds of the vnode it is drawn under.
-whenever :: Part -> (Vnode -> Q Bool) -> Part
+whenever :: Part -> (SitedVnode -> Q Bool) -> Part
 whenever p test = p { appears = Whenever test }
 
 infixl 5 `whenever`
@@ -456,11 +482,11 @@ relOf p = case draws p of
   _ -> Rel (partName p) (const (pure []))
 
 -- | What R reaches from V.
-relate :: Relation -> Vnode -> Q [Gnode]
+relate :: Relation -> SitedVnode -> Q [Gnode]
 relate = relFn . relOf
 
 -- | The relation of this name, reaching what F does from a vnode.
-fromRel :: String -> (Vnode -> Q [Gnode]) -> Relation
+fromRel :: String -> (SitedVnode -> Q [Gnode]) -> Relation
 fromRel name f = part (Notes (Rel name f))
 
 -- | A relation's name: what a request for it uses ('partName').
@@ -520,20 +546,20 @@ within :: Narrowable r => r -> Relation -> r
 within a b = narrowed (`withinRel` b) a
 
 -- | 'keeping', on relations only.
-keepingRel :: Relation -> Test -> Relation
+keepingRel :: Relation -> (Gnode -> Q Bool) -> Relation
 keepingRel r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filterM t)
 
 -- | What R reaches that passes TEST.
-keeping :: Narrowable r => r -> Test -> r
+keeping :: Narrowable r => r -> (Gnode -> Q Bool) -> r
 keeping r t = narrowed (`keepingRel` t) r
 
 -- | 'dropping', on relations only.
-droppingRel :: Relation -> Test -> Relation
+droppingRel :: Relation -> (Gnode -> Q Bool) -> Relation
 droppingRel r t = fromRel (relationName r ++ ", some dropped")
   (\h -> relate r h >>= filterM (fmap not . t))
 
 -- | What R reaches that fails TEST.
-dropping :: Narrowable r => r -> Test -> r
+dropping :: Narrowable r => r -> (Gnode -> Q Bool) -> r
 dropping r t = narrowed (`droppingRel` t) r
 
 -- | What R reaches from each note S reaches, each once:
@@ -556,7 +582,7 @@ fromAncestor n r = fromRel (relationName r ++ " from ancestor " ++ show n)
 -- | The gnodes R reaches from V, level by level (each level's questions
 -- asked together), each once, at most LIMIT levels out. Each is read
 -- from as if drawn under V.
-levels :: Relation -> Vnode -> Maybe Int -> Q [Gnode]
+levels :: Relation -> SitedVnode -> Maybe Int -> Q [Gnode]
 levels r v limit0 = go limit0 Set.empty [v] []
   where
     go (Just 0) _ _ found = pure (reverse found)
@@ -610,19 +636,19 @@ flags = values "flags" G.flags
 --
 
 -- | Whether R reaches anything from V.
-has :: Relation -> Vnode -> Q Bool
+has :: Relation -> SitedVnode -> Q Bool
 has r v = not . null <$> relate r v
 
 -- | Whether the note is the user's own: homed in a skgrepo the user owns.
-mine :: Test
+mine :: Gnode -> Q Bool
 mine = G.isMine
 
 -- | Whether the note's home is one of these skgrepos.
-homedIn :: [String] -> Test
+homedIn :: [String] -> Gnode -> Q Bool
 homedIn repos n = (`elem` repos) . G.skgrepoName <$> G.home n
 
 -- | Whether TEST holds for any gnode R reaches from the gnode.
-anyOf :: Relation -> Test -> Test
+anyOf :: Relation -> (Gnode -> Q Bool) -> Gnode -> Q Bool
 anyOf r t g = relate r (rootShowing g) >>= anyM t
 
 --
@@ -634,18 +660,18 @@ anyOf r t g = relate r (rootShowing g) >>= anyM t
 --
 -- > flock = folder "flock"
 -- > flock ==> [ members followees, ... ]
-folder :: String -> Part
-folder name = part (AFolder (Folder name BySentence))
+folder :: IsFolder f => f -> Part
+folder f = part (AFolder (FolderDef (Folder f) BySentence))
 
 -- | A folder of the notes R reaches, each drawn as the view draws a
 -- note.
-folderOf :: String -> Relation -> Part
-folderOf name r = part (AFolder (Folder name (Listed (relOf r))))
+folderOf :: IsFolder f => f -> Relation -> Part
+folderOf f r = part (AFolder (FolderDef (Folder f) (Listed (relOf r))))
 
 -- | A user's folder: the notes R finds, drawn in SHAPE, write-protected,
 -- holding nothing but what the shape draws.
-userFolder :: String -> Shape -> Relation -> Part
-userFolder name shape r = part (AFolder (Folder name (Found shape (relOf r))))
+userFolder :: IsFolder f => f -> Shape -> Relation -> Part
+userFolder f shape r = part (AFolder (FolderDef (Folder f) (Found shape (relOf r))))
 
 -- | Each note found, directly in the folder.
 flat :: Shape
@@ -666,39 +692,39 @@ inContext = InContext
 data Pattern = Pattern
   { patternName :: String
   , specificity :: Int
-  , fits        :: Vnode -> Bool
+  , fits        :: SitedVnode -> Bool
   }
 
 -- | Every vnode that shows a gnode.
 note :: Pattern
-note = Pattern "note" 0 (isJust . gnodeOf)
+note = Pattern "note" 0 (isJust . gnodeOf . vnode)
 
 -- | A vnode that shows a gnode and has no parent: a root of the view.
 root :: Pattern
-root = Pattern "root" 1 (\v -> isJust (gnodeOf v) && isNothing (parent v))
+root = Pattern "root" 1 (\v -> isJust (gnodeOf (vnode v)) && isNothing (parent v))
 
 -- | One folder, or several.
 class Folders fs where
-  folderNames :: fs -> [String]
+  foldersIn :: fs -> [Folder]
 
 instance Folders Part where
-  folderNames :: Part -> [String]
-  folderNames p = case draws p of
-    AFolder f -> [folderName f]
+  foldersIn :: Part -> [Folder]
+  foldersIn p = case draws p of
+    AFolder d -> [whichFolder d]
     _ -> []
 
 instance Folders [Part] where
-  folderNames :: [Part] -> [String]
-  folderNames = concatMap folderNames
+  foldersIn :: [Part] -> [Folder]
+  foldersIn = concatMap foldersIn
 
 -- | A vnode that shows a gnode, whose parent (ancestor 1) is one of
 -- FOLDERS.
 memberOf :: Folders fs => fs -> Pattern
-memberOf fs = Pattern ("member of " ++ unwords names) 2 fit
+memberOf fs = Pattern ("member of " ++ unwords (map titleOf these)) 2 fit
   where
-    names = folderNames fs
-    fit v = isJust (gnodeOf v) && any (`isFolder` v) names
-    isFolder name v = fmap showing (ancestor 1 v) == Just (ShowsFolder name)
+    these = foldersIn fs
+    fit v = isJust (gnodeOf (vnode v))
+            && any (\f -> fmap vnode (ancestor 1 v) == Just (FolderVnode f)) these
 
 -- | What a sentence can be about: a 'Pattern', or a folder, meaning
 -- every headline of that folder.
@@ -712,7 +738,7 @@ instance Subject Pattern where
 instance Subject Part where
   pattern :: Part -> Pattern
   pattern p = case draws p of
-    AFolder f -> Pattern (folderName f) 1 ((== ShowsFolder (folderName f)) . showing)
+    AFolder d -> Pattern (titleOf (whichFolder d)) 1 ((== FolderVnode (whichFolder d)) . vnode)
     _ -> Pattern (partName p) 1 (const False)
 
 -- | What stands under a kind of headline: its parts, in order.

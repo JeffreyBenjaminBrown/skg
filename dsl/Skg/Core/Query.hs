@@ -71,7 +71,7 @@ data Graph
     -- ^ The same graph, every skgrepo shown.
   | AfterTheSave
     -- ^ The graph the save under judgment would leave. Only the
-    -- validation of a save may ask it ('Skg.Lang.Rules').
+    -- validation of a save may ask it ('Skg.Lang.SaveMayNot').
   | Baseline
     -- ^ The graph as it stood when the buffer being saved was last
     -- drawn. (The engine need not keep old graphs: it records what

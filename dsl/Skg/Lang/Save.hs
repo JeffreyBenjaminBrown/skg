@@ -14,7 +14,7 @@
 -- back under it. Of the graphs that would, it leaves the one nearest
 -- the graph before, changing only the lists 'levers' names. Every
 -- inferred hide follows from that ('Skg.Lang.Content' lists them).
--- When no graph would, the save is refused ('Skg.Lang.Rules').
+-- When no graph would, the save is refused ('Skg.Lang.SaveMayNot').
 --
 -- What this hides from whoever writes a view: the order the save
 -- works in (its stages); how it finds the nearest graph; which
@@ -50,7 +50,7 @@ module Skg.Lang.Save
 
 import Skg.Core.Graph (Gnid, Gnode (..), Skgrepo)
 import Skg.Lang.Draw (Drawn (..), Line (..), descendants)
-import Skg.Lang.Language (List (..))
+import Skg.Lang.Language (Folder, List (..), titleOf)
 
 --
 -- The rule
@@ -94,7 +94,7 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHea
 -- folder by its name in brackets, a value by its text.
 label :: Line -> String
 label (NoteLine (Gnode g) _ _) = g
-label (FolderLine f) = "[" ++ f ++ "]"
+label (FolderLine f) = "[" ++ titleOf f ++ "]"
 label (ValueLine t _) = show t
 
 -- | Every descendant of D (levels 1 and down), each by its label.
@@ -136,7 +136,7 @@ savedAsShown left redrawn = and
 -- | What a headline shows.
 data Is
   = ANote (Maybe Gnode) -- ^ a note; Nothing for one the user typed, which is new
-  | AFolder String      -- ^ a folder, by name
+  | AFolder Folder      -- ^ a folder
   | AValue              -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
 

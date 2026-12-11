@@ -15,7 +15,7 @@ import Skg.Lang.Content (contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
 import Skg.Lang.MyFolders (myView)
-import qualified Skg.Lang.Rules as R
+import qualified Skg.Lang.SaveMayNot as R
 import qualified Skg.Lang.Save as LS
 import qualified Skg.Lang.Search as S
 

@@ -8,29 +8,41 @@
 -- no sentence speaks inside the folder. It cannot change the content
 -- view it is added to, only stand in it on request.
 module Skg.Lang.MyFolders
-  ( myView
+  ( MyFolder (..)
+  , myView
   , unacknowledged
   , unacknowledgedByClaude
   , acknowledged
   ) where
 
 import Skg.Lang.Content (contentView)
+import Skg.Core.Graph (Gnode, Q)
 import Skg.Lang.Language
 
+-- | My folders.
+data MyFolder = Unacknowledged | UnacknowledgedByClaude
+  deriving (Eq, Show)
+
+instance IsFolder MyFolder where
+  folderTitle :: MyFolder -> String
+  folderTitle f = case f of
+    Unacknowledged -> "unacknowledged"
+    UnacknowledgedByClaude -> "unacknowledged, by Claude"
+
 -- | Whether a note of mine contains it, follows it or hides it.
-acknowledged :: Test
+acknowledged :: Gnode -> Q Bool
 acknowledged = anyOf (containers <> followers <> hiders) mine
 
 -- | Everything the note contains, recursively, that no note of mine
 -- contains, follows or hides: what I have yet to acknowledge, each
 -- where it sits.
 unacknowledged :: Part
-unacknowledged = userFolder "unacknowledged" inContext $
+unacknowledged = userFolder Unacknowledged inContext $
   recursively content `dropping` acknowledged
 
 -- | The same, but only what Claude wrote, listed.
 unacknowledgedByClaude :: Part
-unacknowledgedByClaude = userFolder "unacknowledged, by Claude" flat $
+unacknowledgedByClaude = userFolder UnacknowledgedByClaude flat $
   recursively content `dropping` acknowledged `keeping` homedIn ["claude-public", "claude-private"]
 
 myView :: View

@@ -7,7 +7,7 @@
 -- other followers and its indirect partners." "An alias folder's
 -- members are the note's aliases." Each is all there is to say of that
 -- kind of headline: what the view draws, what a save writes, what may
--- stand there ('Skg.Lang.Rules'), and what a refresh keeps
+-- stand there ('Skg.Lang.SaveMayNot'), and what a refresh keeps
 -- ('Skg.Lang.Refresh') follow from it.
 --
 -- What a save does with what the user removes, it does by one rule
@@ -36,7 +36,8 @@
 -- 'heralds/').
 module Skg.Lang.Content
   ( -- * The content view's folders
-    flock
+    ContentFolder (..)
+  , flock
   , hiddenOutside
   , keptElsewhereFolder
   , hiddenInIt
@@ -59,63 +60,92 @@ module Skg.Lang.Content
   , contentView
   ) where
 
+import Skg.Core.Graph (Gnode, Q)
 import Skg.Lang.Language
 
 --
 -- The content view's folders
 --
--- Each is defined by name only: what stands in it is said by the view
--- ('contentView'), and in words in the comment above it.
+-- Each is a constructor of 'ContentFolder', and a part that draws it.
+-- What stands in it is said by the view ('contentView'), and in words
+-- in the comment on its part.
+
+-- | The content view's folders: skg's own. (A user's are a sum type of
+-- their own: 'Skg.Lang.MyFolders.MyFolder'.)
+data ContentFolder
+  = Flock | HiddenOutside | KeptElsewhere | HiddenInIt | HiddenByIt
+  | MirroredContent | HiddenMirrored
+  | AliasFolder | IdFolder | FlagsFolder
+  | ContainersFolder | MentionersFolder | HidersFolder | HiddenFolder
+  deriving (Eq, Show)
+
+instance IsFolder ContentFolder where
+  folderTitle :: ContentFolder -> String
+  folderTitle f = case f of
+    Flock -> "flock"
+    HiddenOutside -> "hidden outside its follow partners"
+    KeptElsewhere -> "kept elsewhere"
+    HiddenInIt -> "hidden in it"
+    HiddenByIt -> "hidden by it"
+    MirroredContent -> "mirrored content"
+    HiddenMirrored -> "mirrored content it hides"
+    AliasFolder -> "aliases"
+    IdFolder -> "ids"
+    FlagsFolder -> "flags"
+    ContainersFolder -> "containers"
+    MentionersFolder -> "mentioners"
+    HidersFolder -> "hiders"
+    HiddenFolder -> "hidden"
 
 -- | The note's follow partners: what it follows, its other followers,
 -- and its indirect partners.
 flock :: Part
-flock               = folder "flock"
+flock               = folder Flock
 -- | What the note hides besides what its partners contain.
 hiddenOutside :: Part
-hiddenOutside       = folder "hidden outside its follow partners"
+hiddenOutside       = folder HiddenOutside
 -- | Under a member of the flock: what it contains that the user keeps
 -- in a note of their own, and so is not drawn as what it adds.
 keptElsewhereFolder :: Part
-keptElsewhereFolder = folder "kept elsewhere"
+keptElsewhereFolder = folder KeptElsewhere
 -- | Under a member of the flock: what it contains that the note hides.
 -- Moving a child out of here, to under the member, unhides it.
 hiddenInIt :: Part
-hiddenInIt          = folder "hidden in it"
+hiddenInIt          = folder HiddenInIt
 -- | Under a member of the flock: what it hides of the note's content.
 -- (The server draws this under followers only; here, under every
 -- member: see "simplifications" in dsl/README.org.)
 hiddenByIt :: Part
-hiddenByIt          = folder "hidden by it"
+hiddenByIt          = folder HiddenByIt
 -- | What the note's partners contain that the note neither contains
 -- nor hides.
 mirroredContent :: Part
-mirroredContent     = folder "mirrored content"
+mirroredContent     = folder MirroredContent
 -- | What the note hides of what its partners contain.
 hiddenMirrored :: Part
-hiddenMirrored      = folder "mirrored content it hides"
+hiddenMirrored      = folder HiddenMirrored
 -- | The note's aliases.
 aliasFolder :: Part
-aliasFolder         = folder "aliases"
+aliasFolder         = folder AliasFolder
 -- | The note's IDs other than its pid. Read only: what is not a
 -- member, the save does not read, and text it does not read must stand
--- as drawn ('Skg.Lang.Rules').
+-- as drawn ('Skg.Lang.SaveMayNot').
 idFolder :: Part
-idFolder            = folder "ids"
+idFolder            = folder IdFolder
 -- | The note's flags. Read only, as the ID folder. A flag is set by a request on the
 -- note's headline ('Skg.Lang.Save.Request').
 flagsFolder :: Part
-flagsFolder         = folder "flags"
+flagsFolder         = folder FlagsFolder
 
 -- | The notes that contain the note; and so on, for the next four.
 containersFolder :: Part
-containersFolder = folderOf "containers" containers
+containersFolder = folderOf ContainersFolder containers
 mentionersFolder :: Part
-mentionersFolder = folderOf "mentioners" mentioners
+mentionersFolder = folderOf MentionersFolder mentioners
 hidersFolder :: Part
-hidersFolder     = folderOf "hiders" hiders
+hidersFolder     = folderOf HidersFolder hiders
 hiddenFolder :: Part
-hiddenFolder     = folderOf "hidden" hidden
+hiddenFolder     = folderOf HiddenFolder hidden
 
 --
 -- The content view's relations
@@ -138,7 +168,7 @@ partners = followees <> followersOnly <> indirect
 -- | Whether a note of the user's contains the note. (Under a member of
 -- a flock, which is usually another's, that is a note other than the
 -- member.)
-keptElsewhere :: Test
+keptElsewhere :: Gnode -> Q Bool
 keptElsewhere = anyOf containers mine
 
 --

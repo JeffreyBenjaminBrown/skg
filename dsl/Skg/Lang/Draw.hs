@@ -37,7 +37,7 @@ type Editability = Bool
 -- "claims" if a save reads it back (a 'members' part drew it).
 data Line
   = NoteLine Gnode Editability Bool -- ^ a note: editable or not; claiming or not
-  | FolderLine String               -- ^ a folder, by name
+  | FolderLine Folder               -- ^ a folder
   | ValueLine String Bool           -- ^ text, claiming or not
   deriving (Eq, Show)
 
@@ -61,7 +61,7 @@ outline = concatMap (go 0)
   where
     go d (Drawn line kids) = (replicate (2 * d) ' ' ++ say line) : concatMap (go (d + 1)) kids
     say (NoteLine (Gnode g) e c) = g ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
-    say (FolderLine name) = "[" ++ name ++ "]"
+    say (FolderLine f) = "[" ++ titleOf f ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
 
 --
@@ -96,7 +96,7 @@ trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths
 
 -- | What a user's folder holds: the gnodes R finds from V, drawn in
 -- SHAPE, write-protected.
-drawnBy :: Shape -> Rel -> Vnode -> Q [Drawn]
+drawnBy :: Shape -> Rel -> SitedVnode -> Q [Drawn]
 drawnBy Flat r v = map leaf <$> relFn r v
 drawnBy InContext r v = case gnodeAt v of
   Nothing -> pure []
@@ -116,10 +116,10 @@ drawnBy InContext r v = case gnodeAt v of
 -- | What the engine knows of a vnode while the view grows: the vnode,
 -- with its ancestors, and what of them bears on what stands under it.
 data Context = Context
-  { vnode      :: Vnode
+  { sited      :: SitedVnode
   , depthLeft  :: Maybe Int       -- ^ how many more levels of notes may stand under it
   , chain      :: Maybe Rel       -- ^ a chain it stands in ('chainOf')
-  , folderDef  :: Maybe Folder    -- ^ for a folder, the folder
+  , folderDef  :: Maybe FolderDef -- ^ for a folder, the folder
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
   }
 
@@ -185,14 +185,14 @@ build st i = case Map.lookup i (prebuilt st) of
   Just whole -> whole
   Nothing -> case Map.lookup i (lines' st) of
     Just (line, kids) -> Drawn line (map (build st) kids)
-    Nothing -> Drawn (FolderLine "?") []
+    Nothing -> error "build: a headline was numbered but never grown"
 
 --
 -- One headline's step
 --
 
 -- | The parts of the most specific sentence that fits VN.
-partsFor :: View -> Vnode -> [Part]
+partsFor :: View -> SitedVnode -> [Part]
 partsFor v vn = case sortOn (Down . specificity . fst)
                             [ (p, parts) | Sentence p parts <- sentences v, fits p vn ] of
   ((_, parts) : _) -> parts
@@ -211,7 +211,7 @@ noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Gnode -> Child
 noteChild ctx claimsIt asksEditable inChain limit m = Child
   { childLine = NoteLine m False claimsIt
   , childContext = Context
-      { vnode = m `showingUnder` vnode ctx
+      { sited = m `showingUnder` sited ctx
       , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
       , chain = inChain
       , folderDef = Nothing
@@ -226,17 +226,17 @@ childrenOf v requests seed = case seedLine seed of
   _ | depthLeft ctx == Just 0 -> pure []
   NoteLine _ _ _ | Just r <- chain ctx ->
     map (\m -> noteChild ctx False False (Just r) Nothing m)
-      . filter (`notElem` shownAbove) <$> relFn r (vnode ctx)
-  FolderLine _ | Just (Folder _ (Listed r)) <- folderDef ctx ->
-    map (noteChild ctx False False Nothing Nothing) <$> relFn r (vnode ctx)
-  FolderLine _ | Just (Folder _ (Found shape r)) <- folderDef ctx ->
-    map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (vnode ctx)
-  _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (vnode ctx))
+      . filter (`notElem` shownAbove) <$> relFn r (sited ctx)
+  FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
+    map (noteChild ctx False False Nothing Nothing) <$> relFn r (sited ctx)
+  FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
+    map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
+  _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (sited ctx))
   where
     ctx = context seed
     -- The gnodes this vnode and its ancestors show: a chain draws none
     -- of them again.
-    shownAbove = mapMaybe gnodeOf (ancestors (vnode ctx))
+    shownAbove = mapMaybe (gnodeOf . vnode) (ancestors (sited ctx))
 
 -- | What one part draws under the headline standing at CTX.
 partChildren :: View -> Requests -> Context -> Part -> Q [Child]
@@ -245,22 +245,22 @@ partChildren v requests ctx p
   | otherwise = case appears p of
       Always -> drawnHere
       OnRequest
-        | (maybe "" G.gnid (gnodeAt (vnode ctx)), partName p) `elem` requests -> drawnHere
+        | (maybe "" G.gnid (gnodeAt (sited ctx)), partName p) `elem` requests -> drawnHere
         | otherwise -> pure []
-      Whenever test -> test (vnode ctx) >>= \ok -> if ok then drawnHere else pure []
+      Whenever test -> test (sited ctx) >>= \ok -> if ok then drawnHere else pure []
       UnlessEmpty -> drawnHere >>= nonEmpty
   where
     drawnHere = case draws p of
       Notes r -> map (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
-                   <$> relFn r (vnode ctx)
-      Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (vnode ctx)
+                   <$> relFn r (sited ctx)
+      Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (sited ctx)
       Values _ f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
-                      <$> maybe (pure []) f (gnodeAt (vnode ctx))
-      AFolder f -> pure [ Child (FolderLine (folderName f)) (folderContext f) False Nothing ]
-    valueContext t = ctx { vnode = Vnode (ShowsValue t) (Just (vnode ctx)) }
-    folderContext f = ctx { vnode = Vnode (ShowsFolder (folderName f)) (Just (vnode ctx))
+                      <$> maybe (pure []) f (gnodeAt (sited ctx))
+      AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
+    valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }
+    folderContext d = ctx { sited = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))
                           , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
-                          , chain = Nothing, folderDef = Just f }
+                          , chain = Nothing, folderDef = Just d }
     -- A folder is kept unless empty when what it would hold is not
     -- nothing: its own children are worked out the same way.
     nonEmpty [c@(Child (FolderLine _) fctx _ _)] = do

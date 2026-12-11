@@ -28,7 +28,7 @@
 --
 -- What it shows them but does not let them change: the outcomes
 -- ('Outcome'), and what a rule can judge ('Judges').
-module Skg.Lang.Rules
+module Skg.Lang.SaveMayNot
   ( Rule (..)
   , Outcome (..)
   , Judges (..)
