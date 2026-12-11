@@ -20,7 +20,8 @@ module Skg.Core.Memory
 
 import Data.Functor.Identity (Identity (..))
 import qualified Data.Map as Map
-import Data.List (elemIndex)
+import Data.Char (toLower)
+import Data.List (elemIndex, isInfixOf)
 import Skg.Core.Graph
 import Skg.Core.Query
 
@@ -85,6 +86,14 @@ answerIn w q = case q of
   Home n -> Skgrepo (maybe "" recHome (recordOf n))
   AttributionOf _ -> Nothing
   Echoes _ -> []
+  -- In memory, no ranking: each note whose title (or body) holds every
+  -- word, else whose alias does, in ID order.
+  Matching ws bodies ->
+    [ Hit (Node g) (not inTitle)
+    | (g, rec) <- Map.toList (notes w)
+    , let inTitle = holdsAll (recTitle rec) || (bodies && maybe False holdsAll (recBody rec))
+    , inTitle || any holdsAll (recAliases rec) ]
+    where holdsAll text = all (\x -> map toLower x `isInfixOf` map toLower text) ws
   Configured (Skgrepo r) -> r `elem` ownedLadder w ++ foreignRepos w
   Owned (Skgrepo r) -> r `elem` ownedLadder w
   MorePublicThan (Skgrepo a) (Skgrepo b) ->

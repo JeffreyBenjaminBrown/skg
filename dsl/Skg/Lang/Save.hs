@@ -1,0 +1,219 @@
+-- | What a save does, in skg's language.
+--
+-- Most of it is said already, by the view the buffer was drawn in:
+-- each 'members' part says which of a note's lists the user edits
+-- there ('Skg.Lang.Language.members'). What this module adds is one
+-- rule, 'savedAsShown', which says what the save makes of what the
+-- user removed; what a headline says of its own note ('ownText');
+-- what the user can ask of a note ('Request'); and the few choices
+-- that are policy rather than consequence ('Policy').
+--
+-- THE RULE. A save leaves the graph so that, drawn again, the view
+-- shows what the user left in it: each part's members as the user left
+-- them, in their order, and nothing the user removed from under a note
+-- back under it. Of the graphs that would, it leaves the one nearest
+-- the graph before, changing only the lists 'levers' names. Every
+-- inferred hide follows from that ('Skg.Lang.Content' lists them).
+-- When no graph would, the save is refused ('Skg.Lang.Rules').
+--
+-- What this hides from whoever writes a view: the order the save
+-- works in (its stages); how it finds the nearest graph; which
+-- skgrepo records each membership it writes (the one the user asked
+-- for, 'RecordIn', else the one it was in, else the most public that
+-- reveals nothing more private); how a follower is made of another's
+-- note ('ForeignEdit'); and how what the skgrepo restriction hid from
+-- view keeps its place in each list (a window's rule, said once at
+-- 'Skg.Lang.Language.members').
+--
+-- What it shows them but does not let them change: the rule itself;
+-- the lists a save can write ('Skg.Lang.Language.List'); and what a
+-- save can change ('Change').
+module Skg.Lang.Save
+  ( -- * The rule
+    savedAsShown
+  , Lever (..)
+  , levers
+    -- * What a headline says
+  , Headline (..)
+  , Is (..)
+  , ownText
+  , Request (..)
+  , meaning
+    -- * What a save can change
+  , Change (..)
+  , Entry (..)
+    -- * Policy
+  , Policy (..)
+  , ForeignEdit (..)
+  , skgPolicy
+  ) where
+
+import Skg.Core.Graph (Gnid, Node (..), Skgrepo)
+import Skg.Lang.Draw (Drawn (..), Line (..))
+import Skg.Lang.Language (List (..))
+
+--
+-- The rule
+--
+
+-- | Whether REDRAWN, the view drawn again from the graph a save left,
+-- shows what the user left in LEFT, the buffer as saved (each new
+-- headline in it standing for the note the save made of it): under
+-- each note the user could edit, every headline holds the same members
+-- in the same order, and nothing shows that the user had removed.
+savedAsShown :: [Drawn] -> [Drawn] -> Bool
+savedAsShown left redrawn = and
+  [ membersBelow d' == membersBelow d
+    && all (`elem` everythingBelow d) (everythingBelow d')
+  | d@(Drawn (NoteLine n True _) _) <- everyHeadline left
+  , Just d' <- [editableOccurrence n redrawn] ]
+
+-- | The ways a save may change the graph to satisfy 'savedAsShown',
+-- in the order it reaches for them.
+data Lever
+  = TheList
+    -- ^ The list a 'members' part is a window on, if it is the
+    -- note's own: what the user put there joins it, what the user
+    -- removed leaves it. (A member's content is not the note's own:
+    -- what is put there joins it, but what is removed is not taken
+    -- from another's list. The next lever removes it from view.)
+  | WhatTheNoteHides
+    -- ^ What the user removed, and the view would draw under the note
+    -- again, the note hides, wherever the part that would draw it
+    -- leaves out what the note hides. What the user put back where
+    -- the note's hiding kept it out, the note stops hiding.
+  deriving (Eq, Show)
+
+levers :: [Lever]
+levers = [TheList, WhatTheNoteHides]
+
+everyHeadline :: [Drawn] -> [Drawn]
+everyHeadline = concatMap (\d@(Drawn _ kids) -> d : everyHeadline kids)
+
+editableOccurrence :: Node -> [Drawn] -> Maybe Drawn
+editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHeadline ds, m == n ] of
+  (d : _) -> Just d
+  [] -> Nothing
+
+-- | Each headline at or below D, by the path to it, with its members.
+membersBelow :: Drawn -> [([String], [String])]
+membersBelow = go []
+  where
+    go path (Drawn line kids) =
+      let here = path ++ [label line]
+      in (here, [ label l | Drawn l _ <- kids, claimsLine l ]) : concatMap (go here) kids
+
+everythingBelow :: Drawn -> [String]
+everythingBelow (Drawn _ kids) = concatMap (\d@(Drawn l _) -> label l : everythingBelow d) kids
+
+label :: Line -> String
+label (NoteLine (Node g) _ _) = g
+label (FolderLine f) = "[" ++ f ++ "]"
+label (ValueLine t _) = show t
+
+claimsLine :: Line -> Bool
+claimsLine (NoteLine _ _ c) = c
+claimsLine (FolderLine _) = False
+claimsLine (ValueLine _ c) = c
+
+--
+-- What a headline says
+--
+
+-- | A headline as the user leaves it.
+data Headline = Headline
+  { is        :: Is
+  , editable  :: Bool
+  , titleText :: String
+  , bodyText  :: Maybe String
+  , asks      :: [Request]
+  }
+
+data Is
+  = ANote (Maybe Node)  -- ^ a note; Nothing for one the user typed, which is new
+  | AFolder String
+  | AValue              -- ^ text that is no note, such as an alias
+  deriving (Eq, Show)
+
+-- | What a headline says of its own note: if it is editable, its
+-- title and body are the note's. A headline the user typed is a new
+-- note, homed where the nearest note above it is.
+ownText :: Node -> Headline -> [Change]
+ownText n h
+  | not (editable h) = []
+  | otherwise = case is h of
+      ANote _ -> [Retitled n (titleText h), Rebodied n (bodyText h)]
+      _ -> []
+
+-- | What the user can ask of a note, on its headline.
+data Request
+  = Delete
+  | Merge Node              -- ^ this note acquires that one
+  | Flag String Bool
+  | StripAttribution
+  | RecordIn Skgrepo        -- ^ record its membership in its parent's list here
+  | MakeEditable            -- ^ a view request: draw this occurrence editable
+  | ShowPart String         -- ^ a view request: draw the part of this name ('onRequest')
+  deriving (Eq, Show)
+
+-- | What a request asks the save for. View requests ask it for
+-- nothing: they ask the next drawing ('Skg.Lang.Refresh').
+meaning :: Node -> Request -> [Change]
+meaning n r = case r of
+  Delete -> [Deleted n]
+  Merge m -> [Merged n m]
+  Flag f b -> [Flagged n f b]
+  StripAttribution -> [AttributionStripped n]
+  RecordIn _ -> []
+  MakeEditable -> []
+  ShowPart _ -> []
+
+--
+-- What a save can change
+--
+
+data Change
+  = Created Node Skgrepo
+  | Retitled Node String
+  | Rebodied Node (Maybe String)
+  | Relisted Node List [Entry]  -- ^ the note's list of that kind, now this
+  | Deleted Node
+  | Merged Node Node
+  | Flagged Node String Bool
+  | AttributionStripped Node
+  deriving (Eq, Show)
+
+-- | One entry of a list: a note (or an alias's text), and the skgrepo
+-- that records it.
+data Entry = Entry
+  { entry      :: Either Gnid String
+  , recordedIn :: Skgrepo
+  } deriving (Eq, Show)
+
+--
+-- Policy
+--
+
+-- | What the rule leaves open, decided once.
+data Policy = Policy
+  { editingAnothersNote  :: ForeignEdit
+    -- ^ The user edits the title, body or content of a note that is not
+    -- theirs.
+  , placingUnderAnothers :: ForeignEdit
+    -- ^ The user puts a child under another's note, drawn as a member
+    -- of a flock.
+  }
+
+data ForeignEdit
+  = Refused
+  | ToAFollower
+    -- ^ The edit goes to a note of the user's that follows the other,
+    -- made for it if there is none, homed where the user may write.
+  deriving (Eq, Show)
+
+-- | skg's policy today. (Two answers to one question: see
+-- "simplifications" in dsl/README.org.)
+skgPolicy :: Policy
+skgPolicy = Policy
+  { editingAnothersNote = ToAFollower
+  , placingUnderAnothers = Refused }

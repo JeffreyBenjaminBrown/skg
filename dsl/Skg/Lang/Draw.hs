@@ -1,8 +1,8 @@
 -- | The engine of the view language: it draws a view
--- ('Skg.View.Language') afresh from its roots.
+-- ('Skg.Lang.Language') afresh from its roots.
 --
 -- Everything the sentences leave unsaid is decided here, out of sight
--- of whoever writes a view ('Skg.View.Language' lists it all). The
+-- of whoever writes a view ('Skg.Lang.Language' lists it all). The
 -- engine grows the view level by level, nearest the roots first, so
 -- that the questions of every headline of a level go to the graph
 -- together. It picks each headline's sentence, the most specific that
@@ -12,7 +12,7 @@
 --
 -- A fresh draw only: refreshing a buffer the user has edited, keeping
 -- its folds, focus and vnids, is still to come.
-module Skg.View.Draw
+module Skg.Lang.Draw
   ( Drawn (..)
   , Line (..)
   , Requests
@@ -26,7 +26,7 @@ import Data.Ord (Down (..))
 import qualified Data.Set as Set
 import Skg.Core.Graph (Node (..), Q)
 import qualified Skg.Core.Graph as G
-import Skg.View.Language
+import Skg.Lang.Language
 
 -- | A drawn headline, and what stands under it.
 data Drawn = Drawn Line [Drawn]
@@ -45,16 +45,20 @@ type Editability = Bool
 type Requests = [(G.Gnid, String)]
 
 -- | The view V drawn from ROOTS, with the parts REQUESTS asks for, at
--- most LIMIT notes made editable beyond the roots.
+-- most LIMIT notes made editable beyond the roots. The roots are
+-- editable unless the view makes nothing editable (a search's).
 draw :: View -> Requests -> Int -> [Node] -> Q [Drawn]
 draw v requests limit roots = do
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]
   where
-    firstSeeds = [ Seed i (NoteLine r True False) (rootContext r)
+    rootsEditable = case editingRule v of
+      NothingEditable -> False
+      OneOccurrencePerNote -> True
+    firstSeeds = [ Seed i (NoteLine r rootsEditable False) (rootContext rootsEditable r)
                  | (i, r) <- zip [0 ..] roots ]
     start = State { nextId = length roots, budget = limit
-                  , editableNotes = Set.fromList roots, lines' = Map.empty, prebuilt = Map.empty }
+                  , editableNotes = if rootsEditable then Set.fromList roots else Set.empty, lines' = Map.empty, prebuilt = Map.empty }
 
 -- | The drawn view as indented text, two spaces a level: for the tests.
 outline :: [Drawn] -> [String]
@@ -87,8 +91,8 @@ data Context = Context
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
   }
 
-rootContext :: Node -> Context
-rootContext r = Context [NoteKind] (Here r Nothing) Nothing Nothing [] Nothing True
+rootContext :: Bool -> Node -> Context
+rootContext editable r = Context [NoteKind] (Here r Nothing) Nothing Nothing [] Nothing editable
 
 data State = State
   { nextId        :: Int
@@ -116,20 +120,20 @@ grow v requests seeds st = do
   grow v requests (reverse next) st'
   where
     place (s, next) (seed, kids) =
-      let (s', ids, seeds') = foldl' (placeChild (editingRule v)) (s, [], next) kids
-      in (s' { lines' = Map.insert (seedId seed) (seedLine seed, reverse ids) (lines' s') }, seeds')
+      let (s', placed, seeds') = foldl' (placeChild (editingRule v)) (s, [], next) kids
+      in (s' { lines' = Map.insert (seedId seed) (seedLine seed, reverse placed) (lines' s') }, seeds')
 
 -- | Number one child; decide whether it is editable; queue it to grow.
 placeChild :: Editing -> (State, [Int], [Seed]) -> Child -> (State, [Int], [Seed])
-placeChild rule (s, ids, next) c = case drawnWhole c of
+placeChild rule (s, placed, next) c = case drawnWhole c of
   Just whole ->
-    (s { nextId = i + 1, prebuilt = Map.insert i whole (prebuilt s) }, i : ids, next)
+    (s { nextId = i + 1, prebuilt = Map.insert i whole (prebuilt s) }, i : placed, next)
   Nothing ->
     let (line, editable, s') = decide (childLine c)
         ctx = (childContext c) { isEditable = case line of
                                    NoteLine {} -> editable
                                    _ -> isEditable (childContext c) }
-    in (s' { nextId = i + 1 }, i : ids, Seed i line ctx : next)
+    in (s' { nextId = i + 1 }, i : placed, Seed i line ctx : next)
   where
     i = nextId s
     decide line@(NoteLine n _ claimsIt)
@@ -247,7 +251,7 @@ leaf n = Drawn (NoteLine n False False) []
 -- | The first parent, by content, of each note ROOT's content reaches,
 -- level by level, until all of WANTED are reached.
 firstParents :: Node -> Set.Set Node -> Q (Map.Map Node Node)
-firstParents root wanted = go (Set.singleton root) [root] Map.empty
+firstParents start wanted = go (Set.singleton start) [start] Map.empty
   where
     go _ [] found = pure found
     go seen frontier found

@@ -1,22 +1,47 @@
 {-# LANGUAGE FlexibleInstances #-}
--- | The view language: for each kind of headline, one sentence saying
--- what stands under it.
+-- | skg's language: for each kind of headline, one sentence saying
+-- what stands under it. The same sentence says what a view draws there
+-- and what a save reads back from it.
+--
+-- > aliasFolder ==> [ members aliases ]
+--
+-- reads "an alias folder's members are its note's aliases": a view
+-- draws them there, and a save makes the note's aliases what the user
+-- leaves there. And
 --
 -- > flock ==>
--- >   [ claiming followees
+-- >   [ members followees
 -- >   , followersOnly
 -- >   , indirect
 -- >   , unlessEmpty hiddenOutside ]
 --
--- reads "a flock folder holds the note's followees, which claim, then
--- its other followers, then its indirect members, then, unless it is
--- empty, the folder of what the note hides outside them". A view is a
--- list of such sentences ('Skg.View.Content' is skg's own content view),
--- and a user's folder is one more ('Skg.View.MyFolders').
+-- reads "a flock folder's members are the note's followees; after them
+-- it shows the note's other followers, then its indirect partners,
+-- then, unless it is empty, the folder of what the note hides outside
+-- them". A view is a list of such sentences ('Skg.Lang.Content' is
+-- skg's own, 'Skg.Lang.Search' the search's), and a user's folder is
+-- one more ('Skg.Lang.MyFolders').
 --
--- The sentences say nothing of how a view is drawn. That is the
--- engine's ('Skg.View.Draw'); the two lists below say where the line
--- falls.
+-- The rest of skg is said in these words too:
+--
+-- * what a save reads: 'members' and 'editably' parts, and one rule
+--   ('Skg.Lang.Save');
+-- * what a refresh keeps of the buffer it redraws ('Skg.Lang.Refresh');
+-- * what a save may not do ('Skg.Lang.Rules');
+-- * what a search finds, and what it asks first ('Skg.Lang.Search',
+--   'Skg.Lang.Ask').
+--
+-- MEMBERS. A 'members' part is a 'Window' on one of the lists a note
+-- stores ('List'): its content, its followees, what it hides, its
+-- aliases. Only such a part can be read back, and the type says so:
+-- 'members' takes a window, and 'followers', which a note does not
+-- store, is no window. A window may be narrowed ('minus', 'within',
+-- 'keeping', 'dropping') and stays a window: it then shows part of
+-- the list, and a save writes only that part.
+--
+-- The sentences say nothing of how a view is drawn or a save carried
+-- out. That is the engine's ('Skg.Lang.Draw' draws); the two lists
+-- below say where the line falls.
 --
 -- What the language hides from whoever writes a view (the engine
 -- decides it, and no sentence can say otherwise):
@@ -29,7 +54,7 @@
 -- * Which occurrence of a note is editable: under 'oneOccurrencePerNote',
 --   the first an 'editably' part draws under an editable note, nearest
 --   the roots first; and the node limit those are counted against,
---   which is the caller's ('Skg.View.Draw.draw'), not the view's. Every
+--   which is the caller's ('Skg.Lang.Draw.draw'), not the view's. Every
 --   other note is write-protected, and every folder and value.
 -- * That a relation reaches each note once, and that '<>' puts A's
 --   notes first.
@@ -45,7 +70,8 @@
 -- * That a user's folder ('userFolder') is drawn whole by its shape:
 --   no sentence speaks for anything inside it, and nothing in it is
 --   editable.
--- * How a refresh keeps what a buffer already shows (still to come).
+-- * How a refresh matches what it redraws against what the buffer
+--   shows ('Skg.Lang.Refresh' says what it keeps).
 --
 -- What the language shows whoever writes a view, but does not let them
 -- change:
@@ -58,19 +84,23 @@
 --   follows content, by the first path found.
 -- * When a part may appear ('Appears'): always, on request, when a
 --   test holds, or unless empty.
--- * What 'claiming' does. A view says which parts claim, but what a
---   save makes of a claiming part is the save's: the language cannot
---   say how it is read back.
+-- * The lists a note stores ('List'), and so which parts can be
+--   members. A view cannot store anything new.
+-- * The one rule a save follows ('Skg.Lang.Save.savedAsShown'): what
+--   it writes is whatever makes the view show what the user left in
+--   it. A view says what each part shows; it cannot say how a removal
+--   is written, only make it possible (by leaving out what the note
+--   hides) or not.
 -- * Where a headline stands ('Here'): its note, and the note whose
 --   folder it is in. A relation reads them; their meaning is fixed.
 -- * The questions the graph answers ('Skg.Core.Graph'): every relation
 --   and test is built from those, and no other.
--- * What a drawn view is ('Skg.View.Draw.Drawn'): notes, folders and
+-- * What a drawn view is ('Skg.Lang.Draw.Drawn'): notes, folders and
 --   values, each note editable or not, claiming or not.
 --
 -- Defaults are the common case, so only the exceptions are written.
 -- A part is drawn in the graph's order, always, write-protected, and
--- claiming nothing. 'claiming' says what a save reads back; 'onRequest',
+-- claiming nothing. 'members' says what a save reads back; 'onRequest',
 -- 'whenever' and 'unlessEmpty' say when a part is drawn; 'editably'
 -- marks the content that is edited in place; and 'toDepth' says how
 -- far down a sentence's parts go.
@@ -81,7 +111,7 @@
 -- way.
 --
 -- (Within a file, callers precede callees: read from the top.)
-module Skg.View.Language
+module Skg.Lang.Language
   ( -- * Views
     View (..)
   , view
@@ -97,14 +127,17 @@ module Skg.View.Language
   , Pattern (..)
   , Kind (..)
   , note
+  , root
   , memberOf
   , Folders (..)
     -- * Parts
   , Part (..)
   , Draws (..)
   , Appears (..)
-  , claiming
+  , members
+  , claims
   , editably
+  , followedWhenCut
   , onRequest
   , whenever
   , unlessEmpty
@@ -118,6 +151,11 @@ module Skg.View.Language
   , Shape (..)
   , flat
   , inContext
+    -- * Members: windows on what a note stores
+  , Window (..)
+  , List (..)
+  , Listed (..)
+  , Narrowable (..)
     -- * Relations
   , Relation
   , Rel (..)
@@ -147,6 +185,8 @@ module Skg.View.Language
     -- * Values: what is not a note
   , values
   , aliases
+  , ids
+  , flags
     -- * Tests
   , Test
   , has
@@ -251,6 +291,10 @@ data Kind = NoteKind | FolderKind String
 note :: Pattern
 note = Pattern "note" 0 (\ks -> take 1 ks == [NoteKind])
 
+-- | A headline with nothing above it: a root of the view.
+root :: Pattern
+root = Pattern "root" 1 (== [NoteKind])
+
 -- | The notes standing directly in one of FOLDERS.
 memberOf :: Folders fs => fs -> Pattern
 memberOf fs = Pattern ("member of " ++ unwords names) 2 fit
@@ -278,14 +322,15 @@ instance Folders [Part] where
 -- | One part of a sentence: what it draws, and how.
 data Part = Part
   { draws        :: Draws
-  , claims       :: Bool
-    -- ^ Whether a save reads what it draws back, as the relation it
-    -- shows ('claiming').
+  , readBack     :: Maybe Window
+    -- ^ What a save reads back from it ('members'), if anything.
   , appears      :: Appears
   , editableHere :: Bool
     -- ^ 'editably': drawn only under an editable note, where each note
     -- it draws may be editable too.
   , depthLimit   :: Maybe Int
+  , cutFollows   :: Bool
+    -- ^ 'followedWhenCut'.
   }
 
 data Draws
@@ -308,16 +353,31 @@ partName p = case draws p of
   AFolder f -> folderName f
   Values name _ -> name
 
--- | A save reads what P draws back: in the note's file, as the relation
--- P shows. Anything not claiming is only shown.
-claiming :: Part -> Part
-claiming p = p { claims = True }
+-- | The part of a note's list W shows, as members: drawn as W shows
+-- it, and read back by a save, which makes that part of the list what
+-- the user leaves there, in the order they leave it. What W does not
+-- show keeps its place in the list. Anything not a member is only
+-- shown.
+members :: Window -> Part
+members w = (shownBy w) { readBack = Just w }
 
--- | P is the note's own content, edited in place: drawn under an
--- editable note, claiming, each note it draws editable where the
--- view's 'Editing' rule allows.
-editably :: Part -> Part
-editably p = p { claims = True, editableHere = True }
+-- | Whether a save reads back what P draws.
+claims :: Part -> Bool
+claims = maybe False (const True) . readBack
+
+-- | W, as members, edited in place: drawn under an editable note, each
+-- note it draws editable where the view's 'Editing' rule allows. A
+-- note's own content is drawn so.
+editably :: Window -> Part
+editably w = (members w) { editableHere = True }
+
+-- | P, under a member of a flock folder: cutting a child from it makes
+-- the note follow the member, if it did not. (So a follower shown as
+-- such becomes a followee when the user cuts from it. This is the one
+-- thing a save does that 'Skg.Lang.Save.savedAsShown' does not
+-- explain: see "simplifications" in dsl/README.org.)
+followedWhenCut :: Part -> Part
+followedWhenCut p = p { cutFollows = True }
 
 onRequest :: Part -> Part
 onRequest p = p { appears = OnRequest }
@@ -333,8 +393,8 @@ unlessEmpty :: Part -> Part
 unlessEmpty p = p { appears = UnlessEmpty }
 
 part :: Draws -> Part
-part d = Part { draws = d, claims = False, appears = Always
-              , editableHere = False, depthLimit = Nothing }
+part d = Part { draws = d, readBack = Nothing, appears = Always
+              , editableHere = False, depthLimit = Nothing, cutFollows = False }
 
 --
 -- Folders
@@ -354,7 +414,7 @@ data Members
 -- | A folder whose sentence says what it holds:
 --
 -- > flock = folder "flock"
--- > flock ==> [ claiming followees, ... ]
+-- > flock ==> [ members followees, ... ]
 folder :: String -> Part
 folder name = part (AFolder (Folder name BySentence))
 
@@ -379,6 +439,44 @@ flat = Flat
 -- note the folder is under, a path two of them share drawn once.
 inContext :: Shape
 inContext = InContext
+
+--
+-- Members: windows on what a note stores
+--
+
+-- | What a 'members' part shows: the part of one of the note's lists
+-- that a relation shows. 'content' is a window on the whole of the
+-- content; 'hidden `minus` content `ofEach` partners' one on part of
+-- what the note hides.
+data Window = Window
+  { list    :: List
+  , shownBy :: Part
+  }
+
+-- | The lists a note stores, and so the only things a save can write
+-- by members. (A note also stores its title, body and flags, which its
+-- own headline says, and its IDs, which nothing edits.)
+data List = Content | Followees | Hidden | Aliases
+  deriving (Eq, Show)
+
+-- | What a stored list's name can be: a window on it ('members'
+-- takes one), or the plain relation (anywhere else). So 'content' is
+-- the same word in both.
+class Listed r where
+  listed :: List -> Part -> r
+instance Listed Part where
+  listed _ p = p
+instance Listed Window where
+  listed l p = Window l p
+
+-- | What can be narrowed: a relation, a window (which stays a window
+-- on the same list), or a search ('Skg.Lang.Search').
+class Narrowable r where
+  narrowed :: (Relation -> Relation) -> r -> r
+instance Narrowable Part where
+  narrowed f = f
+instance Narrowable Window where
+  narrowed f w = w { shownBy = f (shownBy w) }
 
 --
 -- Relations
@@ -430,20 +528,20 @@ relationName = relName . relOf
 relation :: String -> (Node -> Q [Node]) -> Relation
 relation name f = fromRel name (f . this)
 
-content :: Relation
-content    = relation "content"    G.content
+content :: Listed r => r
+content    = listed Content (relation "content" G.content)
 containers :: Relation
 containers = relation "containers" G.containers
 mentions :: Relation
 mentions   = relation "mentions"   G.mentions
 mentioners :: Relation
 mentioners = relation "mentioners" G.mentioners
-hidden :: Relation
-hidden     = relation "hidden"     G.hides
+hidden :: Listed r => r
+hidden     = listed Hidden (relation "hidden" G.hides)
 hiders :: Relation
 hiders     = relation "hiders"     G.hiders
-followees :: Relation
-followees  = relation "followees"  G.follows
+followees :: Listed r => r
+followees  = listed Followees (relation "followees" G.follows)
 followers :: Relation
 followers  = relation "followers"  G.followers
 
@@ -452,22 +550,34 @@ itself :: Relation
 itself = fromRel "itself" (\h -> pure [this h])
 
 -- | What A reaches and B does not.
-minus :: Relation -> Relation -> Relation
-minus a b = fromRel (relationName a ++ " minus " ++ relationName b)
+minus :: Narrowable r => r -> Relation -> r
+minus a b = narrowed (`minusRel` b) a
+
+minusRel :: Relation -> Relation -> Relation
+minusRel a b = fromRel (relationName a ++ " minus " ++ relationName b)
   (\h -> (\xs ys -> filter (`notElem` ys) xs) <$> relate a h <*> relate b h)
 
 -- | What A reaches and B reaches too, in A's order.
-within :: Relation -> Relation -> Relation
-within a b = fromRel (relationName a ++ " within " ++ relationName b)
+within :: Narrowable r => r -> Relation -> r
+within a b = narrowed (`withinRel` b) a
+
+withinRel :: Relation -> Relation -> Relation
+withinRel a b = fromRel (relationName a ++ " within " ++ relationName b)
   (\h -> (\xs ys -> filter (`elem` ys) xs) <$> relate a h <*> relate b h)
 
 -- | What R reaches that passes TEST.
-keeping :: Relation -> Test -> Relation
-keeping r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filterM t)
+keeping :: Narrowable r => r -> Test -> r
+keeping r t = narrowed (`keepingRel` t) r
+
+keepingRel :: Relation -> Test -> Relation
+keepingRel r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filterM t)
 
 -- | What R reaches that fails TEST.
-dropping :: Relation -> Test -> Relation
-dropping r t = fromRel (relationName r ++ ", some dropped")
+dropping :: Narrowable r => r -> Test -> r
+dropping r t = narrowed (`droppingRel` t) r
+
+droppingRel :: Relation -> Test -> Relation
+droppingRel r t = fromRel (relationName r ++ ", some dropped")
   (\h -> relate r h >>= filterM (fmap not . t))
 
 -- | What R reaches from each note S reaches, each once:
@@ -525,8 +635,17 @@ values :: String -> (Node -> Q [String]) -> Part
 values name f = part (Values name f)
 
 -- | The note's aliases.
-aliases :: Part
-aliases = values "aliases" G.aliases
+aliases :: Listed r => r
+aliases = listed Aliases (values "aliases" G.aliases)
+
+-- | The note's IDs other than its primary one (which a note gains when
+-- it acquires another by a merge).
+ids :: Part
+ids = values "ids" G.extraIds
+
+-- | The note's flags.
+flags :: Part
+flags = values "flags" G.flags
 
 --
 -- Tests

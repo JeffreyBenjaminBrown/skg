@@ -7,15 +7,15 @@
 -- claim nothing, and hold only what the shape draws under them, since
 -- no sentence speaks inside the folder. It cannot change the content
 -- view it is added to, only stand in it on request.
-module Skg.View.MyFolders
+module Skg.Lang.MyFolders
   ( myView
   , unacknowledged
   , unacknowledgedByClaude
   , acknowledged
   ) where
 
-import Skg.View.Content (contentView)
-import Skg.View.Language
+import Skg.Lang.Content (contentView)
+import Skg.Lang.Language
 
 myView :: View
 myView = contentView `withFolders` [ unacknowledged, unacknowledgedByClaude ]

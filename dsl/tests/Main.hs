@@ -1,3 +1,4 @@
+{-# LANGUAGE GADTs #-}
 -- | The domains, run against a small graph held in memory. Each check
 -- states one property in a line or two; most are properties the
 -- server's own tests check case by case (see README.org, "Tests this
@@ -26,8 +27,13 @@ import Skg.Domain.Save
 import Skg.Domain.Traversals
 import Skg.Domain.Validation
 import Skg.Domain.View
-import qualified Skg.View.Draw as V
-import Skg.View.MyFolders (myView)
+import qualified Skg.Lang.Ask as A
+import qualified Skg.Lang.Draw as V
+import qualified Skg.Lang.Language as L
+import qualified Skg.Lang.Rules as R
+import qualified Skg.Lang.Save as LS
+import qualified Skg.Lang.Search as S
+import Skg.Lang.MyFolders (myView)
 
 main :: IO ()
 main = do
@@ -45,6 +51,25 @@ checks =
       viewOutline [ ("2", "mirrored content"), ("4", "containers")
                   , ("1", "unacknowledged") ]
         == languageAsked
+  , check "search: each hit a root, write-protected, with its containers up to the roots" $
+      searchOutline (S.search "four") Nothing == searchDrawn
+  , check "search: narrowed to what the note at point contains, at any depth" $
+      fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
+                                             (Just (Node "3"))))
+        == map Node ["7", "8", "9"]
+  , check "search: the interactive search asks for the threshold only after option n" $
+      let s = answering ["heron", "rn", "3"] S.interactiveSearch
+          s' = answering ["heron", "b"] S.interactiveSearch
+      in S.reading s == S.AsPatterns False && S.longTitles s == 3
+         && S.inBodies s' && S.longTitles s' == 8
+  , check "the graph rules: none broken in the example; a note containing itself is refused" $
+      brokenGraphRules viewWorld == []
+        && brokenGraphRules (withRecord "1" (\r -> r { recContains = "1" : recContains r }) viewWorld)
+             == ["A note contains itself."]
+  , check "a save is right when the view, redrawn, shows what the user left in it" $
+      let d = runIn (const viewWorld) (V.draw myView [] 20 [Node "1"])
+          withoutTwo = [ V.Drawn l (drop 1 kids) | V.Drawn l kids <- d ]
+      in LS.savedAsShown d d && not (LS.savedAsShown withoutTwo d)
   , check "a fresh draw shows the root's content, in order" $
       map headlineTitle (subForestLabels (head drawn)) == ["two", "three"]
   , check "a fresh draw numbers its viewnodes" $
@@ -260,17 +285,54 @@ small = world
 withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
 withRecord g f w = w { notes = Map.adjust f g (notes w) }
 
--- | The content view of the view language ('Skg.View.Content', with
--- 'Skg.View.MyFolders'), drawn from 1 in 'viewWorld', asking for
+-- | The content view of the view language ('Skg.Lang.Content', with
+-- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
 -- REQUESTS.
 viewOutline :: V.Requests -> [String]
 viewOutline requests =
   V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
 
+-- | The search view, for SEARCH asked at POINT.
+searchOutline :: S.Search -> Maybe Node -> [String]
+searchOutline s point = runIn (const viewWorld) $ do
+  (roots, parts) <- S.answer s point
+  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
+
+searchDrawn :: [String]
+searchDrawn =
+  [ "4 (wp)"
+  , "  [containers]"
+  , "    2 (wp)"
+  , "      1 (wp)"
+  , "    3 (wp)"
+  , "      1 (wp)" ]
+
+-- | What a command makes of ANSWERS, given in order; nothing is so.
+answering :: [String] -> A.Ask a -> a
+answering _ (A.Done a) = a
+answering as (A.Asking q k) = case q of
+  A.Known _ -> answering as (k False)
+  A.Text _ -> next k id
+  A.Number _ -> next k read
+  A.Letters _ _ -> next k id
+  A.OneOf _ cs -> next k (\a -> fromMaybe (snd (head cs)) (lookup a cs))
+  A.YesNo _ -> next k (== "y")
+  where
+    next :: (b -> A.Ask a) -> (String -> b) -> a
+    next k' f = answering (drop 1 as) (k' (f (head as)))
+
+-- | The graph rules W breaks: what each says.
+brokenGraphRules :: World -> [String]
+brokenGraphRules w =
+  [ R.says r | r <- R.graphRules, R.TheGraphAfter rel <- [R.judges r]
+             , any (\g -> not (null (runIn (const w) (L.relate rel (L.Here (Node g) Nothing)))))
+                   (Map.keys (notes w)) ]
+
 -- | What the content view shows with nothing asked for. 2 has a flock,
 -- since 5 follows it; 5 is drawn one level deep, what it contains that
--- 3 keeps in a folder of its own. 4's second occurrence is
--- write-protected, though it claims.
+-- 3 keeps in a folder of its own; what it adds to 2 (6) claims, since
+-- placing a child there would add it to 5's content. 4's second
+-- occurrence is write-protected, though it claims.
 languageDrawn :: [String]
 languageDrawn =
   [ "1"
@@ -279,7 +341,7 @@ languageDrawn =
   , "      5 (wp)"
   , "        [kept elsewhere]"
   , "          7 (wp)"
-  , "        6 (wp)"
+  , "        6 (wp) (claims)"
   , "    4 (claims)"
   , "  3 (claims)"
   , "    4 (wp) (claims)"
@@ -298,7 +360,7 @@ languageAsked =
   , "      5 (wp)"
   , "        [kept elsewhere]"
   , "          7 (wp)"
-  , "        6 (wp)"
+  , "        6 (wp) (claims)"
   , "    [mirrored content]"
   , "      6 (wp)"
   , "      7 (wp)"

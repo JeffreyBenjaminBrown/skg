@@ -25,10 +25,15 @@ library
     Skg.Domain.NodeProperties
     Skg.Domain.Traversals
     Skg.Domain.Heralds
-    Skg.View.Language
-    Skg.View.Content
-    Skg.View.MyFolders
-    Skg.View.Draw
+    Skg.Lang.Language
+    Skg.Lang.Ask
+    Skg.Lang.Search
+    Skg.Lang.Save
+    Skg.Lang.Refresh
+    Skg.Lang.Rules
+    Skg.Lang.Content
+    Skg.Lang.MyFolders
+    Skg.Lang.Draw
 
 -- Runs the domains against a graph held in memory ('Skg.Core.Memory'):
 -- cabal test.

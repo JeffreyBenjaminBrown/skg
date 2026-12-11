@@ -19,31 +19,105 @@ cabal test      # 25 checks, against Skg/Core/Memory.hs's graph
 docker-typedb-rust commit 0a2eb7b; until the container is rebuilt,
 =cabal= fetches them.)
 
-* The view language
-How each kind of headline is drawn, one sentence per kind:
+* The language
+skg's user-facing rules, said once each, in [[file:Skg/Lang/]]. Not
+an implementation: an engine draws views ([[file:Skg/Lang/Draw.hs]])
+so that the sentences can be checked, and nothing else runs.
+
+One sentence per kind of headline says both what a view draws there
+and what a save reads back from it:
 
 #+begin_src haskell
+aliasFolder ==> [ members aliases ]   -- an alias folder's members are its note's aliases
+
 flock ==>
-  [ claiming followees
-  , followersOnly
-  , indirect
-  , unlessEmpty hiddenOutside ]
+  [ members followees                 -- a flock folder's members are the note's followees;
+  , followersOnly                     -- it also shows its other followers,
+  , indirect                          -- and its indirect partners,
+  , unlessEmpty hiddenOutside ]       -- and what it hides outside them, if anything
 #+end_src
 
-| File                         | What it is                                                   |
-|------------------------------+--------------------------------------------------------------|
-| [[file:Skg/View/Language.hs]]  | the words: views, sentences, parts, folders, relations, tests |
-| [[file:Skg/View/Content.hs]]   | skg's content view, in those words                           |
-| [[file:Skg/View/MyFolders.hs]] | a user's own folders, as the user's file would hold them     |
-| [[file:Skg/View/Draw.hs]]      | the engine: draws a view afresh, level by level              |
+A =members= part is a window on one of the lists a note stores
+(content, followees, hides, aliases), and only a window can be one,
+so "can a save write this?" is a type error to get wrong. A save
+follows one rule, =savedAsShown=: redrawn, the view shows what the
+user left in it. Every inferred hide the server's eight visibility
+steps compute follows from that rule and the sentences; one behavior
+does not, and is written where it happens (=followedWhenCut=).
 
-The sentences leave the engine's concerns unsaid: the order headlines
-are visited in, which questions go to the graph together, the node
-limit, which occurrence of a note is editable. Only a fresh draw so
-far; the refresh, which keeps what a buffer already shows, is still
-to come. The two "view language" checks in [[file:tests/Main.hs]] draw
-it. It is meant to replace the 'Position' records of
-[[file:Skg/Domain/Grammar.hs]] as the way a view is written.
+| File                     | What it says                                                        |
+|--------------------------+---------------------------------------------------------------------|
+| [[file:Skg/Lang/Language.hs]]  | the words: views, sentences, parts, members, relations, tests       |
+| [[file:Skg/Lang/Content.hs]]   | the content view: what each kind of headline holds, and reads back  |
+| [[file:Skg/Lang/Save.hs]]      | the save's one rule; a headline's own text; requests; policy        |
+| [[file:Skg/Lang/Refresh.hs]]   | what a refresh keeps of the buffer, and what goes                   |
+| [[file:Skg/Lang/Rules.hs]]     | what a save may not do: implied by the view, of the graph, of the buffer |
+| [[file:Skg/Lang/Search.hs]]    | what a search finds, how it is narrowed, what it draws              |
+| [[file:Skg/Lang/Ask.hs]]       | what a command asks first, in the minibuffer                        |
+| [[file:Skg/Lang/MyFolders.hs]] | a user's own folders                                                |
+| [[file:Skg/Lang/Draw.hs]]      | the engine that draws a view, for the checks                        |
+
+Each module's header says what it hides from whoever writes in it,
+and what it shows them without letting them change it. The heralds
+are not here: they are already a language of their own, in the
+running herald script (heralds/). Not yet said: the diff view, the
+illegal-edit folder, moving a note between skgrepos, and import.
+
+It supersedes, as the way skg's rules are written, the older
+translation below ([[file:Skg/Domain/]]): =Grammar.hs='s =Position= records,
+and =View.hs=, =Save.hs= and =Validation.hs=. Those stay until Jeff
+says otherwise, for their cross-references to the catalogs.
+
+** Simplifications to consider
+Distinctions the language had to keep to say what skg does today,
+and that it would be simpler without. None is made; each is a
+question. (The older list, "Silly distinctions this reveals" below,
+is about representation; these are about behavior.)
+
+1. *Cutting from a follower makes the note follow it*
+   (=followedWhenCut=). It is the one thing a save does that
+   =savedAsShown= does not explain. Without it, a cut from a follower
+   would hide the child, as a cut from a followee does.
+2. *Two answers to "the user edits another's note"* (=skgPolicy=).
+   Editing its title, body or content makes a follower of it; putting
+   a child under it, where it stands in a flock folder, is refused.
+   One answer, either way.
+3. *The hidden folder is read-only*, while the folders of what a note
+   hides outside its partners and in its mirrored content can be
+   edited. If the hidden folder were =members hidden=, deleting from
+   it would unhide, and the two narrower folders might not be needed.
+4. *What a member of the flock hides of the note* is drawn only under
+   followers. Under every member it is one rule fewer
+   (=Skg.Lang.Content= draws it so).
+5. *Which empty folders stay.* The server keeps the flock, mirrored
+   content, alias and flags folders when empty, and drops the rest.
+   The rule =Skg.Lang.Refresh= states is "a folder the user can write
+   in stays", which differs for mirrored content and flags.
+6. *What becomes of a stray child.* The older grammar needed five
+   kinds (vanishes, stays, claiming vanishes, vanishes when hidden,
+   vanishes unless a follower as such). The language needs one:
+   whatever the graph no longer gives goes; what the user typed and
+   nothing reads stays, marked.
+7. *Flags are set by requests*, not by editing the flags folder. As
+   =members flags=, the folder would set them, and the request could
+   go.
+8. *Five ways to read search terms* (=Reading=): literally, as
+   patterns with or without operators, with operators, and the
+   default, which runs two of them. Quotes mean phrases in some and
+   not others; the literal search ORs words where the default ANDs
+   them. One reading, the default's, with options only for bodies and
+   the threshold, would cover what the others are used for.
+9. *The search view's own sentences.* It differs from the content
+   view with nothing editable only in leaving out the folder of what a
+   note hides outside its partners, and in giving each flock member
+   its containers. It could be the content view, drawn from the hits.
+10. *Three merge rules* (merged twice, merged and deleted, moved and
+    merged) are one: a note meets at most one fate in a save.
+11. *"Two headlines of a note disagree on deleting it"* can only
+    happen if a note is editable in two places, which is refused
+    already.
+12. *"Member as such", "followee as such", "follower as such"*: the
+    language needs only "a member of the flock" (=memberOf flock=).
 
 * Where each domain lives
 

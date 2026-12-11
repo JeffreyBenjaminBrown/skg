@@ -44,6 +44,9 @@ module Skg.Core.Graph
   , follows
   , followers
   , memberships
+    -- * Text search
+  , Hit (..)
+  , matching
     -- * A note's own fields
   , exists
   , title
@@ -148,6 +151,9 @@ data Question :: Type -> Type where
   Home :: Node -> Question Skgrepo
   AttributionOf :: Node -> Question (Maybe Attribution)
   Echoes :: Node -> Question [EchoedField]
+  -- | The notes whose title or an alias (or, if asked, body) holds
+  -- every one of the words, best first: the search index's answer.
+  Matching :: [String] -> Bool -> Question [Hit]
   -- About the configuration and the session.
   Configured :: Skgrepo -> Question Bool
   Owned :: Skgrepo -> Question Bool
@@ -165,6 +171,18 @@ hides = related Hides Out
 hiders = related Hides In
 follows = related Follows Out
 followers = related Follows In
+
+-- | A note a text search found, and whether it was found through one
+-- of its aliases (rather than its title or body).
+data Hit = Hit
+  { hitNote      :: Node
+  , throughAlias :: Bool
+  } deriving (Eq, Show)
+
+-- | The notes holding every one of WORDS in a title or alias, or, if
+-- BODIES, in a body; best first.
+matching :: [String] -> Bool -> Q [Hit]
+matching ws bodies = ask (Matching ws bodies)
 
 -- | The notes N relates to (Out) or that relate to N (In), in the
 -- recorder's order where it has one.
