@@ -201,7 +201,10 @@ contentView = view
 
     -- A member of the flock, "as such": what it adds to the note. From
     -- the member, ancestor 1 is the flock folder and ancestor 2 the
-    -- note; from a folder under the member, the note is ancestor 3.
+    -- note. From a folder under the member, the member is ancestor 1
+    -- (where a relation naming no ancestor reads from: 'gnodeAt') and
+    -- the note ancestor 3. So "hidden in it" holds what the member
+    -- contains that the note hides.
   , memberOf flock ==>
       [ unlessEmpty keptElsewhereFolder
       , unlessEmpty hiddenInIt

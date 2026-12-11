@@ -57,9 +57,11 @@
 --   other note is write-protected, and every folder and value.
 -- * That a relation reaches each note once, and that '<>' puts A's
 --   notes first.
--- * Which gnode a relation reads from at a vnode: the one the vnode
---   shows, or, for a folder or a value, the one its nearest ancestor
---   shows ('gnodeAt').
+-- * Which gnode a relation reads from when its sentence names no
+--   ancestor ('gnodeAt'): the one the vnode shows, or, at a folder or a
+--   value (which show none), the one its nearest ancestor shows. This
+--   is a default only: what a folder holds is whatever its sentence
+--   says, read from whichever ancestors it names ('fromAncestor').
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
 -- * How a request is matched: by the note's gnid and the part's name
@@ -93,7 +95,12 @@
 --   hides) or not.
 -- * What a relation reads ('SitedVnode'): the vnode it is drawn under, and
 --   that vnode's ancestors. Not what stands under it: that is what the
---   relation is about to draw.
+--   relation is about to draw. So what stands under a vnode, a folder
+--   or a note alike, can depend on any of its ancestors. Under a member
+--   of a flock stands what the member contains that the flock's note
+--   (ancestor 2) does not hide; under the folder 'hidden in it', below
+--   that member, what the member (ancestor 1) contains that the note
+--   (ancestor 3) hides. Each is one sentence ('Skg.Lang.Content').
 -- * The questions the graph answers ('Skg.Core.Graph'): every relation
 --   and test is built from those, and no other.
 -- * What a drawn view is ('Skg.Lang.Draw.Drawn'): vnodes, each with
@@ -281,9 +288,11 @@ gnodeOf v = case v of
   GnodeVnode g -> Just g
   _ -> Nothing
 
--- | The gnode a relation reads from at V: the one V shows, or, if V is
--- a folder or a value, the one its nearest ancestor shows. (A folder
--- under a note is about that note.)
+-- | The gnode a relation reads from at V when its sentence names no
+-- ancestor: the one V shows, or, if V is a folder or a value (which
+-- show none), the one its nearest ancestor shows. This is only a
+-- default. It says nothing of what a folder holds: that is up to the
+-- folder's sentence, which can read from any ancestor ('fromAncestor').
 gnodeAt :: SitedVnode -> Maybe Gnode
 gnodeAt = listToMaybe . mapMaybe (gnodeOf . vnode) . ancestors
 
@@ -499,7 +508,8 @@ instance Semigroup Part where
   a <> b = fromRel (relationName a ++ " and " ++ relationName b)
                    (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
 
--- | A relation of the gnode a vnode is about ('gnodeAt').
+-- | A relation of one gnode, read from the gnode at the vnode
+-- ('gnodeAt').
 relation :: String -> (Gnode -> Q [Gnode]) -> Relation
 relation name f = fromRel name (maybe (pure []) f . gnodeAt)
 
@@ -523,7 +533,7 @@ followees  = listed Followees (relation "followees" G.follows)
 followers :: Relation
 followers  = relation "followers"  G.followers
 
--- | The note itself.
+-- | The gnode at the vnode ('gnodeAt').
 itself :: Relation
 itself = fromRel "itself" (pure . maybeToList . gnodeAt)
 
@@ -574,7 +584,8 @@ infixl 7 `minus`, `within`, `keeping`, `dropping`
 -- | R, read from the vnode's ancestor N levels up rather than from the
 -- vnode: under a member of a flock folder, 'fromAncestor 2 hidden' is
 -- what the flock's note hides (the member is 0, the flock folder 1,
--- its note 2).
+-- its note 2). This is how a sentence reads a vnode's relatives, under
+-- a folder or a note alike.
 fromAncestor :: Int -> Relation -> Relation
 fromAncestor n r = fromRel (relationName r ++ " from ancestor " ++ show n)
   (maybe (pure []) (relate r) . ancestor n)
