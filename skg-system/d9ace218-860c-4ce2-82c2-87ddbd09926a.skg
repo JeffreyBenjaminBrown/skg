@@ -38,14 +38,14 @@ body: |2-
               , rgb 255 165  40   -- orange
               , rgb 245 240  70   -- yellow
               , rgb  80 225  90   -- green
-              , rgb 110  95 255   -- indigo
+              , rgb  60 220 230   -- cyan
               , rgb  60 185 255   -- blue
               , rgb 185  90 245   -- purple
               , rgb 255 120 200 ] -- pink
   #+end_src
 
   =depth= is 1 at a headline with no parent, so the colors repeat every
-  eight levels: red, orange, yellow, green, indigo, blue, purple and
+  eight levels: red, orange, yellow, green, cyan, blue, purple and
   pink. =rgb= makes a color; =gradient= blends evenly spaced ones.
   For a color that follows how far down the whole view a headline
   stands, use
