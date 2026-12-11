@@ -1,3 +1,5 @@
+{-# LANGUAGE InstanceSigs #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE RankNTypes #-}
 
@@ -114,6 +116,7 @@ within g (Blocked batch) = Blocked (within g <$> hoistAp rehome batch)
     rehome (Asked _ question) = Asked g question
 
 instance Functor (Query q) where
+  fmap :: (a -> b) -> Query q a -> Query q b
   fmap f (Done a) = Done (f a)
   fmap f (Blocked batch) = Blocked (fmap (fmap f) batch)
 
@@ -123,12 +126,15 @@ instance Functor (Query q) where
 -- side's; ours does not, and the answers are the same, since a
 -- question's answer does not depend on when it is asked.)
 instance Applicative (Query q) where
+  pure :: a -> Query q a
   pure = Done
+  (<*>) :: Query q (a -> b) -> Query q a -> Query q b
   Done f <*> x = fmap f x
   Blocked bf <*> Done x = Blocked (fmap (fmap ($ x)) bf)
   Blocked bf <*> Blocked bx = Blocked ((<*>) <$> bf <*> bx)
 
 instance Monad (Query q) where
+  (>>=) :: Query q a -> (a -> Query q b) -> Query q b
   Done a >>= k = k a
   Blocked batch >>= k = Blocked (fmap (>>= k) batch)
 

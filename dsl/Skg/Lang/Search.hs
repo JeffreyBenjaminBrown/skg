@@ -1,3 +1,4 @@
+{-# LANGUAGE InstanceSigs #-}
 -- | Text search, in skg's language: what a search finds ('Search'),
 -- what it asks first ('defaultSearch', 'interactiveSearch'), and what
 -- it draws ('searchView').
@@ -93,6 +94,7 @@ search t = Search
   , longTitles = 8, overPrivateText = True, narrowing = id }
 
 instance Narrowable Search where
+  narrowed :: (Relation -> Relation) -> Search -> Search
   narrowed f s = s { narrowing = f . narrowing s }
 
 -- | The words of a title or of terms: each run without whitespace that

@@ -1,3 +1,4 @@
+{-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE FlexibleInstances #-}
 -- | skg's language: for each kind of headline, one sentence saying
 -- what stands under it. The same sentence says what a view draws there
@@ -342,8 +343,10 @@ followedWhenCut p = p { cutFollows = True }
 class Listed r where
   listed :: List -> Part -> r
 instance Listed Part where
+  listed :: List -> Part -> Part
   listed _ p = p
 instance Listed Window where
+  listed :: List -> Part -> Window
   listed l p = Window l p
 
 --
@@ -361,8 +364,10 @@ type Relation = Part
 class Narrowable r where
   narrowed :: (Relation -> Relation) -> r -> r
 instance Narrowable Part where
+  narrowed :: (Relation -> Relation) -> Part -> Part
   narrowed f = f
 instance Narrowable Window where
+  narrowed :: (Relation -> Relation) -> Window -> Window
   narrowed f w = w { shownBy = f (shownBy w) }
 
 relOf :: Relation -> Rel
@@ -385,6 +390,7 @@ relationName = relName . relOf
 
 -- | Both, each note once, A's first.
 instance Semigroup Part where
+  (<>) :: Part -> Part -> Part
   a <> b = fromRel (relationName a ++ " and " ++ relationName b)
                    (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
 
@@ -589,11 +595,13 @@ class Folders fs where
   folderNames :: fs -> [String]
 
 instance Folders Part where
+  folderNames :: Part -> [String]
   folderNames p = case draws p of
     AFolder f -> [folderName f]
     _ -> []
 
 instance Folders [Part] where
+  folderNames :: [Part] -> [String]
   folderNames = concatMap folderNames
 
 -- | The notes standing directly in one of FOLDERS.
@@ -610,9 +618,11 @@ class Subject s where
   pattern :: s -> Pattern
 
 instance Subject Pattern where
+  pattern :: Pattern -> Pattern
   pattern = id
 
 instance Subject Part where
+  pattern :: Part -> Pattern
   pattern p = case draws p of
     AFolder f -> Pattern (folderName f) 1 (\ks -> take 1 ks == [FolderKind (folderName f)])
     _ -> Pattern (partName p) 1 (const False)

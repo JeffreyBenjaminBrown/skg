@@ -1,3 +1,4 @@
+{-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE GADTs #-}
 -- | What a command asks the user before it runs: first this, then
 -- that, in the minibuffer. A later question may depend on an earlier
@@ -63,14 +64,18 @@ data Ask a where
   Asking :: Question b -> (b -> Ask a) -> Ask a
 
 instance Functor Ask where
+  fmap :: (a -> b) -> Ask a -> Ask b
   fmap f (Done a) = Done (f a)
   fmap f (Asking q k) = Asking q (fmap f . k)
 
 instance Applicative Ask where
+  pure :: a -> Ask a
   pure = Done
+  (<*>) :: Ask (a -> b) -> Ask a -> Ask b
   af <*> ax = af >>= \f -> fmap f ax
 
 instance Monad Ask where
+  (>>=) :: Ask a -> (a -> Ask b) -> Ask b
   Done a >>= f = f a
   Asking q k >>= f = Asking q (\b -> k b >>= f)
 
