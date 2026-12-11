@@ -98,7 +98,7 @@ trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths
 -- SHAPE, write-protected.
 drawnBy :: Shape -> Rel -> SitedVnode -> Q [Drawn]
 drawnBy Flat r v = map leaf <$> relFn r v
-drawnBy InContext r v = case gnodeAt v of
+drawnBy InContext r v = case nearestAncestorGnode v of
   Nothing -> pure []
   Just start -> do
     hits <- relFn r v
@@ -245,7 +245,7 @@ partChildren v requests ctx p
   | otherwise = case appears p of
       Always -> drawnHere
       OnRequest
-        | (maybe "" G.gnid (gnodeAt (sited ctx)), partName p) `elem` requests -> drawnHere
+        | (maybe "" G.gnid (nearestAncestorGnode (sited ctx)), partName p) `elem` requests -> drawnHere
         | otherwise -> pure []
       Whenever test -> test (sited ctx) >>= \ok -> if ok then drawnHere else pure []
       UnlessEmpty -> drawnHere >>= nonEmpty
@@ -255,7 +255,7 @@ partChildren v requests ctx p
                    <$> relFn r (sited ctx)
       Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (sited ctx)
       Values _ f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
-                      <$> maybe (pure []) f (gnodeAt (sited ctx))
+                      <$> maybe (pure []) f (nearestAncestorGnode (sited ctx))
       AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
     valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }
     folderContext d = ctx { sited = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))

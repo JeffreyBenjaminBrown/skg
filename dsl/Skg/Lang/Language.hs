@@ -58,7 +58,7 @@
 -- * That a relation reaches each note once, and that '<>' puts A's
 --   notes first.
 -- * Which gnode a relation reads from when its sentence names no
---   ancestor ('gnodeAt'): the one the vnode shows, or, at a folder or a
+--   ancestor ('nearestAncestorGnode'): the one the vnode shows, or, at a folder or a
 --   value (which show none), the one its nearest ancestor shows. This
 --   is a default only: what a folder holds is whatever its sentence
 --   says, read from whichever ancestors it names ('fromAncestor').
@@ -132,7 +132,7 @@ module Skg.Lang.Language
   , ancestor
   , ancestors
   , gnodeOf
-  , gnodeAt
+  , nearestAncestorGnode
   , rootShowing
   , showingUnder
   , Rel (..)
@@ -293,8 +293,8 @@ gnodeOf v = case v of
 -- show none), the one its nearest ancestor shows. This is only a
 -- default. It says nothing of what a folder holds: that is up to the
 -- folder's sentence, which can read from any ancestor ('fromAncestor').
-gnodeAt :: SitedVnode -> Maybe Gnode
-gnodeAt = listToMaybe . mapMaybe (gnodeOf . vnode) . ancestors
+nearestAncestorGnode :: SitedVnode -> Maybe Gnode
+nearestAncestorGnode = listToMaybe . mapMaybe (gnodeOf . vnode) . ancestors
 
 -- | A root vnode showing G.
 rootShowing :: Gnode -> SitedVnode
@@ -509,9 +509,9 @@ instance Semigroup Part where
                    (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
 
 -- | A relation of one gnode, read from the gnode at the vnode
--- ('gnodeAt').
+-- ('nearestAncestorGnode').
 relation :: String -> (Gnode -> Q [Gnode]) -> Relation
-relation name f = fromRel name (maybe (pure []) f . gnodeAt)
+relation name f = fromRel name (maybe (pure []) f . nearestAncestorGnode)
 
 -- | The graph's relations, by their usual names. 'content', 'hidden'
 -- and 'followees' are lists the note stores, so each is also a window
@@ -533,9 +533,9 @@ followees  = listed Followees (relation "followees" G.follows)
 followers :: Relation
 followers  = relation "followers"  G.followers
 
--- | The gnode at the vnode ('gnodeAt').
+-- | The gnode at the vnode ('nearestAncestorGnode').
 itself :: Relation
-itself = fromRel "itself" (pure . maybeToList . gnodeAt)
+itself = fromRel "itself" (pure . maybeToList . nearestAncestorGnode)
 
 -- | 'minus', on relations only.
 minusRel :: Relation -> Relation -> Relation
