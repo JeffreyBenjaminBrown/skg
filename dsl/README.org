@@ -11,7 +11,7 @@ memory:
 #+begin_src sh
 cd dsl
 cabal build     # the library
-cabal test      # 17 checks, against Skg/Core/Memory.hs's graph
+cabal test      # 25 checks, against Skg/Core/Memory.hs's graph
 #+end_src
 
 (The libraries it needs, =free=, =recursion-schemes=, =mtl= and
@@ -158,18 +158,31 @@ just a function, so it can be printed (=describe=) and inverted.
 
 ** The recursion schemes: =recursion-schemes= and =containers=
 A buffer is a =Data.Tree= forest, whose base functor is
-=recursion-schemes='s =TreeF=. Each domain is one scheme:
+=recursion-schemes='s =TreeF=. Each walk is one scheme, and the
+scheme states the walk's order:
 
-| Domain        | Scheme                                          | Library function             |
-|---------------+-------------------------------------------------+------------------------------|
-| view (fresh)  | anamorphism: grow a tree from a seed, asking    | =unfoldTreeM= (=containers=)     |
-| save          | catamorphism: boil a tree down to a =Plan=        | =cata= (as =foldBuffer=)         |
-| (folders)     | paramorphism: a fold that also sees each child  | =para= (as =paraBuffer=)         |
-| validation, heralds | inherited attribute: carry the ancestors down, judge each headline alone | =withContext= (an unfold) |
+| Walk                                   | Order       | Scheme                                              | Function                     |
+|----------------------------------------+-------------+-----------------------------------------------------+------------------------------|
+| a fresh draw; the refresh's walk       | level order | anamorphism, a level at a time                      | =unfoldLevels=                 |
+| which occurrence keeps editability     | level order | an accumulating map, breadth-first                  | =mapAccumLevels=               |
+| the containerward chain                | level order | anamorphism up the containers, the notes met as state | =unfoldLevels= (=drawChain=)   |
+| validation, heralds; =cycle=, =repoBoundary= | preorder | downward accumulation (an inherited attribute)      | =inherit=, =withContext=         |
+| numbering viewnodes                    | preorder    | an accumulating map                                 | =mapAccumL= (=Traversable=)      |
+| save; pruning tombstones               | postorder   | catamorphism: boil a tree down                      | =cata= (as =foldBuffer=)         |
+| (folders)                              | postorder   | paramorphism: a fold that also sees each child      | =para= (as =paraBuffer=)         |
+| hits in context (the diff view)        | from leaves | hylomorphism: unfold up the containers, fold down to paths; then fold the paths into a trie | =pathsFromRoots=, =spanningForest= |
+
+The server grows views in level order because its walk carries state:
+the budget of editable notes is spent nearest the root first, and of
+two occurrences of one note the shallower keeps the editability. The
+module comment of [[file:Skg/Domain/View.hs]] maps each walk to the
+server's code.
 
 The point of using them is safety more than brevity: a scheme does the
 recursion, so a rule cannot forget a child or visit one twice, and the
-name of the scheme says what shape of walk it is.
+name of the scheme says what shape of walk it is. The library compiles
+with =-Werror=incomplete-patterns=, so a =case= over the kinds of
+headline that forgets one does not compile.
 
 ** The heralds' own monoid
 A herald is a list of tokens, so a scheme is a list of clauses, each a
@@ -271,9 +284,15 @@ the clauses in =Q='s applicative: no monad of its own.
   missing in the first draft and the refresh did not terminate.
 
 ** View
-- The walk's state: the budget of editable occurrences (only
-  =drawFresh= has one) and which occurrence holds a note's editability
-  (=holdEditability=, a stub with its promise).
+- The walk's state: only =drawFresh= has a budget of editable
+  occurrences; a refresh draws what it reinstates write-protected.
+  =holdEditability= keeps the first in level order, and gives it to
+  an occurrence asking for it, but does not extend the content of the
+  one it makes editable.
+- The containerward chain (=drawChain=) is a function of its own; the
+  grammar's chain position does not yet call it.
+- The tail sets =cycle= and =repoBoundary=, but none of the stats the
+  server reads from the graph.
 - The diff view's merge of two versions (=straddle=, a stub), and the
   diff view's change viewnodes.
 - Mirror substitution, view-request fulfilment: stubs with promises.

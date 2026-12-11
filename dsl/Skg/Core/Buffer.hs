@@ -13,30 +13,60 @@
 -- misspelling does not compile, and a rule's type says what it reads.
 -- The s-expression stays the wire format; parsing it is the engine's.
 --
--- RECURSION SCHEMES. A buffer is a rose tree ('Data.Tree'). Every
--- domain walks it in one of three ways, and each way is a standard
--- recursion scheme from Kmett's @recursion-schemes@:
+-- RECURSION SCHEMES. A buffer is a rose tree ('Data.Tree'). Each walk
+-- the server makes over a view is one of five kinds, each a standard
+-- recursion scheme (Kmett's @recursion-schemes@, or @containers@), and
+-- each with an order the scheme states rather than leaves to the code.
+-- The table in 'Skg.Domain.View' says which walk is which.
 --
--- * VIEW CONSTRUCTION grows a tree from a seed (a note and the
---   position it stands in). That is an ANAMORPHISM ("unfold"): give a
---   function from a seed to one headline and the seeds of its
---   children, and @ana@ grows the whole tree. Ours asks the graph as it
---   goes, so it is the monadic unfold, 'unfoldM' (in @containers@,
---   @Data.Tree.unfoldTreeM@).
+-- * GROWING A TREE FROM SEEDS is an ANAMORPHISM ("unfold"): say what
+--   one seed becomes (a headline, and the seeds of its children), and
+--   the scheme grows the rest. The server grows views in LEVEL ORDER
+--   (breadth-first): its budget of editable notes is spent nearest
+--   the root first, and of two occurrences of one note the shallower
+--   keeps the editability. So the unfold here is 'unfoldLevels', which
+--   grows a whole level before the next, and asks the graph about a
+--   whole level as one batch. ('unfoldM', the depth-first
+--   unfold, @Data.Tree.unfoldTreeM@, is kept for walks whose order
+--   does not matter; with @recursion-schemes@ it would be @anaM@ on
+--   @TreeF@.)
 --
--- * SAVE GENERATION boils a tree down to one value (the save's
---   instructions, which combine with '<>'). That is a CATAMORPHISM
---   ("fold"): give what one headline contributes given what its
---   children contributed, and @cata@ boils the tree. When a headline's
---   contribution needs its children themselves and not only what they
---   contributed, it is a PARAMORPHISM (@para@).
+-- * BOILING A TREE DOWN to one value is a CATAMORPHISM ("fold"):
+--   say what one headline makes of what its children made, and @cata@
+--   does the rest, children before their parent (POSTORDER). Save
+--   generation boils a buffer down to instructions; the refresh's
+--   pruning ('Skg.Domain.View.pruneTombstones') boils it down to a
+--   smaller buffer, so that a tombstone emptied by the pruning of its
+--   children goes too. When a headline needs its children themselves,
+--   not only what they made, it is a PARAMORPHISM (@para@).
 --
--- * VALIDATION and HERALDS look at each headline in its context: its
---   ancestors, its siblings. That is the "inherited attribute" of
---   attribute grammars: thread the context down ('withContext') and
---   then judge each headline on its own. The same pattern, zipped with
---   the baseline buffer, pairs each saved headline with the headline it
---   was drawn as ('pairWithBaseline').
+-- * CARRYING SOMETHING DOWN (a headline's ancestors, its viewparent's
+--   home) is the "inherited attribute" of attribute grammars, Gibbons's
+--   DOWNWARD ACCUMULATION ('inherit', and 'withContext' for the whole
+--   context): parents before children (PREORDER). Validation and
+--   heralds judge each headline in the context it carries; the
+--   refresh's tail sets the facts read from above ('cycle',
+--   'repoBoundary'). The same pattern, zipped with the baseline
+--   buffer, pairs each saved headline with the headline it was drawn
+--   as ('pairWithBaseline').
+--
+-- * VISITING EVERY HEADLINE IN ORDER, carrying a state from one to the
+--   next, is 'mapAccumL': in preorder, from 'Traversable' (numbering
+--   viewnodes), or in level order, 'mapAccumLevels' (which occurrence
+--   of a note keeps its editability).
+--
+-- * BUILDING A TREE FROM ITS LEAVES has no one scheme of its own: it
+--   is an unfold toward the roots (from each leaf, its paths up, along
+--   'containers'), then a fold of those paths into one forest, sharing
+--   what they share ('spanningForest'). That forest is the minimal
+--   spanning forest of the leaves under their roots: what the diff
+--   view draws, and what a user's folder of search hits would.
+--
+-- WHAT THE TYPES CATCH. A scheme's argument handles one layer, so a
+-- walk cannot forget a child or visit one twice. Which cases a layer
+-- covers is a 'case' over 'Kind'; the library is compiled with
+-- @-Werror=incomplete-patterns@ ('skg-dsl.cabal'), so a rule that
+-- forgets a kind of headline does not compile.
 --
 -- Why use the schemes, and not plain recursion? Each scheme does its
 -- own recursion, so a rule cannot forget a child or recurse twice, and
@@ -71,18 +101,23 @@ module Skg.Core.Buffer
   , pairWithBaseline
   , numberViewnodes
     -- * Recursion schemes on buffers
+  , unfoldLevels
+  , mapAccumLevels
+  , inherit
   , foldBuffer
   , paraBuffer
   , unfoldM
+  , spanningForest
   , Vnid
   ) where
 
 import Data.Functor.Base (TreeF (..))
+import Data.Functor.Identity (Identity (..))
 import Data.Traversable (mapAccumL)
 import Data.Functor.Foldable (cata, para)
 import qualified Data.Map as Map
 import Data.Maybe (mapMaybe)
-import Data.Tree (Tree (..), Forest, unfoldTreeM)
+import Data.Tree (Tree (..), Forest, flatten, unfoldTreeM)
 import Skg.Core.Graph (Gnid, Skgrepo)
 
 -- | A buffer: the headlines with no parent, each with its subtree.
@@ -280,12 +315,61 @@ withContext roots = map (go [] roots) roots
                       (length above + 1))
            (map (go (h : above) kids) kids)
 
--- | Give every headline a viewnode ID, in buffer order: what the
--- server does to a view it sends. (A headline the user types has
--- none; that is how a save tells it from one the server drew.)
+-- | Give every headline that lacks a viewnode ID one, in buffer order
+-- (preorder, 'Traversable''s order), numbering on from the highest the
+-- buffer holds: what the server does to a view it sends
+-- ('assign_viewnode_ids'). A headline the user types has none; that is
+-- how a save tells it from one the server drew.
 numberViewnodes :: Buffer -> Buffer
-numberViewnodes = snd . mapAccumL (mapAccumL number) (0 :: Int)
-  where number k h = (k + 1, h { meta = (meta h) { vnid = Just ("v" ++ show k) } })
+numberViewnodes b = snd (mapAccumL (mapAccumL number) next b)
+  where
+    next = 1 + maximum ((-1) : [ k | h <- concatMap flatten b
+                                   , Just ('v' : ds) <- [vnid (meta h)]
+                                   , [(k, "")] <- [reads ds] ])
+    number k h = case vnid (meta h) of
+      Just _ -> (k, h)
+      Nothing -> (k + 1, h { meta = (meta h) { vnid = Just ("v" ++ show (k :: Int)) } })
+
+-- | Grow a forest from SEEDS a level at a time: the breadth-first
+-- anamorphism. STEP gets every seed of one level, in level order, and
+-- the walk's state, and returns the state after that level and, for
+-- each seed, its label and the seeds of its children. No seed is
+-- grown before every seed of the level above it, and the seeds of a
+-- level are grown together, so a step that asks the graph with
+-- 'traverse' asks for the whole level in one round.
+--
+-- (@containers@ has @unfoldForestM_BF@, which grows in the same
+-- order, but one seed at a time, so that no two questions batch: a
+-- tree three wide took 28 rounds where one a single note wide took 12.)
+unfoldLevels :: Monad m => (s -> [seed] -> m (s, [(a, [seed])])) -> s -> [seed] -> m (s, Forest a)
+unfoldLevels _ s [] = pure (s, [])
+unfoldLevels step s seeds = do
+  (s', grown) <- step s seeds
+  (s'', below) <- unfoldLevels step s' (concatMap snd grown)
+  pure (s'', snd (mapAccumL attach below grown))
+  where
+    attach rest (a, kids) =
+      let (mine, rest') = splitAt (length kids) rest
+      in (rest', Node a mine)
+
+-- | Visit every label in level order, carrying a state from one to
+-- the next: 'mapAccumL', breadth-first. ('Traversable' on 'Tree'
+-- visits in preorder.) It is 'unfoldLevels' with no questions, each
+-- subtree its own seed.
+mapAccumLevels :: (s -> a -> (s, b)) -> s -> Forest a -> (s, Forest b)
+mapAccumLevels f s0 forest = runIdentity (unfoldLevels step s0 forest)
+  where
+    step s level =
+      let (s', bs) = mapAccumL f s (map rootLabel level)
+      in Identity (s', zip bs (map subForest level))
+
+-- | Carry an attribute down: each label's is F of its parent's (I's, at
+-- the roots) and of the label itself. The downward accumulation;
+-- parents before children.
+--
+-- > ancestorsOf = inherit (\above h -> h : above) []   -- each with itself first
+inherit :: (i -> a -> i) -> i -> Forest a -> Forest (i, a)
+inherit f i = map (\(Node a kids) -> let j = f i a in Node (j, a) (inherit f j kids))
 
 -- | Boil a tree down, children first: the catamorphism. F gets one
 -- headline and what its children's subtrees boiled down to.
@@ -300,9 +384,27 @@ foldBuffer f = cata (\(NodeF h rs) -> f h rs)
 paraBuffer :: (Headline -> [(Tree Headline, r)] -> r) -> Tree Headline -> r
 paraBuffer f = para (\(NodeF h kids) -> f h kids)
 
--- | Grow a tree from a seed, asking as it goes: the monadic
--- anamorphism. STEP turns a seed into its headline and its children's
--- seeds. (@Data.Tree.unfoldTreeM@ from @containers@; with
--- @recursion-schemes@ it would be @anaM@ on @TreeF@.)
+-- | Grow a tree from a seed, asking as it goes, depth-first: the
+-- monadic anamorphism in preorder. STEP turns a seed into its headline
+-- and its children's seeds. No walk of view construction uses it: the
+-- server grows views in level order ('unfoldLevels').
+-- (@Data.Tree.unfoldTreeM@ from @containers@; with @recursion-schemes@
+-- it would be @anaM@ on @TreeF@.)
 unfoldM :: Monad m => (seed -> m (Headline, [seed])) -> seed -> m (Tree Headline)
 unfoldM = unfoldTreeM
+
+-- | The forest of PATHS, each from a root down, with the paths that
+-- share a beginning sharing it: their trie, in the order the paths
+-- first name each label. A fold: each path is added to the forest the
+-- ones before it made. Given the paths from the roots to some leaves,
+-- it is the minimal spanning forest of those leaves under their roots:
+-- every label is on some path, and none stands twice under one parent.
+--
+-- > spanningForest [[1,2,4], [1,3], [1,2,5]]  ==  1 (2 (4, 5), 3)
+spanningForest :: Eq a => [[a]] -> Forest a
+spanningForest = foldl (flip addPath) []
+  where
+    addPath [] f = f
+    addPath (x : xs) f = case break ((== x) . rootLabel) f of
+      (before, Node _ kids : after) -> before ++ Node x (addPath xs kids) : after
+      _ -> f ++ [Node x (addPath xs [])]

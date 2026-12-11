@@ -6,6 +6,7 @@ module Main (main) where
 
 import Control.Monad (unless)
 import Data.List (isInfixOf)
+import Data.Maybe (fromMaybe)
 import qualified Data.Map as Map
 import Data.Tree (Tree, flatten, rootLabel, subForest)
 import qualified Data.Tree as T
@@ -74,6 +75,43 @@ checks =
       severities cyclic == [Refuse]
   , check "B10 only warns at startup when one note is foreign (one rule, not three)" $
       severities cyclicForeign == [Warn]
+    -- The walks' orders (Skg.Domain.View, "THE WALKS, AND THEIR ORDERS").
+  , check "a fresh draw spends its budget nearest the root first (level order)" $
+      let d = runIn (sameEverywhere deep) (drawFresh 3 (Node "1"))
+          at g = head [ h | h <- concatMap flatten d, standsFor (meta h) == Just g ]
+          under g = head [ t | t <- concatMap subtrees d, standsFor (meta (rootLabel t)) == Just g ]
+      in not (writeProtected (meta (at "3")))
+         && writeProtected (meta (at "4")) && null (subForest (under "4"))
+  , check "a fresh draw asks no more rounds of a wide tree than of a narrow one (a level is one batch)" $
+      snd (roundsIn (sameEverywhere wide) (drawFresh 10 (Node "1")))
+        == snd (roundsIn (sameEverywhere narrow) (drawFresh 10 (Node "1")))
+  , check "a fresh draw of a containment cycle ends, the note's second occurrence write-protected and marked a cycle" $
+      let d = runIn (sameEverywhere loop) (drawFresh 10 (Node "1"))
+      in case d of
+           [T.Node _ [T.Node _ [T.Node again []]]] ->
+             standsFor (meta again) == Just "1" && writeProtected (meta again)
+             && cycleFact (viewFacts (meta again))
+           _ -> False
+  , check "of two editable occurrences of a note, the shallower keeps it, though later in the text" $
+      let held = holdEditability [occ "1" False [occ "3" False [occ "2" False []], occ "2" False []]]
+      in case held of
+           [T.Node _ [T.Node _ [deep2], shallow2]] ->
+             writeProtected (meta (rootLabel deep2)) && not (writeProtected (meta (rootLabel shallow2)))
+           _ -> False
+  , check "pruning is postorder: a tombstone emptied by the pruning goes too, and its focus goes up" $
+      let pruned = pruneTombstones [occ "1" False [tomb False [tomb True []]]]
+      in case pruned of
+           [T.Node r []] -> focused (meta r)
+           _ -> False
+  , check "the containerward chain shows a note met before once more, as a leaf" $
+      map (fmap (fromMaybe "" . standsFor . meta)) (runIn (sameEverywhere diamond) (drawChain 10 (Node "4")))
+        == [T.Node "2" [T.Node "1" [T.Node "0" []]], T.Node "3" [T.Node "1" []]]
+  , check "hits in context: the minimal spanning forest, built from the leaves" $
+      map (fmap gnid) (runIn (sameEverywhere small) (spanningForestOf [Node "4", Node "3"]))
+        == [T.Node "1" [T.Node "2" [T.Node "4" []], T.Node "3" []]]
+  , check "the spanning forest is the trie of the paths" $
+      spanningForest [[1, 2, 4], [1, 3], [1, 2, 5 :: Int]]
+        == [T.Node 1 [T.Node 2 [T.Node 4 [], T.Node 5 []], T.Node 3 []]]
   ]
   where
     check n ok = pure (n, ok)
@@ -106,6 +144,18 @@ heraldText g = joinTokens (runIn (sameEverywhere small) (heraldOf defaultScheme 
 shape :: Buffer -> [Tree String]
 shape = map (fmap headlineTitle)
 
+-- | Every subtree, the tree itself first.
+subtrees :: Tree a -> [Tree a]
+subtrees t = t : concatMap subtrees (subForest t)
+
+-- | An occurrence of G, write-protected or not, over KIDS.
+occ :: Gnid -> Bool -> Buffer -> Tree Headline
+occ g wp = T.Node (Headline (plainMeta Occurrence) { standsFor = Just g, writeProtected = wp } g Nothing)
+
+-- | A tombstone, focused or not.
+tomb :: Bool -> Buffer -> Tree Headline
+tomb f = T.Node (Headline (plainMeta Tombstone) { focused = f } "" Nothing)
+
 subForestLabels :: Tree a -> [a]
 subForestLabels = map rootLabel . subForest
 
@@ -137,6 +187,49 @@ drawn = runIn (sameEverywhere small) (drawFresh 10 (Node "1"))
 
 --------------------------------------------------------------------------
 -- The graph.
+
+-- | 1 contains 2 and 3; 2 contains 4; 4 contains 6.
+deep :: World
+deep = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
+  , ("3", blankNote "three" "pub")
+  , ("4", (blankNote "four" "pub") { recContains = ["6"] })
+  , ("6", blankNote "six" "pub") ]
+  ["pub"] []
+
+-- | 1 contains 2, 3 and 4; each of those contains one more.
+wide :: World
+wide = world
+  ([ ("1", (blankNote "root" "pub") { recContains = ["2", "3", "4"] }) ]
+   ++ [ (g, (blankNote g "pub") { recContains = [g ++ "x"] }) | g <- ["2", "3", "4"] ]
+   ++ [ (g ++ "x", blankNote (g ++ "x") "pub") | g <- ["2", "3", "4"] ])
+  ["pub"] []
+
+-- | 1 contains 2, which contains one more.
+narrow :: World
+narrow = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2"] })
+  , ("2", (blankNote "2" "pub") { recContains = ["2x"] })
+  , ("2x", blankNote "2x" "pub") ]
+  ["pub"] []
+
+-- | 1 contains 2, and 2 contains 1.
+loop :: World
+loop = world
+  [ ("1", (blankNote "one" "pub") { recContains = ["2"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["1"] }) ]
+  ["pub"] []
+
+-- | 0 contains 1; 1 contains 2 and 3; both contain 4.
+diamond :: World
+diamond = world
+  [ ("0", (blankNote "zero" "pub") { recContains = ["1"] })
+  , ("1", (blankNote "one" "pub") { recContains = ["2", "3"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
+  , ("3", (blankNote "three" "pub") { recContains = ["4"] })
+  , ("4", blankNote "four" "pub") ]
+  ["pub"] []
 
 -- | As 'cyclic', with 5 homed in a foreign skgrepo.
 cyclicForeign :: World

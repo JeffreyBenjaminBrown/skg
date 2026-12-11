@@ -6,27 +6,62 @@
 -- Both are driven by the grammar ('Skg.Domain.Grammar'): what stands
 -- under a headline is its position's 'goal'; how each member is drawn
 -- is its 'draws'; which folders appear is each folder position's
--- 'appears'. This module adds only the walk, and the engine's few
+-- 'appears'. This module adds only the walks, and the engine's few
 -- policies that are not about any one position.
 --
--- A FRESH DRAW is an unfold ('Skg.Core.Buffer.unfoldM', an
--- anamorphism). Jeff's sketch was
+-- THE WALKS, AND THEIR ORDERS. Each walk the server makes to build a
+-- view, the order it walks in, and the recursion scheme here that
+-- states that order ('Skg.Core.Buffer' says what each scheme is):
 --
--- > contentView root = OrgNode { headline = herald(n) ++ title(n),
--- >                              body = body(n),
--- >                              children = containerwardView(n)
--- >                                         :: map contentView (content root) }
+-- * The fresh draw (server/update_buffer.rs, a stub the refresh
+--   grows): LEVEL ORDER. 'drawFresh', by 'unfoldLevels'.
+-- * The refresh's walk ('walk_in_level_order' in
+--   server/refresh/mod.rs): LEVEL ORDER. 'refresh', by 'unfoldLevels'.
+-- * Which occurrence of a note keeps its editability, before the walk
+--   ('settle_before_the_walk' in server/refresh/editability.rs): LEVEL
+--   ORDER. 'holdEditability', by 'mapAccumLevels'.
+-- * The containerward chain under a partner folder's member
+--   (server/refresh/chain.rs): LEVEL ORDER, up the containers.
+--   'drawChain', by 'unfoldLevels'.
+-- * The facts read from above, 'cycle' and 'repoBoundary' (the tail,
+--   server/refresh/tail.rs): PREORDER. 'setDerivedFacts', by 'inherit'.
+-- * Pruning childless tombstones (the tail): POSTORDER.
+--   'pruneTombstones', by 'foldBuffer' (a catamorphism).
+-- * Giving viewnodes their IDs (the tail): PREORDER.
+--   'numberViewnodes', by 'mapAccumL'.
+-- * Hits drawn in context, the diff view's changed notes under their
+--   roots: FROM THE LEAVES. 'spanningForestOf': an unfold up each hit's
+--   containers, then a fold of the paths into one forest.
 --
--- and 'drawFresh' below is that, with the budget of editable
--- occurrences that stops it, and with the folders a position draws
--- unasked. (The herald is not part of the text: the client draws it
--- over the metadata, 'Skg.Domain.Heralds'.)
+-- Why level order, where the server uses it: the budget of editable
+-- occurrences is spent nearest the root first, and of two occurrences
+-- of one note the shallower one keeps the editability, whatever their
+-- order in the text. A depth-first walk would spend the whole budget
+-- down the first branch. (Batching does not decide it: a depth-first
+-- unfold batches siblings too, through 'traverse'. 'unfoldLevels'
+-- batches a whole level; @containers@'s breadth-first unfold, which
+-- grows one seed at a time, batches nothing.)
+--
+-- The diff view's searches over the graph (its root walk,
+-- server/diff_view/root_walk.rs; the leaves a change covers,
+-- change_leaves.rs; the nearness of mirrors, mirrors.rs) are
+-- breadth-first too, but walk the graph, not a tree: they choose what
+-- a view's walks start from, and are the engine's.
+--
+-- A FRESH DRAW grows the root's content level by level, each note
+-- editable, and its content drawn, while the budget lasts; then one
+-- 'refresh' of it adds what the grammar draws unasked (the flock
+-- folder of a note with follow partners, and so on), so that a fresh
+-- draw is a fixpoint of 'refresh' by construction, and the folders'
+-- rules live in one place.
 --
 -- A REFRESH is a rewrite of the forest the user has, level by level
--- ('refresh'). For each headline, in this order (catalog C, CE3):
+-- from the roots: each headline's children are settled before any
+-- grandchild is visited, so that what a visit adds is visited later.
+-- Settling a headline's children is ten steps:
 --
---  1. 'goalOf': the goal of its position, computed once.
---  2. 'idRule': each child's kind, from the graph and the goal (CE4).
+--  1. 'goalOf': what the position says should stand there.
+--  2. 'idRule': what each child's ID makes it (CE4).
 --  3. 'rekind': each child changed in place to that kind (CE5).
 --  4. 'mergeSiblings': children that show one note merge (CE7).
 --  5. 'warrants': each child warranted by the graph, by HEAD, or not (CE8).
@@ -38,18 +73,28 @@
 -- 10. 'emptyFolders': a folder that 'Goes' when empty goes.
 --
 -- Steps 1, 6, 7, 8, 9 and 10 are the grammar's. Steps 2-5 are the
--- engine's: they are the same for every position.
+-- engine's: they are the same for every position. Before the walk,
+-- 'holdEditability'; after it, the tail ('tailOf'): the facts read
+-- from above, the pruning, the viewnode IDs.
 --
 -- WHAT THIS LEAVES OUT (see the README for the whole list): the walk's
--- state (the budget of editable occurrences, which occurrence holds a
--- note's editability), mirror substitution, the diff view's merge of
--- two versions ('straddle'), and the view requests a refresh fulfils.
--- Each is a builtin, typed, with its promise in its comment.
+-- budget in a refresh (only 'drawFresh' has one), mirror substitution,
+-- the diff view's merge of two versions ('straddle'), the view
+-- requests a refresh fulfils, and the stats the tail reads from the
+-- graph. Each builtin is typed, with its promise in its comment.
 module Skg.Domain.View
   ( -- * Drawing and redrawing
     drawFresh
   , drawSearch
   , refresh
+  , drawChain
+  , spanningForestOf
+  , pathsFromRoots
+    -- * Before and after the walk
+  , holdEditability
+  , tailOf
+  , setDerivedFacts
+  , pruneTombstones
     -- * The steps of a refresh
   , goalOf
   , idRule
@@ -64,7 +109,6 @@ module Skg.Domain.View
   , emptyFolders
     -- * The engine's builtins
   , straddle
-  , holdEditability
   , substituteMirrors
   , fulfilViewRequests
     -- * Drawing one headline
@@ -76,7 +120,8 @@ module Skg.Domain.View
 import Control.Monad (filterM)
 import Data.List (sortOn)
 import Data.Maybe (fromMaybe, isJust, mapMaybe)
-import Data.Tree (Tree, rootLabel, subForest)
+import Data.Traversable (mapAccumL)
+import Data.Tree (Forest, Tree, foldTree, rootLabel, subForest)
 import qualified Data.Tree as T
 import Skg.Core.Buffer
 import Skg.Core.Graph
@@ -84,53 +129,194 @@ import Skg.Core.Query (Graph (..), within)
 import Skg.Domain.Grammar
 
 -- | A content view of ROOT, drawn fresh: ROOT editable, then its
--- content, each member drawn write-protected and asking to be made
--- editable, until BUDGET editable occurrences have been drawn (the
--- server's "node budget"); below that, nothing more is drawn.
+-- content, each note editable and its content drawn, level by level,
+-- until BUDGET editable occurrences have been drawn (the server's
+-- "node budget"); past that, each note is drawn write-protected, with
+-- nothing beneath it. A note already drawn editable is drawn
+-- write-protected again (so a cycle ends).
 --
--- An unfold: the seed is a note, how many editable occurrences may
--- still be drawn, and whether this one is one of them.
---
--- The unfold draws content only; one 'refresh' of it then adds what
--- the grammar draws unasked (the flock folder of a note with follow
--- partners, and so on), so that a fresh draw is a fixpoint of
--- 'refresh' by construction, and the folders' rules live in one place.
+-- A breadth-first unfold ('unfoldLevels'): a seed is a note, and the
+-- state is the budget left and the notes drawn editable. Which notes
+-- of a level are editable is decided first, in level order, and then
+-- the level is drawn, its questions in one batch.
 drawFresh :: Int -> Node -> Q Buffer
 drawFresh budget root = do
-  content' <- (: []) <$> unfoldM grow (root, budget, True)
-  numberViewnodes <$> refresh ContentView content'
+  (_, content') <- unfoldLevels growLevel (budget, []) [root]
+  refresh ContentView content'
   where
-    grow (n, left, editable) = do
+    growLevel state level = do
+      let (state', editables) = mapAccumL decide state level
+      grown <- traverse grow (zip level editables)
+      pure (state', grown)
+    decide (left, done) n
+      | left > 0 && gnid n `notElem` done = ((left - 1, gnid n : done), True)
+      | otherwise = ((left, done), False)
+    grow (n, editable) = do
       h <- occurrenceHeadline editable n
       kids <- if editable then content n else pure []
-      let left' = left - 1
-          seeds = [ (k, left' `div` max 1 (length kids), left' > 0) | k <- kids ]
-      pure (h, seeds)
+      pure (h, kids)
 
 -- | A search's buffer: each hit write-protected at the root, with
 -- nothing under it. (C3: its content is drawn on request.)
 drawSearch :: [Node] -> Q Buffer
 drawSearch hits = numberViewnodes <$> traverse (\n -> (`T.Node` []) <$> occurrenceHeadline False n) hits
 
--- | Redraw BUFFER against the graph, keeping where the user put things.
--- Level order: each headline's children are settled before any
--- grandchild is visited, so that what a visit adds is visited later.
--- All the headlines of one level are visited together, so their
--- questions batch.
+-- | Redraw BUFFER against the graph, keeping where the user put things:
+-- 'holdEditability', then the walk, then the tail ('tailOf').
+--
+-- The walk is a breadth-first unfold ('unfoldLevels') whose seeds are
+-- the user's subtrees, each with its context: a seed grows into its
+-- own headline, as its parent's visit left it, and its children,
+-- settled ('settleChildren'), as the seeds of the next level. So each
+-- headline's children are settled before any grandchild is visited,
+-- and what a visit adds is visited later. All the headlines of one
+-- level are visited together, so their questions batch.
 refresh :: Mode -> Buffer -> Q Buffer
 refresh m roots = do
-  let rootContext = withContext roots
-  traverse (visit m) (zip roots rootContext)
+  let held = holdEditability roots
+  (_, walked) <- unfoldLevels settleLevel () (zip held (withContext held))
+  pure (tailOf walked)
   where
-    visit md (T.Node h kids, T.Node ctx _) = do
-      kids' <- settleChildren md ctx kids
-      let kidContexts' = withContext' h ctx kids'
-      T.Node h <$> traverse (visit md) (zip kids' kidContexts')
-    withContext' h ctx kids' =
+    settleLevel () level = (,) () <$> traverse settle level
+    settle (T.Node h kids, T.Node ctx _) = do
+      kids' <- settleChildren m ctx kids
+      pure (h, zip kids' (contextsOf h ctx kids'))
+    contextsOf h ctx kids' =
       [ T.Node (InContext (rootLabel k) (map rootLabel (subForest k)) (h : ancestors ctx)
-                        [rootLabel s | s <- kids', rootLabel s /= rootLabel k]
+                        [rootLabel s' | s' <- kids', rootLabel s' /= rootLabel k]
                         (depth ctx + 1)) []
       | k <- kids' ]
+
+-- | Of the editable occurrences that show one note, the first in level
+-- order stays editable, and the others become write-protected repeats
+-- (server/refresh/editability.rs, 'settle_before_the_walk'). One that
+-- asks to be editable ('EditableView') takes the editability from any
+-- other: the first such, in level order.
+--
+-- A level-order visit carrying the notes already held
+-- ('mapAccumLevels'). In preorder, a deep occurrence early in the text
+-- would win over a shallow one later; the server keeps the shallow one.
+holdEditability :: Buffer -> Buffer
+holdEditability b = snd (mapAccumLevels hold [] b)
+  where
+    asked = [ g | h <- concatMap T.flatten b, EditableView `elem` viewRequests (meta h)
+                , Just g <- [standsFor (meta h)] ]
+    hold held h = case standsFor (meta h) of
+      Just g | kind (meta h) == Occurrence ->
+        let asks = EditableView `elem` viewRequests (meta h)
+            editable = not (writeProtected (meta h))
+        in if asks && g `notElem` held then (g : held, protect False h)
+           else if editable && g `notElem` held && g `notElem` asked then (g : held, h)
+           else if editable then (held, protect True h)
+           else (held, h)
+      _ -> (held, h)
+    protect wp h = h { meta = (meta h) { writeProtected = wp } }
+
+-- | The tail of a refresh, after the walk, as the server runs it: the
+-- facts read from above, then the pruning, then the viewnode IDs.
+tailOf :: Buffer -> Buffer
+tailOf = numberViewnodes . pruneTombstones . setDerivedFacts
+
+-- | The facts read from above, set on every occurrence, parents first
+-- (the downward accumulation, 'inherit'): 'cycleFact' when its note
+-- stands among the notes above it, and 'repoBoundary' when its home
+-- differs from that of the nearest note above it. (The server's tail
+-- also sets the stats it reads from the graph; this omits them.)
+setDerivedFacts :: Buffer -> Buffer
+setDerivedFacts = map (fmap set) . inherit carry (none, none)
+  where
+    none = ([], Nothing)
+    -- Each headline carries what is above it, and what is above its
+    -- children: the notes, and the nearest home.
+    carry (_, aboveParentToo) h = (aboveParentToo, addedTo aboveParentToo h)
+    addedTo (gs, r) h = case (kind (meta h), standsFor (meta h)) of
+      (Occurrence, Just g) -> (g : gs, maybe r Just (nodeRepo (meta h)))
+      _ -> (gs, r)
+    set ((above, _), h)
+      | kind (meta h) /= Occurrence = h
+      | otherwise =
+          let (gs, r) = above
+              c = maybe False (`elem` gs) (standsFor (meta h))
+              b = isJust r && isJust (nodeRepo (meta h)) && nodeRepo (meta h) /= r
+          in h { meta = (meta h) { viewFacts = (viewFacts (meta h)) { cycleFact = c, repoBoundary = b } } }
+
+-- | Remove every childless tombstone, and every folder that goes when
+-- empty and is empty, a root included, children before their parent
+-- (postorder: a catamorphism, 'foldBuffer'), so that one left
+-- childless by the removals beneath it goes too. Focus on what goes
+-- moves to the nearest headline above that stays. A tombstone that
+-- holds anything stays, even when all it holds is tombstones.
+--
+-- Each subtree boils down to what stays of it, if anything, and
+-- whether the focus went with what did not.
+pruneTombstones :: Buffer -> Buffer
+pruneTombstones = mapMaybe (fst . foldBuffer prune)
+  where
+    prune :: Headline -> [(Maybe (Tree Headline), Bool)] -> (Maybe (Tree Headline), Bool)
+    prune h kids =
+      let kept = [ t | (Just t, _) <- kids ]
+          focusCameUp = or [ lost | (Nothing, lost) <- kids ]
+          h' = if focusCameUp then h { meta = (meta h) { focused = True } } else h
+      in if goes h' && null kept
+           then (Nothing, focused (meta h'))
+           else (Just (T.Node h' kept), False)
+    goes h = kind (meta h) == Tombstone || goesWhenEmpty h
+
+-- | The containerward chain under M0, a member of a partner folder
+-- (server/refresh/chain.rs): under it, its containers; under each of
+-- those, its containers; and so on, level by level, LIMIT levels deep,
+-- up to the roots. Each is write-protected and claims nothing. A note
+-- the walk met before (a cycle or a diamond) is shown once more, as a
+-- leaf; level order makes that the farther of the two.
+--
+-- A breadth-first unfold, up the containers; the state is the notes
+-- met.
+drawChain :: Int -> Node -> Q (Forest Headline)
+drawChain limit m0 = do
+  firsts <- containers m0
+  snd <$> unfoldLevels level [gnid m0] [ (c, 1 :: Int) | c <- firsts ]
+  where
+    level met seeds = do
+      let (met', fresh) = mapAccumL meet met seeds
+      grown <- traverse grow (zip seeds fresh)
+      pure (met', grown)
+    meet met (n, _)
+      | gnid n `elem` met = (met, False)
+      | otherwise = (gnid n : met, True)
+    grow ((n, d), fresh) = do
+      h <- occurrenceHeadline False n
+      up <- if fresh && d < limit then containers n else pure []
+      pure (h { meta = (meta h) { noClaim = True } }, [ (c, d + 1) | c <- up ])
+
+-- | HITS drawn in context: each under its containers, up to its roots,
+-- with what their paths share drawn once. That is the minimal spanning
+-- forest of the hits under their roots. It is built from the leaves:
+-- an unfold up each hit's containers ('pathsFromRoots'), then a fold
+-- of the paths into one forest ('spanningForest'). The diff view draws
+-- its changed notes so, but with one path each, the one its root walk
+-- chooses; a user's folder of search hits could draw all.
+spanningForestOf :: [Node] -> Q (Forest Node)
+spanningForestOf hits = spanningForest . concat <$> traverse pathsFromRoots hits
+
+-- | Every path down to N from a root above it (a note with no
+-- container), along containment. A container already on the path (a
+-- cycle) is not climbed, so a path may begin below a cycle.
+--
+-- A hylomorphism: an unfold up the containers grows the tree of N's
+-- containers (N at its root, a root of the graph at each leaf), and a
+-- fold down it ('foldTree', the catamorphism) reads off each leaf's
+-- path, root first.
+pathsFromRoots :: Node -> Q [[Node]]
+pathsFromRoots n0 = do
+  (_, upward) <- unfoldLevels level () [(n0, [])]
+  pure (concatMap (foldTree pathsDown) upward)
+  where
+    level () seeds = (,) () <$> traverse grow seeds
+    grow (n, below) = do
+      cs <- containers n
+      pure (n, [ (c, n : below) | c <- cs, c /= n, c `notElem` below ])
+    pathsDown n [] = [[n]]
+    pathsDown n above = map (++ [n]) (concat above)
 
 -- | Steps 1-10 for one headline's children.
 settleChildren :: Mode -> InContext -> [Tree Headline] -> Q [Tree Headline]
@@ -309,11 +495,13 @@ wants parties f = case appears f of
 -- goes. (Judged here from the folder's members as drawn.)
 emptyFolders :: [Tree Headline] -> [Tree Headline]
 emptyFolders = filter keep
-  where
-    keep (T.Node h kids) = case kind (meta h) of
-      Folder (FolderKind a) -> not (null kids) || all (\p -> whenEmpty p /= Goes)
-                                                        [p | p <- grammar, name p == a]
-      _ -> True
+  where keep (T.Node h kids) = not (null kids && goesWhenEmpty h)
+
+-- | Whether H is a folder whose position says it goes when empty.
+goesWhenEmpty :: Headline -> Bool
+goesWhenEmpty h = case kind (meta h) of
+  Folder (FolderKind a) -> any (\p -> whenEmpty p == Goes) [ p | p <- grammar, name p == a ]
+  _ -> False
 
 --------------------------------------------------------------------------
 -- The engine's builtins: typed, with their promises. A proposal does
@@ -325,12 +513,6 @@ emptyFolders = filter keep
 -- HEAD. (In a content view it is the identity.)
 straddle :: Q [Item] -> Q [Item]
 straddle now = now
-
--- | PROMISE: of the editable occurrences that show one note, exactly
--- one stays editable: the one asking for it ('editableView'), else the
--- first in level order. The others become write-protected repeats.
-holdEditability :: Buffer -> Buffer
-holdEditability = id
 
 -- | PROMISE: where a member's note has a mirror the user can edit and
 -- the member itself cannot be, the mirror is drawn in its place,
