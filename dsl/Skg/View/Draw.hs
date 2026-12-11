@@ -1,12 +1,14 @@
 -- | The engine of the view language: it draws a view
 -- ('Skg.View.Language') afresh from its roots.
 --
--- Everything the sentences leave unsaid is decided here. The engine
--- grows the view level by level, nearest the roots first, so that the
--- questions of every headline of a level go to the graph together. It
--- picks each headline's sentence, the most specific that fits. It
--- decides which notes are editable, as the view's 'Editing' rule says,
--- and spends the node limit on them, nearest the roots first.
+-- Everything the sentences leave unsaid is decided here, out of sight
+-- of whoever writes a view ('Skg.View.Language' lists it all). The
+-- engine grows the view level by level, nearest the roots first, so
+-- that the questions of every headline of a level go to the graph
+-- together. It picks each headline's sentence, the most specific that
+-- fits. It decides which notes are editable, as the view's 'Editing'
+-- rule says, and spends the node limit on them, nearest the roots
+-- first. The limit is the caller's: a view cannot set it.
 --
 -- A fresh draw only: refreshing a buffer the user has edited, keeping
 -- its folds, focus and vnids, is still to come.

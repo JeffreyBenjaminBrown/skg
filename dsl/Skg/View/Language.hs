@@ -14,10 +14,59 @@
 -- list of such sentences ('Skg.View.Content' is skg's own content view),
 -- and a user's folder is one more ('Skg.View.MyFolders').
 --
--- The sentences say nothing of how a view is drawn: the order the
--- engine visits headlines in, which questions it asks the graph
--- together, the node limit, or how a refresh keeps what the buffer
--- already shows. Those are the engine's ('Skg.View.Draw').
+-- The sentences say nothing of how a view is drawn. That is the
+-- engine's ('Skg.View.Draw'); the two lists below say where the line
+-- falls.
+--
+-- What the language hides from whoever writes a view (the engine
+-- decides it, and no sentence can say otherwise):
+--
+-- * The order headlines are drawn in, level by level from the roots,
+--   and which questions go to the graph together (all of a level's).
+-- * Which sentence speaks for a headline when several fit: the most
+--   specific ('memberOf' over a folder's own over 'note'), and of two
+--   equally specific, the first in the list.
+-- * Which occurrence of a note is editable: under 'oneOccurrencePerNote',
+--   the first an 'editably' part draws under an editable note, nearest
+--   the roots first; and the node limit those are counted against,
+--   which is the caller's ('Skg.View.Draw.draw'), not the view's. Every
+--   other note is write-protected, and every folder and value.
+-- * That a relation reaches each note once, and that '<>' puts A's
+--   notes first.
+-- * Which note 'theNote' is: the one whose folder the headline stands
+--   in, or, under a note, the same note as for that one.
+-- * How deep 'toDepth' counts: notes only; folders take no level.
+-- * That a chain ('chainOf') never draws a note under itself.
+-- * How a request is matched: by the note's gnid and the part's name
+--   ('partName'), so it holds at every occurrence of the note, and two
+--   parts of one name answer one request.
+-- * How 'unlessEmpty' decides a folder is empty: by working out what
+--   it would hold, one level down.
+-- * That a user's folder ('userFolder') is drawn whole by its shape:
+--   no sentence speaks for anything inside it, and nothing in it is
+--   editable.
+-- * How a refresh keeps what a buffer already shows (still to come).
+--
+-- What the language shows whoever writes a view, but does not let them
+-- change:
+--
+-- * The kinds a sentence can be about ('Kind'): a note, or a folder
+--   by name. There is no other kind to make, and a value ('values')
+--   has none: no sentence can be about an alias.
+-- * The two editing rules ('Editing').
+-- * The two shapes of a user's folder ('Shape'). 'inContext' always
+--   follows content, by the first path found.
+-- * When a part may appear ('Appears'): always, on request, when a
+--   test holds, or unless empty.
+-- * What 'claiming' does. A view says which parts claim, but what a
+--   save makes of a claiming part is the save's: the language cannot
+--   say how it is read back.
+-- * Where a headline stands ('Here'): its note, and the note whose
+--   folder it is in. A relation reads them; their meaning is fixed.
+-- * The questions the graph answers ('Skg.Core.Graph'): every relation
+--   and test is built from those, and no other.
+-- * What a drawn view is ('Skg.View.Draw.Drawn'): notes, folders and
+--   values, each note editable or not, claiming or not.
 --
 -- Defaults are the common case, so only the exceptions are written.
 -- A part is drawn in the graph's order, always, write-protected, and

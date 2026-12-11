@@ -1,6 +1,12 @@
 -- | A user's own folders, as the user's file would hold them: each a
 -- part, available under every note on request
 -- ('myView' = the content view 'withFolders' these).
+--
+-- A user's folder says what it finds and in which shape. It does not
+-- say anything about the notes it draws: they are write-protected,
+-- claim nothing, and hold only what the shape draws under them, since
+-- no sentence speaks inside the folder. It cannot change the content
+-- view it is added to, only stand in it on request.
 module Skg.View.MyFolders
   ( myView
   , unacknowledged
