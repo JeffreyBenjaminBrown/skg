@@ -15,7 +15,8 @@
 ;;; view", 'server/serve/handlers/ancestry_view.rs') from its copy of
 ;;; the view, and holds it, so its heralds are drawn as any view's are.
 ;;; It shows the ancestry as the server last drew it: an unsaved edit
-;;; is not in it. Otherwise, or when the server cannot (an unsaved edit
+;;; is not in it, and when the buffer has one, a message says so
+;;; ('skg-view-ancestry--dirty-warning'). Otherwise, or when the server cannot (an unsaved edit
 ;;; moved a headline of the chain), the view is built from this
 ;;; buffer's text, opened as an empty one is
 ;;; ('skg-open-org-buffer-from-text'), and its heralds are drawn from
@@ -112,12 +113,21 @@ text (`skg-view-ancestry--from-text')."
       (if (and (bound-and-true-p skg-view-id)
                (not (memq nil vnids))
                (condition-case nil (skg-tcp-connect-to-rust) (error nil)))
-          (skg-view-ancestry--request skg-view-id vnids ancestry buffer-name)
+          (skg-view-ancestry--request skg-view-id vnids ancestry buffer-name
+                                      (buffer-modified-p))
         (skg-view-ancestry--from-text ancestry buffer-name)))))
 
-(defun skg-view-ancestry--request (source-view vnids ancestry buffer-name)
+(defconst skg-view-ancestry--dirty-warning
+  "Dirty edits not reflected; this view is from the server."
+  "What `skg-view-ancestry' says when the server drew the view and the
+buffer it came from has unsaved edits, which the server's copy lacks.")
+
+(defun skg-view-ancestry--request (source-view vnids ancestry buffer-name
+                                               &optional dirty)
   "Ask the server for the ancestry view of the headlines VNIDS name in
-SOURCE-VIEW, from the top level down, and open it as BUFFER-NAME. When
+SOURCE-VIEW, from the top level down, and open it as BUFFER-NAME,
+warning (`skg-view-ancestry--dirty-warning') when DIRTY, the source
+buffer having unsaved edits, which the server's view lacks. When
 the server cannot draw it, build it from ANCESTRY, the (LEVEL . HEADING)
 of each, instead (`skg-view-ancestry--from-text'). The reply opens the
 buffer as soon as it comes, before the view's heralds, which need it."
@@ -130,7 +140,9 @@ buffer as soon as it comes, before the view's heralds, which need it."
               (content (cadr (assq 'content answer)))
               (errors (cadr (assq 'errors answer))))
          (if (and (stringp content) (not (string-empty-p content)) (null errors))
-             (skg-open-org-buffer-from-text nil content buffer-name view-id)
+             (progn
+               (skg-open-org-buffer-from-text nil content buffer-name view-id)
+               (when dirty (message "%s" skg-view-ancestry--dirty-warning)))
            (skg-view-ancestry--from-text ancestry buffer-name))))
      t)
     (skg-send-request-line

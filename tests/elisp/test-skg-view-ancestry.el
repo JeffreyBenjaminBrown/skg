@@ -95,24 +95,33 @@ one, and its title, never by the raw metadata."
           "*** (skg (vnid ve) node (gnid e) (skgRepos (nodeRepo main))) e\n")
   "A view the server holds, as the source of the requests below.")
 
+(defvar test-skg-view-ancestry--dirty nil
+  "Whether `test-skg-view-ancestry--asking' leaves its buffer with
+unsaved edits.")
+
 (defmacro test-skg-view-ancestry--asking (text line reply &rest body)
   "Call `skg-view-ancestry' from LINE of TEXT in a buffer showing the
 view \"source\", with the server's REPLY to any request (nil: none),
 then run BODY with `sent' the request lines sent, `opened' the buffer
-the command opened (or nil), and `drawn-alone' whether its heralds
-were drawn from metadata alone. Kills what it opened."
+the command opened (or nil), `drawn-alone' whether its heralds were
+drawn from metadata alone, and `said' the messages shown. The buffer
+has unsaved edits when `test-skg-view-ancestry--dirty' is non-nil.
+Kills what it opened."
   (declare (indent 3))
-  `(let ((sent nil) (handler nil) (opened nil) (drawn-alone nil))
+  `(let ((sent nil) (handler nil) (opened nil) (drawn-alone nil) (said nil))
      (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'proc))
                ((symbol-function 'skg-send-request-line)
                 (lambda (_proc line) (push line sent)))
                ((symbol-function 'skg-register-response-handler)
                 (lambda (_type h &optional _one-shot) (setq handler h)))
                ((symbol-function 'heralds--draw-without-a-view)
-                (lambda () (setq drawn-alone t))))
+                (lambda () (setq drawn-alone t)))
+               ((symbol-function 'message)
+                (lambda (format &rest args) (push (apply #'format format args) said))))
        (with-temp-buffer
          (org-mode)
          (insert ,text)
+         (set-buffer-modified-p test-skg-view-ancestry--dirty)
          (setq-local skg-view-id "source")
          (goto-char (point-min))
          (forward-line (1- ,line))
@@ -123,6 +132,24 @@ were drawn from metadata alone. Kills what it opened."
              (unless (eq (current-buffer) before) (setq opened (current-buffer)))))))
      (unwind-protect (progn ,@body)
        (test-skg-view-ancestry--kill opened))))
+
+(defconst test-skg-view-ancestry--drawn-reply
+  "((response-type content-view) (content \"* (skg (vnid va) node (gnid a) writeProtected) a\\n\") (errors ()) (warnings ()))"
+  "The server's ancestry view of the chain from va.")
+
+(ert-deftest test-skg-view-ancestry-warns-of-dirty-edits-the-server-lacks ()
+  "When the buffer has unsaved edits and the server draws the view, a
+message says the view lacks them; without such edits, it says nothing."
+  (let ((test-skg-view-ancestry--dirty t))
+    (test-skg-view-ancestry--asking test-skg-view-ancestry--held 4
+        test-skg-view-ancestry--drawn-reply
+      (should opened)
+      (should (member "Dirty edits not reflected; this view is from the server." said))))
+  (let ((test-skg-view-ancestry--dirty nil))
+    (test-skg-view-ancestry--asking test-skg-view-ancestry--held 4
+        test-skg-view-ancestry--drawn-reply
+      (should opened)
+      (should-not (member "Dirty edits not reflected; this view is from the server." said)))))
 
 (ert-deftest test-skg-view-ancestry-asks-the-server-and-opens-its-view ()
   "From a view the server holds, the server draws the ancestry: the

@@ -1685,7 +1685,8 @@ node in it is write-protected, so a save there changes none of them.
 From a view the server holds, the server draws it from its copy of
 that view ("Ancestry view" in 'docs/api-and-formats.org'), so it
 shows the ancestry as last saved or drawn: an edit not yet saved is
-not in it. Where it cannot (a headline of the chain was typed and
+not in it, and when the buffer has one, a message says "Dirty edits
+not reflected; this view is from the server." Where it cannot (a headline of the chain was typed and
 not saved, or an unsaved edit moved one), the view is built from the
 buffer's text, and its heralds drawn from each headline's metadata
 alone.
