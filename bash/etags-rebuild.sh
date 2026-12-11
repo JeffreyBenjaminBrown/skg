@@ -40,7 +40,7 @@ RUST_REGEXES=(
   # end of this script.
 )
 
-# Haskell regexes (the herald schemes, heralds/), as etags has no
+# Haskell regexes (for dsl/ and heralds/; see below), as etags has no
 # Haskell support. In double quotes, since a Haskell name may hold a
 # prime ('). They tag:
 # - a module;
@@ -109,10 +109,19 @@ find . '(' -type d '(' "${PRUNE_NAMES[@]}" ')' -prune ')' -o \
        -type f -name "*.rs" -print0 \
   | xargs -0 etags --append --language=none "${RUST_REGEXES[@]}"
 
-# Process .hs files with the Haskell regexes above.
-find . '(' -type d '(' "${PRUNE_NAMES[@]}" ')' -prune ')' -o \
-       -type f -name "*.hs" -print0 \
-  | xargs -0 --no-run-if-empty etags --append --language=none "${HASKELL_REGEXES[@]}"
+# Haskell gets no place in this TAGS. Each Haskell project (dsl/,
+# heralds/) gets a TAGS of its own, holding only its names: Emacs uses
+# the TAGS nearest above a file, so M-. in one finds that project's
+# definitions, not the server's Rust of the same name ('Folder'). No
+# Rust or elisp refers to them, so this TAGS loses nothing.
+for project in dsl heralds; do
+  [[ -d "$project" ]] || continue
+  rm -f "$project/TAGS"
+  ( cd "$project" \
+      && find . '(' -type d '(' -name dist-newstyle -o -name .git ')' -prune ')' -o \
+              -type f -name "*.hs" -print0 \
+      | xargs -0 --no-run-if-empty etags --language=none "${HASKELL_REGEXES[@]}" )
+done
 
 # Append struct-field / enum-variant entries, produced by a syn-based
 # AST walker so function arguments never sneak in as false positives.
