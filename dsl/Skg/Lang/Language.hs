@@ -266,16 +266,30 @@ data Window = Window
   , shownBy :: Part
   }
 
--- | One part of a sentence: what it draws, and how.
+-- | One kind of thing that stands under a headline: under a note, for
+-- instance, its content is one part and its folder of aliases another.
+-- A view says, for each kind of headline, which parts stand under it,
+-- in order (a 'Sentence'). This one says that two parts stand under a
+-- flock folder: the note's followees, then the followers it does not
+-- follow:
+--
+-- > flock ==> [ members followees, followersOnly ]
 data Part = Part
   { draws        :: Draws
+    -- ^ What the part puts under the headline: notes, a folder, or
+    -- text that is no note.
   , readBack     :: Maybe Window
-    -- ^ What a save reads back from it ('members'), if anything.
+    -- ^ Into which of the note's lists a save writes what the user
+    -- leaves in this part ('members'); 'Nothing' if the part is only
+    -- shown.
   , appears      :: Appears
+    -- ^ When the part is drawn: always, on request, or on a condition.
   , editableHere :: Bool
     -- ^ 'editably': drawn only under an editable note, where each note
-    -- it draws may be editable too.
+    -- the part draws may be editable too.
   , depthLimit   :: Maybe Int
+    -- ^ How many levels of notes the part draws ('toDepth'); 'Nothing'
+    -- for no limit.
   , cutFollows   :: Bool
     -- ^ 'followedWhenCut'.
   }
