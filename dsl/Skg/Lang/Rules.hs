@@ -58,6 +58,7 @@ import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 import Skg.Lang.Save
 
+-- | What happens when a rule is broken.
 data Outcome
   = Refuse   -- ^ the save does not happen
   | Warn     -- ^ it does, and the user is told
@@ -69,7 +70,7 @@ data Session = Session
   , restrictionNow        :: [Skgrepo]
   }
 
--- | What a view's sentences imply.
+-- | The rules a view implies, which nobody writes ('byTheView').
 data Implied
   = StandsWhereItCould
     -- ^ A headline stands only where a sentence of the view could draw
@@ -94,19 +95,26 @@ data Judges
   | EachNote ([Headline] -> Bool)
     -- ^ Of all the headlines in the buffer showing one note.
   | EachHeadline (Headline -> Bool)
+    -- ^ Of each headline in the buffer.
   | TheSave ([Change] -> Bool)
+    -- ^ Of all the changes the save would make.
   | EachChange (Change -> Q Bool)
-    -- ^ Asked of the graph before the save.
+    -- ^ Of each change the save would make, asked of the graph before
+    -- it.
   | TheSession (Session -> Bool)
+    -- ^ Of the session the save is made in.
   | Implied Implied
     -- ^ Said by the view; see 'byTheView'.
 
+-- | A rule: what happens when it is broken, what it tells the user,
+-- and what it judges.
 data Rule = Rule
   { outcome :: Outcome
   , says    :: String
   , judges  :: Judges
   }
 
+-- | A rule that refuses the save (warns), with this message.
 refuse, warn :: String -> Judges -> Rule
 refuse = Rule Refuse
 warn = Rule Warn
@@ -115,6 +123,7 @@ warn = Rule Warn
 never :: Relation -> Judges
 never = TheGraphAfter
 
+-- | The other kinds of 'Judges', as words to write rules with.
 everyNote :: (Node -> Q Bool) -> Judges
 everyNote = EveryNote
 
@@ -143,6 +152,7 @@ agreeOn f xs = case map f xs of
   [] -> True
   (y : ys) -> all (== y) ys
 
+-- | Whether the headline makes a request that P picks out.
 asking :: (Request -> Bool) -> Headline -> Bool
 asking p = any p . asks
 
@@ -150,6 +160,7 @@ asking p = any p . asks
 -- The rules
 --
 
+-- | What a view implies (see 'Implied').
 byTheView :: [Rule]
 byTheView =
   [ refuse "A headline stands where nothing of its kind can." (Implied StandsWhereItCould)
@@ -157,6 +168,7 @@ byTheView =
   , refuse "An edit of something the save does not read." (Implied UnreadTextStands)
   , refuse "The buffer asks a note both to show and to hide a child." (Implied ShowableAsLeft) ]
 
+-- | What the graph never holds.
 graphRules :: [Rule]
 graphRules =
   [ refuse "A note contains itself."                 $ never (content `within` itself)
@@ -183,6 +195,7 @@ graphRules =
       pure (not (mineBoth && leaks))
     allM f = fmap and . traverse f
 
+-- | What the buffer being saved must be.
 bufferRules :: [Rule]
 bufferRules =
   [ refuse "A note is editable in two places."       $ eachNote (atMostOne editable)
@@ -204,6 +217,7 @@ bufferRules =
       StripAttribution -> True
       _ -> False
 
+-- | What the save, as a whole, must be.
 saveRules :: [Rule]
 saveRules =
   [ refuse "A note is merged twice, or merged and deleted." $
@@ -231,6 +245,7 @@ saveRules =
       Deleted a -> n == a
       _ -> False
 
+-- | What the session must be.
 sessionRules :: [Rule]
 sessionRules =
   [ refuse "The view was drawn under another skgrepo restriction; refresh it first." $

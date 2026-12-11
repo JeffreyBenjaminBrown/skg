@@ -28,11 +28,14 @@ import Skg.Core.Graph (Node (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 
+-- | Whether a note's headline may be edited.
 type Editability = Bool
 
+-- | One drawn headline, without what stands under it. A headline
+-- "claims" if a save reads it back (a 'members' part drew it).
 data Line
   = NoteLine Node Editability Bool  -- ^ a note: editable or not; claiming or not
-  | FolderLine String
+  | FolderLine String               -- ^ a folder, by name
   | ValueLine String Bool           -- ^ text, claiming or not
   deriving (Eq, Show)
 
@@ -57,10 +60,11 @@ outline = concatMap (go 0)
 -- Users' folders
 --
 
+-- | A note's headline, write-protected, holding nothing.
 leaf :: Node -> Drawn
 leaf n = Drawn (NoteLine n False False) []
 
--- | The first parent, by content, of each note ROOT's content reaches,
+-- | The first parent, by content, of each note START's content reaches,
 -- level by level, until all of WANTED are reached.
 firstParents :: Node -> Set.Set Node -> Q (Map.Map Node Node)
 firstParents start wanted = go (Set.singleton start) [start] Map.empty
@@ -99,7 +103,9 @@ drawnBy InContext r h = do
 -- What grows
 --
 
--- | Where a headline stands.
+-- | What the engine knows of a headline while the view grows: where
+-- it stands, and what of the headlines above it bears on what stands
+-- under it.
 data Context = Context
   { kinds      :: [Kind]          -- ^ its own kind, then those above it
   , here       :: Here
@@ -110,27 +116,31 @@ data Context = Context
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
   }
 
--- | A headline waiting to grow.
+-- | A headline waiting to grow: its number in the drawing, its line,
+-- and its context.
 data Seed = Seed
   { seedId   :: Int
   , seedLine :: Line
   , context  :: Context
   }
 
+-- | Where a root stands: a note with nothing above it, editable if
+-- EDITABLE.
 rootContext :: Bool -> Node -> Context
 rootContext editable r = Context [NoteKind] (Here r Nothing) Nothing Nothing [] Nothing editable
 
+-- | A drawing so far.
 data State = State
-  { nextId        :: Int
-  , budget        :: Int
-  , editableNotes :: Set.Set Node
-  , lines'        :: Map.Map Int (Line, [Int])
-  , prebuilt      :: Map.Map Int Drawn
+  { nextId        :: Int                      -- ^ the next headline's number
+  , budget        :: Int                      -- ^ how many more notes may be made editable (the node limit)
+  , editableNotes :: Set.Set Node             -- ^ the notes already editable somewhere
+  , lines'        :: Map.Map Int (Line, [Int])  -- ^ each grown headline: its line, its children's numbers
+  , prebuilt      :: Map.Map Int Drawn        -- ^ what users' folders drew whole
   }
 
--- | A headline a step draws: its line, where it stands, whether it
--- asks to be editable, and, for what a user's folder draws, the whole
--- of it, already drawn.
+-- | A headline just drawn under another, not yet numbered or grown:
+-- its line, where it stands, whether it asks to be editable, and, for
+-- what a user's folder draws, the whole of it, already drawn.
 data Child = Child
   { childLine     :: Line
   , childContext  :: Context
@@ -138,7 +148,10 @@ data Child = Child
   , drawnWhole    :: Maybe Drawn
   }
 
--- | Number one child; decide whether it is editable; queue it to grow.
+-- | Number one child; decide whether it is editable (spending the
+-- budget); queue it to grow. The triple: the drawing so far, the
+-- numbers placed under the current headline, and the next level's
+-- seeds.
 placeChild :: Editing -> (State, [Int], [Seed]) -> Child -> (State, [Int], [Seed])
 placeChild rule (s, placed, next) c = case drawnWhole c of
   Just whole ->
@@ -159,6 +172,7 @@ placeChild rule (s, placed, next) c = case drawnWhole c of
       | otherwise = (line, False, s)
     decide line = (line, False, s)
 
+-- | The headline numbered I, with everything that grew under it.
 build :: State -> Int -> Drawn
 build st i = case Map.lookup i (prebuilt st) of
   Just whole -> whole
@@ -177,12 +191,15 @@ partsFor v ks = case sortOn (Down . specificity . fst)
   ((_, parts) : _) -> parts
   [] -> []
 
+-- | The tighter of two depth limits.
 minDepth :: Maybe Int -> Maybe Int -> Maybe Int
 minDepth (Just a) (Just b) = Just (min a b)
 minDepth a Nothing = a
 minDepth Nothing b = b
 
--- | A note's headline, standing under the headline at CTX.
+-- | Note M's headline, standing under the headline at CTX: claiming
+-- if CLAIMSIT, asking to be editable if ASKSEDITABLE, in the chain
+-- INCHAIN if any, and at most LIMIT levels deep.
 noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Node -> Child
 noteChild ctx claimsIt asksEditable inChain limit m = Child
   { childLine = NoteLine m False claimsIt
@@ -247,6 +264,8 @@ partChildren v requests ctx p
 -- Growing, level by level
 --
 
+-- | Grow every headline of a level, asking all their questions
+-- together; then the next level; until nothing is left to grow.
 grow :: View -> Requests -> [Seed] -> State -> Q State
 grow _ _ [] st = pure st
 grow v requests seeds st = do

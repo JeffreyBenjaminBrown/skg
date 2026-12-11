@@ -19,17 +19,48 @@ import qualified Skg.Lang.Rules as R
 import qualified Skg.Lang.Save as LS
 import qualified Skg.Lang.Search as S
 
+-- | W, with note G's record changed by F.
 withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
 withRecord g f w = w { notes = Map.adjust f g (notes w) }
 
-searchDrawn :: [String]
-searchDrawn =
-  [ "4 (wp)"
-  , "  [containers]"
-  , "    2 (wp)"
-  , "      1 (wp)"
-  , "    3 (wp)"
-  , "      1 (wp)" ]
+-- | 1 contains 2 and 3; both contain 4; 3 also contains 7, which
+-- contains 8 and it 9, both another's. 5, another's, follows 2 and
+-- contains 6 (another's) and 7.
+viewWorld :: World
+viewWorld = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
+  , ("3", (blankNote "three" "pub") { recContains = ["4", "7"] })
+  , ("4", blankNote "four" "pub")
+  , ("5", (blankNote "five" "theirs") { recFollows = ["2"], recContains = ["6", "7"] })
+  , ("6", blankNote "six" "theirs")
+  , ("7", (blankNote "seven" "pub") { recContains = ["8"] })
+  , ("8", (blankNote "eight" "theirs") { recContains = ["9"] })
+  , ("9", blankNote "nine" "theirs") ]
+  ["pub"] ["theirs"]
+
+-- | 1 contains 2, 3 and 4; each of those contains one more.
+wide :: World
+wide = world
+  ([ ("1", (blankNote "root" "pub") { recContains = ["2", "3", "4"] }) ]
+   ++ [ (g, (blankNote g "pub") { recContains = [g ++ "x"] }) | g <- ["2", "3", "4"] ]
+   ++ [ (g ++ "x", blankNote (g ++ "x") "pub") | g <- ["2", "3", "4"] ])
+  ["pub"] []
+
+-- | 1 contains 2, which contains one more.
+narrow :: World
+narrow = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2"] })
+  , ("2", (blankNote "2" "pub") { recContains = ["2x"] })
+  , ("2x", blankNote "2x" "pub") ]
+  ["pub"] []
+
+-- | 1 contains 2, and 2 contains 1.
+loop :: World
+loop = world
+  [ ("1", (blankNote "one" "pub") { recContains = ["2"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["1"] }) ]
+  ["pub"] []
 
 -- | What a command makes of ANSWERS, given in order; nothing is so.
 answering :: [String] -> A.Ask a -> a
@@ -51,6 +82,30 @@ brokenGraphRules w =
   [ R.says r | r <- R.graphRules, R.TheGraphAfter rel <- [R.judges r]
              , any (\g -> not (null (runIn (const w) (L.relate rel (L.Here (Node g) Nothing)))))
                    (Map.keys (notes w)) ]
+
+-- | The content view of the view language ('Skg.Lang.Content', with
+-- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
+-- REQUESTS.
+viewOutline :: V.Requests -> [String]
+viewOutline requests =
+  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
+
+-- | The search view, for SEARCH asked at POINT.
+searchOutline :: S.Search -> Maybe Node -> [String]
+searchOutline s point = runIn (const viewWorld) $ do
+  (roots, parts) <- S.answer s point
+  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
+
+-- | What a search for "four" draws in 'viewWorld': 4, with its
+-- containers, each with its own, up to the root.
+searchDrawn :: [String]
+searchDrawn =
+  [ "4 (wp)"
+  , "  [containers]"
+  , "    2 (wp)"
+  , "      1 (wp)"
+  , "    3 (wp)"
+  , "      1 (wp)" ]
 
 -- | What the content view shows with nothing asked for. 2 has a flock,
 -- since 5 follows it; 5 is drawn one level deep, what it contains that
@@ -110,58 +165,7 @@ languageAsked =
   , "        8 (wp)"
   , "          9 (wp)" ]
 
--- | 1 contains 2 and 3; both contain 4; 3 also contains 7, which
--- contains 8 and it 9, both another's. 5, another's, follows 2 and
--- contains 6 (another's) and 7.
-viewWorld :: World
-viewWorld = world
-  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
-  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
-  , ("3", (blankNote "three" "pub") { recContains = ["4", "7"] })
-  , ("4", blankNote "four" "pub")
-  , ("5", (blankNote "five" "theirs") { recFollows = ["2"], recContains = ["6", "7"] })
-  , ("6", blankNote "six" "theirs")
-  , ("7", (blankNote "seven" "pub") { recContains = ["8"] })
-  , ("8", (blankNote "eight" "theirs") { recContains = ["9"] })
-  , ("9", blankNote "nine" "theirs") ]
-  ["pub"] ["theirs"]
-
--- | The content view of the view language ('Skg.Lang.Content', with
--- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
--- REQUESTS.
-viewOutline :: V.Requests -> [String]
-viewOutline requests =
-  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
-
--- | The search view, for SEARCH asked at POINT.
-searchOutline :: S.Search -> Maybe Node -> [String]
-searchOutline s point = runIn (const viewWorld) $ do
-  (roots, parts) <- S.answer s point
-  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
-
--- | 1 contains 2, 3 and 4; each of those contains one more.
-wide :: World
-wide = world
-  ([ ("1", (blankNote "root" "pub") { recContains = ["2", "3", "4"] }) ]
-   ++ [ (g, (blankNote g "pub") { recContains = [g ++ "x"] }) | g <- ["2", "3", "4"] ]
-   ++ [ (g ++ "x", blankNote (g ++ "x") "pub") | g <- ["2", "3", "4"] ])
-  ["pub"] []
-
--- | 1 contains 2, which contains one more.
-narrow :: World
-narrow = world
-  [ ("1", (blankNote "root" "pub") { recContains = ["2"] })
-  , ("2", (blankNote "2" "pub") { recContains = ["2x"] })
-  , ("2x", blankNote "2x" "pub") ]
-  ["pub"] []
-
--- | 1 contains 2, and 2 contains 1.
-loop :: World
-loop = world
-  [ ("1", (blankNote "one" "pub") { recContains = ["2"] })
-  , ("2", (blankNote "two" "pub") { recContains = ["1"] }) ]
-  ["pub"] []
-
+-- | Each check: what it shows, and whether it holds.
 checks :: [(String, Bool)]
 checks =
   [ ( "the content view, drawn afresh, nothing asked for"

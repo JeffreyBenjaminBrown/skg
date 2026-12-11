@@ -35,9 +35,8 @@
 -- the counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
 module Skg.Lang.Content
-  ( contentView
-    -- * Its folders
-  , flock
+  ( -- * The content view's folders
+    flock
   , hiddenOutside
   , keptElsewhereFolder
   , hiddenInIt
@@ -51,11 +50,13 @@ module Skg.Lang.Content
   , mentionersFolder
   , hidersFolder
   , hiddenFolder
-    -- * Its relations
-  , partners
+    -- * The content view's relations
   , followersOnly
   , indirect
+  , partners
   , keptElsewhere
+    -- * The content view
+  , contentView
   ) where
 
 import Skg.Lang.Language
@@ -63,9 +64,14 @@ import Skg.Lang.Language
 --
 -- The content view's folders
 --
+-- Each is defined by name only: what stands in it is said by the view
+-- ('contentView'), and in words in the comment above it.
 
+-- | The note's follow partners: what it follows, its other followers,
+-- and its indirect partners.
 flock :: Part
 flock               = folder "flock"
+-- | What the note hides besides what its partners contain.
 hiddenOutside :: Part
 hiddenOutside       = folder "hidden outside its follow partners"
 -- | Under a member of the flock: what it contains that the user keeps
@@ -81,21 +87,27 @@ hiddenInIt          = folder "hidden in it"
 -- member: see "simplifications" in dsl/README.org.)
 hiddenByIt :: Part
 hiddenByIt          = folder "hidden by it"
+-- | What the note's partners contain that the note neither contains
+-- nor hides.
 mirroredContent :: Part
 mirroredContent     = folder "mirrored content"
+-- | What the note hides of what its partners contain.
 hiddenMirrored :: Part
 hiddenMirrored      = folder "mirrored content it hides"
+-- | The note's aliases.
 aliasFolder :: Part
 aliasFolder         = folder "aliases"
--- | Read only: what is not a member, the save does not read, and text
--- it does not read must stand as drawn ('Skg.Lang.Rules').
+-- | The note's IDs other than its pid. Read only: what is not a
+-- member, the save does not read, and text it does not read must stand
+-- as drawn ('Skg.Lang.Rules').
 idFolder :: Part
 idFolder            = folder "ids"
--- | Read only, as the ID folder. A flag is set by a request on the
+-- | The note's flags. Read only, as the ID folder. A flag is set by a request on the
 -- note's headline ('Skg.Lang.Save.Request').
 flagsFolder :: Part
 flagsFolder         = folder "flags"
 
+-- | The notes that contain the note; and so on, for the next four.
 containersFolder :: Part
 containersFolder = folderOf "containers" containers
 mentionersFolder :: Part
@@ -133,6 +145,7 @@ keptElsewhere = anyOf containers mine
 -- The content view
 --
 
+-- | skg's content view.
 contentView :: View
 contentView = view
   [ note ==>

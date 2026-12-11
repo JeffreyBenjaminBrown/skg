@@ -87,6 +87,7 @@ newtype Skgrepo = Skgrepo { skgrepoName :: String }
 data Relation = Contains | Follows | Hides | LinksTo
   deriving (Eq, Ord, Show, Enum, Bounded)
 
+-- | Every relation.
 allRelations :: [Relation]
 allRelations = [minBound .. maxBound]
 
@@ -204,21 +205,25 @@ resolve = ask . Resolve
 title :: Node -> Q String
 title = ask . Title
 
+-- | N's body, or, if it echoes its body, its followee's.
 body :: Node -> Q (Maybe String)
 body = ask . Body
 
 aliases :: Node -> Q [String]
 aliases = ask . Aliases
 
+-- | N's IDs other than its pid: those it acquired in merges.
 extraIds :: Node -> Q [Gnid]
 extraIds = ask . ExtraIds
 
 flags :: Node -> Q [String]
 flags = ask . Flags
 
+-- | Where N was followed from, if from another skgrepo.
 attribution :: Node -> Q (Maybe Attribution)
 attribution = ask . AttributionOf
 
+-- | Which of its fields N echoes from its followee.
 echoes :: Node -> Q [EchoedField]
 echoes = ask . Echoes
 
@@ -244,6 +249,7 @@ home = ask . Home
 owned :: Skgrepo -> Q Bool
 owned = ask . Owned
 
+-- | Whether R is someone else's: configured, but not the user's.
 isForeign :: Skgrepo -> Q Bool
 isForeign r = (&&) <$> configured r <*> (not <$> owned r)
 

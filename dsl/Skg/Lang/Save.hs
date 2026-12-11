@@ -72,25 +72,32 @@ data Lever
     -- the note's hiding kept it out, the note stops hiding.
   deriving (Eq, Show)
 
+-- | The levers, in the order the save reaches for them.
 levers :: [Lever]
 levers = [TheList, WhatTheNoteHides]
 
+-- | Every headline of DS, each before those under it.
 everyHeadline :: [Drawn] -> [Drawn]
 everyHeadline = concatMap (\d@(Drawn _ kids) -> d : everyHeadline kids)
 
+-- | Note N's editable headline in DS, if it has one.
 editableOccurrence :: Node -> [Drawn] -> Maybe Drawn
 editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHeadline ds, m == n ] of
   (d : _) -> Just d
   [] -> Nothing
 
+-- | A headline as 'savedAsShown' compares it: a note by its ID, a
+-- folder by its name in brackets, a value by its text.
 label :: Line -> String
 label (NoteLine (Node g) _ _) = g
 label (FolderLine f) = "[" ++ f ++ "]"
 label (ValueLine t _) = show t
 
+-- | Every headline under D, each by its label.
 everythingBelow :: Drawn -> [String]
 everythingBelow (Drawn _ kids) = concatMap (\d@(Drawn l _) -> label l : everythingBelow d) kids
 
+-- | Whether a save reads the headline back.
 claimsLine :: Line -> Bool
 claimsLine (NoteLine _ _ c) = c
 claimsLine (FolderLine _) = False
@@ -120,9 +127,10 @@ savedAsShown left redrawn = and
 -- What a headline says
 --
 
+-- | What a headline shows.
 data Is
   = ANote (Maybe Node)  -- ^ a note; Nothing for one the user typed, which is new
-  | AFolder String
+  | AFolder String      -- ^ a folder, by name
   | AValue              -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
 
@@ -157,6 +165,7 @@ data Entry = Entry
   , recordedIn :: Skgrepo
   } deriving (Eq, Show)
 
+-- | What a save can change in the graph.
 data Change
   = Created Node Skgrepo
   | Retitled Node String
@@ -194,8 +203,10 @@ meaning n r = case r of
 -- Policy
 --
 
+-- | What becomes of an edit to a note that is not the user's.
 data ForeignEdit
   = Refused
+    -- ^ The save is refused.
   | ToAFollower
     -- ^ The edit goes to a note of the user's that follows the other,
     -- made for it if there is none, homed where the user may write.

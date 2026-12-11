@@ -109,59 +109,39 @@
 -- both reach, 'ofEach' composes, and 'recursively' follows one all the
 -- way.
 --
--- (Within a file, callers precede callees: read from the top.)
+-- Each file defines a word before it uses it, so it reads from the
+-- simplest words up: here, from where a headline stands to whole views.
+-- (For the big picture first, read a file from the bottom.)
 module Skg.Lang.Language
-  ( -- * Views
-    View (..)
-  , view
-  , editing
-  , Editing (..)
-  , oneOccurrencePerNote
-  , withFolders
-    -- * Sentences
-  , Sentence (..)
-  , (==>)
-  , toDepth
-  , Subject (..)
-  , Pattern (..)
-  , Kind (..)
-  , note
-  , root
-  , memberOf
-  , Folders (..)
+  ( -- * Where a headline stands
+    Here (..)
+  , Test
+  , Rel (..)
     -- * Parts
-  , Part (..)
+  , Shape (..)
+  , Members (..)
+  , Folder (..)
   , Draws (..)
   , Appears (..)
+  , List (..)
+  , Window (..)
+  , Part (..)
+  , partName
+  , onRequest
+  , whenever
+  , unlessEmpty
+    -- * Members: windows on what a note stores
   , members
   , claims
   , editably
   , followedWhenCut
-  , onRequest
-  , whenever
-  , unlessEmpty
-  , partName
-    -- * Folders
-  , Folder (..)
-  , Members (..)
-  , folder
-  , folderOf
-  , userFolder
-  , Shape (..)
-  , flat
-  , inContext
-    -- * Members: windows on what a note stores
-  , Window (..)
-  , List (..)
   , Listed (..)
-  , Narrowable (..)
     -- * Relations
   , Relation
-  , Rel (..)
-  , relate
+  , Narrowable (..)
   , relOf
+  , relate
   , relationName
-  , Here (..)
   , relation
   , content
   , containers
@@ -187,11 +167,34 @@ module Skg.Lang.Language
   , ids
   , flags
     -- * Tests
-  , Test
   , has
   , mine
   , homedIn
   , anyOf
+    -- * Folders
+  , folder
+  , folderOf
+  , userFolder
+  , flat
+  , inContext
+    -- * Sentences
+  , Kind (..)
+  , Pattern (..)
+  , note
+  , root
+  , Folders (..)
+  , memberOf
+  , Subject (..)
+  , Sentence (..)
+  , (==>)
+  , toDepth
+    -- * Views
+  , Editing (..)
+  , oneOccurrencePerNote
+  , View (..)
+  , view
+  , editing
+  , withFolders
   ) where
 
 import Data.List (nub)
@@ -214,7 +217,9 @@ data Here = Here
 -- | A question about one note.
 type Test = Node -> Q Bool
 
--- | What a relation reaches, by name.
+-- | A way from where a headline stands to a list of notes, by name:
+-- "content" leads from a note to what it contains. ('Relation', below,
+-- makes one usable in a view.)
 data Rel = Rel
   { relName :: String
   , relFn   :: Here -> Q [Node]
@@ -224,14 +229,16 @@ data Rel = Rel
 -- Parts
 --
 
--- | How a user's folder draws what it finds.
+-- | How a user's folder (one the user defines: 'userFolder') draws the
+-- notes it finds: each alone, or where it sits.
 data Shape = Flat | InContext
   deriving (Eq, Show)
 
+-- | What a folder holds.
 data Members
-  = BySentence              -- ^ what its own sentence says ('folder')
-  | Listed Rel              -- ^ the notes of a relation, each held as its own sentence says
-  | Found Shape Rel         -- ^ a user's folder: what a relation finds, drawn whole
+  = BySentence              -- ^ what the view says stands under this folder ('folder')
+  | Listed Rel              -- ^ the notes a 'Rel' reaches, each drawn as the view draws a note
+  | Found Shape Rel         -- ^ a user's folder: what a 'Rel' finds, drawn whole, in a 'Shape'
 
 -- | A folder: a headline that groups what it holds.
 data Folder = Folder
@@ -239,28 +246,30 @@ data Folder = Folder
   , folderMembers :: Members
   }
 
+-- | What a part puts under a headline.
 data Draws
-  = Notes Rel              -- ^ the notes a relation reaches, each a headline
-  | Chain Rel              -- ^ the same, each holding its own, and so on ('chainOf')
+  = Notes Rel              -- ^ the notes a 'Rel' reaches, each a headline
+  | Chain Rel              -- ^ the same, each holding what the 'Rel' reaches from it, and so on ('chainOf')
   | AFolder Folder         -- ^ a folder
   | Values String (Node -> Q [String])  -- ^ text that is no note, such as aliases
 
+-- | When a part is drawn.
 data Appears
   = Always
   | OnRequest                -- ^ when the user asks for it under the headline
-  | Whenever (Here -> Q Bool)
-  | UnlessEmpty
+  | Whenever (Here -> Q Bool)  -- ^ when this holds where the headline stands
+  | UnlessEmpty              -- ^ when it would hold something
 
--- | The lists a note stores, and so the only things a save can write
--- by members. (A note also stores its title, body and flags, which its
+-- | The lists a note stores, and so the only lists a save can change
+-- to match what the user left under a headline. (A note also stores its title, body and flags, which its
 -- own headline says, and its IDs, which nothing edits.)
 data List = Content | Followees | Hidden | Aliases
   deriving (Eq, Show)
 
--- | What a 'members' part shows: the part of one of the note's lists
--- that a relation shows. 'content' is a window on the whole of the
--- content; 'hidden `minus` content `ofEach` partners' one on part of
--- what the note hides.
+-- | One of the lists a note stores ('list'), and how much of it is
+-- shown ('shownBy': all of it, or less, if narrowed). A save writes
+-- back only through a window, so only into a stored list ('members').
+-- 'content' is a window on all of the note's content.
 data Window = Window
   { list    :: List
   , shownBy :: Part
@@ -294,6 +303,8 @@ data Part = Part
     -- ^ 'followedWhenCut'.
   }
 
+-- | A part drawing D, every default taken: always drawn,
+-- write-protected, read back by no save, with no depth limit.
 part :: Draws -> Part
 part d = Part { draws = d, readBack = Nothing, appears = Always
               , editableHere = False, depthLimit = Nothing, cutFollows = False }
@@ -306,10 +317,11 @@ partName p = case draws p of
   AFolder f -> folderName f
   Values name _ -> name
 
+-- | P, drawn only when the user asks for it under the headline.
 onRequest :: Part -> Part
 onRequest p = p { appears = OnRequest }
 
--- | P, drawn when TEST holds for the headline that holds it.
+-- | P, drawn when TEST holds where the headline above it stands.
 whenever :: Part -> (Here -> Q Bool) -> Part
 whenever p test = p { appears = Whenever test }
 
@@ -335,9 +347,10 @@ members w = (shownBy w) { readBack = Just w }
 claims :: Part -> Bool
 claims = maybe False (const True) . readBack
 
--- | W, as members, edited in place: drawn under an editable note, each
--- note it draws editable where the view's 'Editing' rule allows. A
--- note's own content is drawn so.
+-- | W, as members, edited in place: drawn only under an editable note,
+-- and each note it draws editable where the view allows (no more than
+-- one occurrence of a note: see 'Editing'). A note's own content is
+-- drawn so.
 editably :: Window -> Part
 editably w = (members w) { editableHere = True }
 
@@ -349,9 +362,9 @@ editably w = (members w) { editableHere = True }
 followedWhenCut :: Part -> Part
 followedWhenCut p = p { cutFollows = True }
 
--- | What a stored list's name can be: a window on it ('members'
--- takes one), or the plain relation (anywhere else). So 'content' is
--- the same word in both.
+-- | What a stored list's name can be: a window on it (which 'members'
+-- takes), or a plain part that draws it (anywhere else). So 'content'
+-- is one word for both.
 class Listed r where
   listed :: List -> Part -> r
 instance Listed Part where
@@ -382,6 +395,8 @@ instance Narrowable Window where
   narrowed :: (Relation -> Relation) -> Window -> Window
   narrowed f w = w { shownBy = f (shownBy w) }
 
+-- | The 'Rel' a relation follows; a part that draws no notes reaches
+-- nothing.
 relOf :: Relation -> Rel
 relOf p = case draws p of
   Notes r -> r
@@ -397,6 +412,7 @@ relate = relFn . relOf
 fromRel :: String -> (Here -> Q [Node]) -> Relation
 fromRel name f = part (Notes (Rel name f))
 
+-- | A relation's name: what a request for it uses ('partName').
 relationName :: Relation -> String
 relationName = relName . relOf
 
@@ -410,6 +426,9 @@ instance Semigroup Part where
 relation :: String -> (Node -> Q [Node]) -> Relation
 relation name f = fromRel name (f . this)
 
+-- | The graph's relations, by their usual names. 'content', 'hidden'
+-- and 'followees' are lists the note stores, so each is also a window
+-- ('Listed'); the rest are relations only.
 content :: Listed r => r
 content    = listed Content (relation "content" G.content)
 containers :: Relation
@@ -431,6 +450,7 @@ followers  = relation "followers"  G.followers
 itself :: Relation
 itself = fromRel "itself" (\h -> pure [this h])
 
+-- | 'minus', on relations only.
 minusRel :: Relation -> Relation -> Relation
 minusRel a b = fromRel (relationName a ++ " minus " ++ relationName b)
   (\h -> (\xs ys -> filter (`notElem` ys) xs) <$> relate a h <*> relate b h)
@@ -439,6 +459,7 @@ minusRel a b = fromRel (relationName a ++ " minus " ++ relationName b)
 minus :: Narrowable r => r -> Relation -> r
 minus a b = narrowed (`minusRel` b) a
 
+-- | 'within', on relations only.
 withinRel :: Relation -> Relation -> Relation
 withinRel a b = fromRel (relationName a ++ " within " ++ relationName b)
   (\h -> (\xs ys -> filter (`elem` ys) xs) <$> relate a h <*> relate b h)
@@ -447,6 +468,7 @@ withinRel a b = fromRel (relationName a ++ " within " ++ relationName b)
 within :: Narrowable r => r -> Relation -> r
 within a b = narrowed (`withinRel` b) a
 
+-- | 'keeping', on relations only.
 keepingRel :: Relation -> Test -> Relation
 keepingRel r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filterM t)
 
@@ -454,6 +476,7 @@ keepingRel r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filt
 keeping :: Narrowable r => r -> Test -> r
 keeping r t = narrowed (`keepingRel` t) r
 
+-- | 'dropping', on relations only.
 droppingRel :: Relation -> Test -> Relation
 droppingRel r t = fromRel (relationName r ++ ", some dropped")
   (\h -> relate r h >>= filterM (fmap not . t))
@@ -553,14 +576,16 @@ anyOf r t n = relate r (Here n Nothing) >>= anyM t
 -- Folders
 --
 
--- | A folder whose sentence says what it holds:
+-- | A folder holding whatever the view says stands under it, in a
+-- sentence about the folder (see 'Sentence'):
 --
 -- > flock = folder "flock"
 -- > flock ==> [ members followees, ... ]
 folder :: String -> Part
 folder name = part (AFolder (Folder name BySentence))
 
--- | A folder of the notes R reaches, each as its own sentence says.
+-- | A folder of the notes R reaches, each drawn as the view draws a
+-- note.
 folderOf :: String -> Relation -> Part
 folderOf name r = part (AFolder (Folder name (Listed (relOf r))))
 
@@ -582,6 +607,8 @@ inContext = InContext
 -- Sentences
 --
 
+-- | What kind of headline one is: a note's, or a folder's, by the
+-- folder's name.
 data Kind = NoteKind | FolderKind String
   deriving (Eq, Show)
 
@@ -663,11 +690,13 @@ infixl 2 `toDepth`
 -- under an editable note.
 data Editing
   = NothingEditable
-    -- | Each note at the first place it is drawn (nearest the root
+    -- ^ Nothing: the whole view is write-protected (a search's).
+  | OneOccurrencePerNote
+    -- ^ Each note at the first place it is drawn (nearest the root
     -- first), while the view's node limit lasts. Elsewhere it is
     -- write-protected.
-  | OneOccurrencePerNote
 
+-- | The content view's rule: see 'OneOccurrencePerNote'.
 oneOccurrencePerNote :: Editing
 oneOccurrencePerNote = OneOccurrencePerNote
 

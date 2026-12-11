@@ -83,6 +83,7 @@ data Search = Search
   , overPrivateText :: Bool
     -- ^ Over-private telescopes are among the hits ('privacy').
   , narrowing       :: Relation -> Relation
+    -- ^ How the hits are narrowed ('keeping', 'within' and the rest).
   }
 
 -- | The default search for TERMS: titles and aliases, read both
@@ -119,7 +120,7 @@ hits s = narrowing s found
         >>= fmap (map hitNote) . filterM (fmap not . leftOut s)
 
 -- | What S answers when asked at the note POINT (if any): its hits,
--- the roots of 'searchView', and the parts it asks to have drawn: the
+-- the roots of the view it draws ('searchView'), and the parts it asks to have drawn: the
 -- alias folder of each hit found through an alias.
 answer :: Search -> Maybe Node -> Q ([Node], [(Node, String)])
 answer s point = do
@@ -160,7 +161,7 @@ searchView = view
 -- What a search asks first
 --
 
--- | The interactive search's options.
+-- | The options 'interactiveSearch' offers, each by its letter.
 searchOptions :: [(Char, String)]
 searchOptions =
   [ ('r', "regex"), ('b', "body"), ('t', "tantivy syntax")
