@@ -50,6 +50,9 @@ RUST_REGEXES=(
 # - a top-level function or value, by its type signature, so one tag
 #   per function, not one per equation (every top-level definition in
 #   heralds/ has a signature; one without is not tagged);
+# - a class method, an instance method, or a GADT constructor, by its
+#   signature indented two spaces (a local 'where' signature, indented
+#   further, is not tagged);
 # - a record field, at the start of a line after '{' or ',';
 # - a constructor: the first after a type's '=', the last of a type
 #   declared on one line, and any opening a line after '=' or '|'. That
@@ -64,6 +67,8 @@ HASKELL_REGEXES=(
   --regex="/^class[ \t]+\(.*=>[ \t]*\)?\([A-Z]${HS_ID}\)/\2/"
   --regex="/^\([a-z_]${HS_ID}\)[ \t]*::/\1/"
   --regex="/^(\([^ \t()]+\))[ \t]*::/\1/"
+  --regex="/^  \([a-z_]${HS_ID}\)[ \t]*::/\1/"
+  --regex="/^  \([A-Z]${HS_ID}\)[ \t]*::/\1/"
   --regex="/^[ \t]+[{,][ \t]*\([a-z_]${HS_ID}\)[ \t]*::/\1/"
   --regex="/^\(data\|newtype\)[ \t]+[A-Z][^=]*=[ \t]*\([A-Z]${HS_ID}\)/\2/"
   --regex="/^data[ \t][^=]*=.*|[ \t]*\([A-Z]${HS_ID}\)/\1/"
