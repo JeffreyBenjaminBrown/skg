@@ -43,6 +43,7 @@ use crate::serve::handlers::title_completion::{
   handle_complete_title_request, handle_create_titled_node_request};
 use crate::serve::handlers::save_buffer::handle_save_buffer_request;
 use crate::serve::handlers::server_warnings::handle_server_warnings_request;
+use crate::serve::handlers::ancestry_view::handle_ancestry_view_request;
 use crate::serve::handlers::single_root_view::handle_single_root_view_request;
 use crate::serve::handlers::skgrepo_sets::handle_skgrepo_set_request;
 use crate::serve::handlers::extend_diff_view::handle_extend_diff_view_request;
@@ -211,6 +212,12 @@ fn dispatch_request (
         env,
         views_state,
         skgrepo_restriction ),
+    Ok (RequestType::AncestryView) =>
+      handle_ancestry_view_request (
+        stream,
+        request_header,
+        env,
+        views_state ),
     Ok (RequestType::SaveBuffer) =>
       // PITFALL: Uses the same BufReader that read the request,
       // so that any already-buffered header/payload are visible.

@@ -307,6 +307,24 @@ So far there are these endpoints:
     the node stands as itself. Its content substitutes as any
     content does. See "Mirror substitution" below. Follow facts can be
     inspected in the heralds (the K token).
+** Ancestry view
+  - Request: =((request . "ancestry view") (source-view . "VIEW_ID")
+    (view-id . "NEW_VIEW_ID") (vnids "VNID" ...))=. =vnids= are the
+    viewnode IDs of a headline's ancestors, from its level-1 headline
+    down, and of the headline itself last
+    ('server/serve/handlers/ancestry_view.rs'). Emacs's C-c v a sends it.
+  - Response: LP =((response-type content-view) (content "...")
+    (errors ()) (warnings ()))=: a view holding a copy of each
+    viewnode named, each under the one before, unfolded, the last
+    focused, every occurrence write-protected, with the viewnode IDs
+    they had. The server registers it as =NEW_VIEW_ID= and draws its
+    heralds as any view's. It is drawn from the server's copy of
+    =VIEW_ID=, so an edit not yet saved is not in it.
+  - When =VIEW_ID= is not a view the connection holds, or a viewnode
+    named is not a child of the one before it (the first, a level-1
+    headline), the response has an empty =content= and one error, and
+    nothing is registered; the client then builds the view from its
+    own text.
 ** Close view
   - Request: =((request . "close view") (view-id . "VIEW_ID"))=. Each
     client sends it when a buffer showing a view is killed ('skg-send-close-view'

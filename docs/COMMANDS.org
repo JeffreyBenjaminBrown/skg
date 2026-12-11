@@ -1682,6 +1682,13 @@ that you can't remember where it came from,
 this brings you to a new view showing only that ancestry.
 It is an ordinary view, with its heralds, keys and faces, and each
 node in it is write-protected, so a save there changes none of them.
+From a view the server holds, the server draws it from its copy of
+that view ("Ancestry view" in 'docs/api-and-formats.org'), so it
+shows the ancestry as last saved or drawn: an edit not yet saved is
+not in it. Where it cannot (a headline of the chain was typed and
+not saved, or an unsaved edit moved one), the view is built from the
+buffer's text, and its heralds drawn from each headline's metadata
+alone.
 This works from an org buffer outside of skg too, where a headline
 with no metadata stands in the view as a new one would.
 ** C-c v : view changes, global

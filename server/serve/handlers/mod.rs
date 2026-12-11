@@ -1,6 +1,6 @@
 //! One file per request type, each with a 'handle_*_request' that
 //! 'serve.rs' ('dispatch_request') calls; the file's header says what
-//! the request does. Views: 'single_root_view', 'text_search' (and
+//! the request does. Views: 'single_root_view', 'ancestry_view', 'text_search' (and
 //! 'text_search/'), 'close_view', 'rerender_views', 'rerender_all_views',
 //! 'perspective', 'titles_by_gnids', 'title_completion' (which also
 //! makes a node that has only a title). Saving: 'save_buffer', with its
@@ -19,6 +19,7 @@
 //! 'repo_files_reloaded', what the repo watcher reloaded. The heralds
 //! the herald script draws are 'serve/view_heralds.rs'.
 
+pub mod ancestry_view;
 pub mod close_view;
 pub mod delete_references_to_absent_node;
 pub mod describe_heralds;

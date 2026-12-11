@@ -11,6 +11,7 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RequestType {
   SingleRootContentView,
+  AncestryView,
   SaveBuffer,
   CloseView,
   TextSearch,
@@ -58,6 +59,7 @@ impl RequestType {
   ) -> Result<RequestType, String> {
     match s {
       "single root content view" => Ok (RequestType::SingleRootContentView),
+      "ancestry view"            => Ok (RequestType::AncestryView),
       "save buffer"              => Ok (RequestType::SaveBuffer),
       "close view"               => Ok (RequestType::CloseView),
       "text search"              => Ok (RequestType::TextSearch),

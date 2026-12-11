@@ -86,4 +86,86 @@ one, and its title, never by the raw metadata."
                   "** a plain org headline")
                  "*Ancestry: a plain org headline*")))
 
+;; From a view the server holds: the "ancestry view" request
+
+(defconst test-skg-view-ancestry--held
+  (concat "* (skg (vnid va) node (gnid a) (skgRepos (nodeRepo main))) a\n"
+          "** (skg (vnid vb) node (gnid b) (skgRepos (nodeRepo main))) b\n"
+          "** (skg (vnid vc) node (gnid c) (skgRepos (nodeRepo main))) c\n"
+          "*** (skg (vnid ve) node (gnid e) (skgRepos (nodeRepo main))) e\n")
+  "A view the server holds, as the source of the requests below.")
+
+(defmacro test-skg-view-ancestry--asking (text line reply &rest body)
+  "Call `skg-view-ancestry' from LINE of TEXT in a buffer showing the
+view \"source\", with the server's REPLY to any request (nil: none),
+then run BODY with `sent' the request lines sent, `opened' the buffer
+the command opened (or nil), and `drawn-alone' whether its heralds
+were drawn from metadata alone. Kills what it opened."
+  (declare (indent 3))
+  `(let ((sent nil) (handler nil) (opened nil) (drawn-alone nil))
+     (cl-letf (((symbol-function 'skg-tcp-connect-to-rust) (lambda () 'proc))
+               ((symbol-function 'skg-send-request-line)
+                (lambda (_proc line) (push line sent)))
+               ((symbol-function 'skg-register-response-handler)
+                (lambda (_type h &optional _one-shot) (setq handler h)))
+               ((symbol-function 'heralds--draw-without-a-view)
+                (lambda () (setq drawn-alone t))))
+       (with-temp-buffer
+         (org-mode)
+         (insert ,text)
+         (setq-local skg-view-id "source")
+         (goto-char (point-min))
+         (forward-line (1- ,line))
+         (save-window-excursion
+           (let ((before (current-buffer)))
+             (skg-view-ancestry)
+             (when (and handler ,reply) (funcall handler 'proc ,reply))
+             (unless (eq (current-buffer) before) (setq opened (current-buffer)))))))
+     (unwind-protect (progn ,@body)
+       (test-skg-view-ancestry--kill opened))))
+
+(ert-deftest test-skg-view-ancestry-asks-the-server-and-opens-its-view ()
+  "From a view the server holds, the server draws the ancestry: the
+request names the view and the chain of viewnode IDs from the top
+down, and the reply opens as a view under the ID the request gave it,
+whose heralds the server then sends."
+  (test-skg-view-ancestry--asking test-skg-view-ancestry--held 4
+      "((response-type content-view) (content \"* (skg (vnid va) node (gnid a) writeProtected) a\\n\") (errors ()) (warnings ()))"
+    (should (= (length sent) 1))
+    (let ((request (car (read-from-string (car sent)))))
+      (should (equal (cdr (assq 'request request)) "ancestry view"))
+      (should (equal (cdr (assq 'source-view request)) "source"))
+      (should (equal (cdr (assq 'vnids request)) '("va" "vc" "ve")))
+      (should opened)
+      (with-current-buffer opened
+        (should (equal skg-view-id (cdr (assq 'view-id request))))
+        (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                       "* (skg (vnid va) node (gnid a) writeProtected) a\n"))))
+    (should-not drawn-alone)))
+
+(ert-deftest test-skg-view-ancestry-falls-back-to-the-text-when-the-server-cannot ()
+  "When the server answers with an error (an unsaved edit moved a
+headline), the view is built from the buffer's text, its heralds drawn
+from metadata alone."
+  (test-skg-view-ancestry--asking test-skg-view-ancestry--held 4
+      "((response-type content-view) (content \"\") (errors (\"no headline ve there\")) (warnings ()))"
+    (should (= (length sent) 1))
+    (should opened)
+    (with-current-buffer opened
+      (should (string-match-p "^\\*\\*\\* (skg (vnid ve) node (gnid e) (skgRepos (nodeRepo main)) writeProtected) e$"
+                              (buffer-substring-no-properties (point-min) (point-max)))))
+    (should drawn-alone)))
+
+(ert-deftest test-skg-view-ancestry-asks-nothing-for-a-headline-without-a-vnid ()
+  "A chain with a headline the server never drew (no viewnode ID) is
+built from the text, asking the server nothing."
+  (test-skg-view-ancestry--asking
+      (concat test-skg-view-ancestry--held "**** typed, not saved\n") 5 nil
+    (should (null sent))
+    (should opened)
+    (with-current-buffer opened
+      (should (string-match-p "^\\*\\*\\*\\* typed, not saved$"
+                              (buffer-substring-no-properties (point-min) (point-max)))))
+    (should drawn-alone)))
+
 (provide 'test-skg-view-ancestry)
