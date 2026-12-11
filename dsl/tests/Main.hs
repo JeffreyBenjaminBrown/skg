@@ -20,65 +20,8 @@ import qualified Skg.Lang.Rules as R
 import qualified Skg.Lang.Save as LS
 import qualified Skg.Lang.Search as S
 
-main :: IO ()
-main = do
-  hSetBuffering stdout LineBuffering
-  let failed = [ n | (n, False) <- checks ]
-  mapM_ (\(n, ok) -> putStrLn ((if ok then "ok    " else "FAIL  ") ++ n)) checks
-  unless (null failed) exitFailure
-
-checks :: [(String, Bool)]
-checks =
-  [ ( "the content view, drawn afresh, nothing asked for"
-    , viewOutline [] == languageDrawn )
-  , ( "folders asked for, and a user's folder in context"
-    , viewOutline [ ("2", "mirrored content"), ("4", "containers"), ("1", "unacknowledged") ]
-        == languageAsked )
-  , ( "search: each hit a root, write-protected, with its containers up to the roots"
-    , searchOutline (S.search "four") Nothing == searchDrawn )
-  , ( "search: narrowed to what the note at point contains, at any depth"
-    , fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
-                                             (Just (Node "3"))))
-        == map Node ["7", "8", "9"] )
-  , ( "search: the interactive search asks for the threshold only after option n"
-    , let s = answering ["heron", "rn", "3"] S.interactiveSearch
-          s' = answering ["heron", "b"] S.interactiveSearch
-      in S.reading s == S.AsPatterns False && S.longTitles s == 3
-         && S.inBodies s' && S.longTitles s' == 8 )
-  , ( "the graph rules: none broken in the example; a note containing itself is refused"
-    , brokenGraphRules viewWorld == []
-        && brokenGraphRules (withRecord "1" (\r -> r { recContains = "1" : recContains r }) viewWorld)
-             == ["A note contains itself."] )
-  , ( "a save is right when the view, redrawn, shows what the user left in it"
-    , let d = runIn (const viewWorld) (V.draw myView [] 20 [Node "1"])
-          withoutTwo = [ V.Drawn l (drop 1 kids) | V.Drawn l kids <- d ]
-      in LS.savedAsShown d d && not (LS.savedAsShown withoutTwo d) )
-  , ( "independent questions cost one round"
-    , snd (roundsIn (const viewWorld) (traverse title (map Node ["1", "2", "3", "4", "5"]))) == 1 )
-  , ( "dependent questions cost one round each"
-    , snd (roundsIn (const viewWorld) (title (Node "1") >>= \_ -> title (Node "2"))) == 2 )
-  , ( "a drawing asks no more rounds of a wide tree than of a narrow one (a level is one batch)"
-    , snd (roundsIn (const wide) (V.draw contentView [] 10 [Node "1"]))
-        == snd (roundsIn (const narrow) (V.draw contentView [] 10 [Node "1"])) )
-  , ( "a drawing of a containment cycle ends, the note's second occurrence write-protected"
-    , V.outline (runIn (const loop) (V.draw contentView [] 10 [Node "1"]))
-        == ["1", "  2 (claims)", "    1 (wp) (claims)"] ) ]
-
 withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
 withRecord g f w = w { notes = Map.adjust f g (notes w) }
-
--- | The content view of the view language ('Skg.Lang.Content', with
--- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
--- REQUESTS.
-viewOutline :: V.Requests -> [String]
-viewOutline requests =
-  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
-
--- | The search view, for SEARCH asked at POINT.
-searchOutline :: S.Search -> Maybe Node -> [String]
-searchOutline s point = runIn (const viewWorld) $ do
-  (roots, parts) <- S.answer s point
-  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
 
 searchDrawn :: [String]
 searchDrawn =
@@ -184,6 +127,19 @@ viewWorld = world
   , ("9", blankNote "nine" "theirs") ]
   ["pub"] ["theirs"]
 
+-- | The content view of the view language ('Skg.Lang.Content', with
+-- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
+-- REQUESTS.
+viewOutline :: V.Requests -> [String]
+viewOutline requests =
+  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
+
+-- | The search view, for SEARCH asked at POINT.
+searchOutline :: S.Search -> Maybe Node -> [String]
+searchOutline s point = runIn (const viewWorld) $ do
+  (roots, parts) <- S.answer s point
+  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
+
 -- | 1 contains 2, 3 and 4; each of those contains one more.
 wide :: World
 wide = world
@@ -206,3 +162,47 @@ loop = world
   [ ("1", (blankNote "one" "pub") { recContains = ["2"] })
   , ("2", (blankNote "two" "pub") { recContains = ["1"] }) ]
   ["pub"] []
+
+checks :: [(String, Bool)]
+checks =
+  [ ( "the content view, drawn afresh, nothing asked for"
+    , viewOutline [] == languageDrawn )
+  , ( "folders asked for, and a user's folder in context"
+    , viewOutline [ ("2", "mirrored content"), ("4", "containers"), ("1", "unacknowledged") ]
+        == languageAsked )
+  , ( "search: each hit a root, write-protected, with its containers up to the roots"
+    , searchOutline (S.search "four") Nothing == searchDrawn )
+  , ( "search: narrowed to what the note at point contains, at any depth"
+    , fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
+                                             (Just (Node "3"))))
+        == map Node ["7", "8", "9"] )
+  , ( "search: the interactive search asks for the threshold only after option n"
+    , let s = answering ["heron", "rn", "3"] S.interactiveSearch
+          s' = answering ["heron", "b"] S.interactiveSearch
+      in S.reading s == S.AsPatterns False && S.longTitles s == 3
+         && S.inBodies s' && S.longTitles s' == 8 )
+  , ( "the graph rules: none broken in the example; a note containing itself is refused"
+    , brokenGraphRules viewWorld == []
+        && brokenGraphRules (withRecord "1" (\r -> r { recContains = "1" : recContains r }) viewWorld)
+             == ["A note contains itself."] )
+  , ( "a save is right when the view, redrawn, shows what the user left in it"
+    , let d = runIn (const viewWorld) (V.draw myView [] 20 [Node "1"])
+          withoutTwo = [ V.Drawn l (drop 1 kids) | V.Drawn l kids <- d ]
+      in LS.savedAsShown d d && not (LS.savedAsShown withoutTwo d) )
+  , ( "independent questions cost one round"
+    , snd (roundsIn (const viewWorld) (traverse title (map Node ["1", "2", "3", "4", "5"]))) == 1 )
+  , ( "dependent questions cost one round each"
+    , snd (roundsIn (const viewWorld) (title (Node "1") >>= \_ -> title (Node "2"))) == 2 )
+  , ( "a drawing asks no more rounds of a wide tree than of a narrow one (a level is one batch)"
+    , snd (roundsIn (const wide) (V.draw contentView [] 10 [Node "1"]))
+        == snd (roundsIn (const narrow) (V.draw contentView [] 10 [Node "1"])) )
+  , ( "a drawing of a containment cycle ends, the note's second occurrence write-protected"
+    , V.outline (runIn (const loop) (V.draw contentView [] 10 [Node "1"]))
+        == ["1", "  2 (claims)", "    1 (wp) (claims)"] ) ]
+
+main :: IO ()
+main = do
+  hSetBuffering stdout LineBuffering
+  let failed = [ n | (n, False) <- checks ]
+  mapM_ (\(n, ok) -> putStrLn ((if ok then "ok    " else "FAIL  ") ++ n)) checks
+  unless (null failed) exitFailure

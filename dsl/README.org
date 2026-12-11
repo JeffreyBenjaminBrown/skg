@@ -14,6 +14,25 @@ cabal test      # the checks, against Skg/Core/Memory.hs's graph
 
 (It needs the library =free=, in the container's nix image.)
 
+* The core it is written in
+
+| Module                  | What it is                                               |
+|-------------------------+----------------------------------------------------------|
+| [[file:Skg/Core/Query.hs]]  | =Query=: asking the graph, independent questions batched |
+| [[file:Skg/Core/Graph.hs]]  | the questions (=Question=), and the words for them       |
+| [[file:Skg/Core/Memory.hs]] | a graph in memory that answers them, for the checks      |
+| [[file:tests/Main.hs]]      | the checks                                               |
+
+=Query q a= is either done, or blocked on a batch of questions whose
+answers continue it. Its =<*>= puts both sides' questions in one
+batch; its =>>== must wait. So independent questions cost one round
+trip, and a rule written with =traverse= or =(,) <$> a <*> b= batches
+without saying so (the check "independent questions cost one round").
+It is Facebook's [[https://hackage.haskell.org/package/haxl][haxl]] without the caching, exceptions and IO a user's
+file should not have, built on =Control.Applicative.Free.Ap= from
+=free=. The production herald monad (heralds/Skg/Herald/Query.hs) is
+the same idea, hand-rolled.
+
 * The language
 skg's user-facing rules, said once each, in [[file:Skg/Lang/]]. Not
 an implementation: an engine draws views ([[file:Skg/Lang/Draw.hs]])
@@ -40,17 +59,17 @@ user left in it. Every inferred hide the server's eight visibility
 steps compute follows from that rule and the sentences; one behavior
 does not, and is written where it happens (=followedWhenCut=).
 
-| File                     | What it says                                                        |
-|--------------------------+---------------------------------------------------------------------|
-| [[file:Skg/Lang/Language.hs]]  | the words: views, sentences, parts, members, relations, tests       |
-| [[file:Skg/Lang/Content.hs]]   | the content view: what each kind of headline holds, and reads back  |
-| [[file:Skg/Lang/Save.hs]]      | the save's one rule; a headline's own text; requests; policy        |
-| [[file:Skg/Lang/Refresh.hs]]   | what a refresh keeps of the buffer, and what goes                   |
+| File                       | What it says                                                             |
+|----------------------------+--------------------------------------------------------------------------|
+| [[file:Skg/Lang/Language.hs]]  | the words, defined bottom-up: from where a headline stands to views      |
+| [[file:Skg/Lang/Ask.hs]]       | what a command asks first, in the minibuffer                             |
+| [[file:Skg/Lang/Draw.hs]]      | the engine that draws a view, for the checks                             |
+| [[file:Skg/Lang/Save.hs]]      | the save's one rule; a headline's own text; requests; policy             |
+| [[file:Skg/Lang/Refresh.hs]]   | what a refresh keeps of the buffer, and what goes                        |
 | [[file:Skg/Lang/Rules.hs]]     | what a save may not do: implied by the view, of the graph, of the buffer |
-| [[file:Skg/Lang/Search.hs]]    | what a search finds, how it is narrowed, what it draws              |
-| [[file:Skg/Lang/Ask.hs]]       | what a command asks first, in the minibuffer                        |
-| [[file:Skg/Lang/MyFolders.hs]] | a user's own folders                                                |
-| [[file:Skg/Lang/Draw.hs]]      | the engine that draws a view, for the checks                        |
+| [[file:Skg/Lang/Content.hs]]   | the content view: what each kind of headline holds, and reads back       |
+| [[file:Skg/Lang/MyFolders.hs]] | a user's own folders                                                     |
+| [[file:Skg/Lang/Search.hs]]    | what a search finds, how it is narrowed, what it draws                   |
 
 Each module's header says what it hides from whoever writes in it,
 and what it shows them without letting them change it. The heralds
@@ -107,22 +126,3 @@ question.
     already.
 12. *"Member as such", "followee as such", "follower as such"*: the
     language needs only "a member of the flock" (=memberOf flock=).
-
-* The core it is written in
-
-| Module                   | What it is                                                   |
-|--------------------------+--------------------------------------------------------------|
-| [[file:Skg/Core/Query.hs]]   | =Query=: asking the graph, independent questions batched      |
-| [[file:Skg/Core/Graph.hs]]   | the questions (=Question=), and the words for them            |
-| [[file:Skg/Core/Memory.hs]]  | a graph in memory that answers them, for the checks           |
-| [[file:tests/Main.hs]]       | the checks                                                   |
-
-=Query q a= is either done, or blocked on a batch of questions whose
-answers continue it. Its =<*>= puts both sides' questions in one
-batch; its =>>== must wait. So independent questions cost one round
-trip, and a rule written with =traverse= or =(,) <$> a <*> b= batches
-without saying so (the check "independent questions cost one round").
-It is Facebook's [[https://hackage.haskell.org/package/haxl][haxl]] without the caching, exceptions and IO a user's
-file should not have, built on =Control.Applicative.Free.Ap= from
-=free=. The production herald monad (heralds/Skg/Herald/Query.hs) is
-the same idea, hand-rolled.

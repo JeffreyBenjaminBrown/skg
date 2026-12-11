@@ -33,22 +33,14 @@ module Skg.Lang.Ask
   , isItSo
   ) where
 
--- | A command's questions, and what it makes of the answers.
-data Ask a where
-  Done   :: a -> Ask a
-  Asking :: Question b -> (b -> Ask a) -> Ask a
-
-instance Functor Ask where
-  fmap f (Done a) = Done (f a)
-  fmap f (Asking q k) = Asking q (fmap f . k)
-
-instance Applicative Ask where
-  pure = Done
-  af <*> ax = af >>= \f -> fmap f ax
-
-instance Monad Ask where
-  Done a >>= f = f a
-  Asking q k >>= f = Asking q (\b -> k b >>= f)
+-- | What a command can know without asking.
+data Fact
+  = UnderASkgrepoRestriction
+    -- ^ Some of the user's skgrepos are hidden from view for now.
+  | OverPrivateTextIndexed
+    -- ^ The search index holds a telescope whose title or body is
+    -- more private than its note's home ('docs/telescopes.org').
+  deriving (Eq, Show)
 
 -- | The kinds of question.
 data Question a where
@@ -65,14 +57,22 @@ data Question a where
   -- | Not a question: what is so, which the command learns unasked.
   Known :: Fact -> Question Bool
 
--- | What a command can know without asking.
-data Fact
-  = UnderASkgrepoRestriction
-    -- ^ Some of the user's skgrepos are hidden from view for now.
-  | OverPrivateTextIndexed
-    -- ^ The search index holds a telescope whose title or body is
-    -- more private than its note's home ('docs/telescopes.org').
-  deriving (Eq, Show)
+-- | A command's questions, and what it makes of the answers.
+data Ask a where
+  Done   :: a -> Ask a
+  Asking :: Question b -> (b -> Ask a) -> Ask a
+
+instance Functor Ask where
+  fmap f (Done a) = Done (f a)
+  fmap f (Asking q k) = Asking q (fmap f . k)
+
+instance Applicative Ask where
+  pure = Done
+  af <*> ax = af >>= \f -> fmap f ax
+
+instance Monad Ask where
+  Done a >>= f = f a
+  Asking q k >>= f = Asking q (\b -> k b >>= f)
 
 ask :: Question a -> Ask a
 ask q = Asking q Done

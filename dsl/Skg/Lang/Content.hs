@@ -60,6 +60,79 @@ module Skg.Lang.Content
 
 import Skg.Lang.Language
 
+--
+-- The content view's folders
+--
+
+flock :: Part
+flock               = folder "flock"
+hiddenOutside :: Part
+hiddenOutside       = folder "hidden outside its follow partners"
+-- | Under a member of the flock: what it contains that the user keeps
+-- in a note of their own, and so is not drawn as what it adds.
+keptElsewhereFolder :: Part
+keptElsewhereFolder = folder "kept elsewhere"
+-- | Under a member of the flock: what it contains that the note hides.
+-- Moving a child out of here, to under the member, unhides it.
+hiddenInIt :: Part
+hiddenInIt          = folder "hidden in it"
+-- | Under a member of the flock: what it hides of the note's content.
+-- (The server draws this under followers only; here, under every
+-- member: see "simplifications" in dsl/README.org.)
+hiddenByIt :: Part
+hiddenByIt          = folder "hidden by it"
+mirroredContent :: Part
+mirroredContent     = folder "mirrored content"
+hiddenMirrored :: Part
+hiddenMirrored      = folder "mirrored content it hides"
+aliasFolder :: Part
+aliasFolder         = folder "aliases"
+-- | Read only: what is not a member, the save does not read, and text
+-- it does not read must stand as drawn ('Skg.Lang.Rules').
+idFolder :: Part
+idFolder            = folder "ids"
+-- | Read only, as the ID folder. A flag is set by a request on the
+-- note's headline ('Skg.Lang.Save.Request').
+flagsFolder :: Part
+flagsFolder         = folder "flags"
+
+containersFolder :: Part
+containersFolder = folderOf "containers" containers
+mentionersFolder :: Part
+mentionersFolder = folderOf "mentioners" mentioners
+hidersFolder :: Part
+hidersFolder     = folderOf "hiders" hiders
+hiddenFolder :: Part
+hiddenFolder     = folderOf "hidden" hidden
+
+--
+-- The content view's relations
+--
+
+-- | The followers the note neither follows nor hides.
+followersOnly :: Relation
+followersOnly = followers `minus` (followees <> hidden)
+
+-- | The notes three steps of following away, either way, that the
+-- note neither follows, nor is followed by, nor hides.
+indirect :: Relation
+indirect = upTo 3 (followees <> followers)
+           `minus` (itself <> followees <> followers <> hidden)
+
+-- | Everything the flock folder lists.
+partners :: Relation
+partners = followees <> followersOnly <> indirect
+
+-- | Whether a note of the user's contains the note. (Under a member of
+-- a flock, which is usually another's, that is a note other than the
+-- member.)
+keptElsewhere :: Test
+keptElsewhere = anyOf containers mine
+
+--
+-- The content view
+--
+
 contentView :: View
 contentView = view
   [ note ==>
@@ -117,72 +190,3 @@ contentView = view
       [ chainOf containers ] ]
 
   `editing` oneOccurrencePerNote
-
---
--- Its folders
---
-
-flock :: Part
-flock               = folder "flock"
-hiddenOutside :: Part
-hiddenOutside       = folder "hidden outside its follow partners"
--- | Under a member of the flock: what it contains that the user keeps
--- in a note of their own, and so is not drawn as what it adds.
-keptElsewhereFolder :: Part
-keptElsewhereFolder = folder "kept elsewhere"
--- | Under a member of the flock: what it contains that the note hides.
--- Moving a child out of here, to under the member, unhides it.
-hiddenInIt :: Part
-hiddenInIt          = folder "hidden in it"
--- | Under a member of the flock: what it hides of the note's content.
--- (The server draws this under followers only; here, under every
--- member: see "simplifications" in dsl/README.org.)
-hiddenByIt :: Part
-hiddenByIt          = folder "hidden by it"
-mirroredContent :: Part
-mirroredContent     = folder "mirrored content"
-hiddenMirrored :: Part
-hiddenMirrored      = folder "mirrored content it hides"
-aliasFolder :: Part
-aliasFolder         = folder "aliases"
--- | Read only: what is not a member, the save does not read, and text
--- it does not read must stand as drawn ('Skg.Lang.Rules').
-idFolder :: Part
-idFolder            = folder "ids"
--- | Read only, as the ID folder. A flag is set by a request on the
--- note's headline ('Skg.Lang.Save.Request').
-flagsFolder :: Part
-flagsFolder         = folder "flags"
-
-containersFolder :: Part
-containersFolder = folderOf "containers" containers
-mentionersFolder :: Part
-mentionersFolder = folderOf "mentioners" mentioners
-hidersFolder :: Part
-hidersFolder     = folderOf "hiders" hiders
-hiddenFolder :: Part
-hiddenFolder     = folderOf "hidden" hidden
-
---
--- Its relations
---
-
--- | Everything the flock folder lists.
-partners :: Relation
-partners = followees <> followersOnly <> indirect
-
--- | The followers the note neither follows nor hides.
-followersOnly :: Relation
-followersOnly = followers `minus` (followees <> hidden)
-
--- | The notes three steps of following away, either way, that the
--- note neither follows, nor is followed by, nor hides.
-indirect :: Relation
-indirect = upTo 3 (followees <> followers)
-           `minus` (itself <> followees <> followers <> hidden)
-
--- | Whether a note of the user's contains the note. (Under a member of
--- a flock, which is usually another's, that is a note other than the
--- member.)
-keptElsewhere :: Test
-keptElsewhere = anyOf containers mine

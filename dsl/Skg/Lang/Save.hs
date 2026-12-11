@@ -56,18 +56,6 @@ import Skg.Lang.Language (List (..))
 -- The rule
 --
 
--- | Whether REDRAWN, the view drawn again from the graph a save left,
--- shows what the user left in LEFT, the buffer as saved (each new
--- headline in it standing for the note the save made of it): under
--- each note the user could edit, every headline holds the same members
--- in the same order, and nothing shows that the user had removed.
-savedAsShown :: [Drawn] -> [Drawn] -> Bool
-savedAsShown left redrawn = and
-  [ membersBelow d' == membersBelow d
-    && all (`elem` everythingBelow d) (everythingBelow d')
-  | d@(Drawn (NoteLine n True _) _) <- everyHeadline left
-  , Just d' <- [editableOccurrence n redrawn] ]
-
 -- | The ways a save may change the graph to satisfy 'savedAsShown',
 -- in the order it reaches for them.
 data Lever
@@ -95,6 +83,19 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _) _) <- everyHea
   (d : _) -> Just d
   [] -> Nothing
 
+label :: Line -> String
+label (NoteLine (Node g) _ _) = g
+label (FolderLine f) = "[" ++ f ++ "]"
+label (ValueLine t _) = show t
+
+everythingBelow :: Drawn -> [String]
+everythingBelow (Drawn _ kids) = concatMap (\d@(Drawn l _) -> label l : everythingBelow d) kids
+
+claimsLine :: Line -> Bool
+claimsLine (NoteLine _ _ c) = c
+claimsLine (FolderLine _) = False
+claimsLine (ValueLine _ c) = c
+
 -- | Each headline at or below D, by the path to it, with its members.
 membersBelow :: Drawn -> [([String], [String])]
 membersBelow = go []
@@ -103,47 +104,27 @@ membersBelow = go []
       let here = path ++ [label line]
       in (here, [ label l | Drawn l _ <- kids, claimsLine l ]) : concatMap (go here) kids
 
-everythingBelow :: Drawn -> [String]
-everythingBelow (Drawn _ kids) = concatMap (\d@(Drawn l _) -> label l : everythingBelow d) kids
-
-label :: Line -> String
-label (NoteLine (Node g) _ _) = g
-label (FolderLine f) = "[" ++ f ++ "]"
-label (ValueLine t _) = show t
-
-claimsLine :: Line -> Bool
-claimsLine (NoteLine _ _ c) = c
-claimsLine (FolderLine _) = False
-claimsLine (ValueLine _ c) = c
+-- | Whether REDRAWN, the view drawn again from the graph a save left,
+-- shows what the user left in LEFT, the buffer as saved (each new
+-- headline in it standing for the note the save made of it): under
+-- each note the user could edit, every headline holds the same members
+-- in the same order, and nothing shows that the user had removed.
+savedAsShown :: [Drawn] -> [Drawn] -> Bool
+savedAsShown left redrawn = and
+  [ membersBelow d' == membersBelow d
+    && all (`elem` everythingBelow d) (everythingBelow d')
+  | d@(Drawn (NoteLine n True _) _) <- everyHeadline left
+  , Just d' <- [editableOccurrence n redrawn] ]
 
 --
 -- What a headline says
 --
-
--- | A headline as the user leaves it.
-data Headline = Headline
-  { is        :: Is
-  , editable  :: Bool
-  , titleText :: String
-  , bodyText  :: Maybe String
-  , asks      :: [Request]
-  }
 
 data Is
   = ANote (Maybe Node)  -- ^ a note; Nothing for one the user typed, which is new
   | AFolder String
   | AValue              -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
-
--- | What a headline says of its own note: if it is editable, its
--- title and body are the note's. A headline the user typed is a new
--- note, homed where the nearest note above it is.
-ownText :: Node -> Headline -> [Change]
-ownText n h
-  | not (editable h) = []
-  | otherwise = case is h of
-      ANote _ -> [Retitled n (titleText h), Rebodied n (bodyText h)]
-      _ -> []
 
 -- | What the user can ask of a note, on its headline.
 data Request
@@ -155,6 +136,47 @@ data Request
   | MakeEditable            -- ^ a view request: draw this occurrence editable
   | ShowPart String         -- ^ a view request: draw the part of this name ('onRequest')
   deriving (Eq, Show)
+
+-- | A headline as the user leaves it.
+data Headline = Headline
+  { is        :: Is
+  , editable  :: Bool
+  , titleText :: String
+  , bodyText  :: Maybe String
+  , asks      :: [Request]
+  }
+
+--
+-- What a save can change
+--
+
+-- | One entry of a list: a note (or an alias's text), and the skgrepo
+-- that records it.
+data Entry = Entry
+  { entry      :: Either Gnid String
+  , recordedIn :: Skgrepo
+  } deriving (Eq, Show)
+
+data Change
+  = Created Node Skgrepo
+  | Retitled Node String
+  | Rebodied Node (Maybe String)
+  | Relisted Node List [Entry]  -- ^ the note's list of that kind, now this
+  | Deleted Node                -- ^ and it leaves every list that named it
+  | Merged Node Node
+  | Flagged Node String Bool
+  | AttributionStripped Node
+  deriving (Eq, Show)
+
+-- | What a headline says of its own note: if it is editable, its
+-- title and body are the note's. A headline the user typed is a new
+-- note, homed where the nearest note above it is.
+ownText :: Node -> Headline -> [Change]
+ownText n h
+  | not (editable h) = []
+  | otherwise = case is h of
+      ANote _ -> [Retitled n (titleText h), Rebodied n (bodyText h)]
+      _ -> []
 
 -- | What a request asks the save for. View requests ask it for
 -- nothing: they ask the next drawing ('Skg.Lang.Refresh').
@@ -169,30 +191,15 @@ meaning n r = case r of
   ShowPart _ -> []
 
 --
--- What a save can change
---
-
-data Change
-  = Created Node Skgrepo
-  | Retitled Node String
-  | Rebodied Node (Maybe String)
-  | Relisted Node List [Entry]  -- ^ the note's list of that kind, now this
-  | Deleted Node                -- ^ and it leaves every list that named it
-  | Merged Node Node
-  | Flagged Node String Bool
-  | AttributionStripped Node
-  deriving (Eq, Show)
-
--- | One entry of a list: a note (or an alias's text), and the skgrepo
--- that records it.
-data Entry = Entry
-  { entry      :: Either Gnid String
-  , recordedIn :: Skgrepo
-  } deriving (Eq, Show)
-
---
 -- Policy
 --
+
+data ForeignEdit
+  = Refused
+  | ToAFollower
+    -- ^ The edit goes to a note of the user's that follows the other,
+    -- made for it if there is none, homed where the user may write.
+  deriving (Eq, Show)
 
 -- | What the rule leaves open, decided once.
 data Policy = Policy
@@ -203,13 +210,6 @@ data Policy = Policy
     -- ^ The user puts a child under another's note, drawn as a member
     -- of a flock.
   }
-
-data ForeignEdit
-  = Refused
-  | ToAFollower
-    -- ^ The edit goes to a note of the user's that follows the other,
-    -- made for it if there is none, homed where the user may write.
-  deriving (Eq, Show)
 
 -- | skg's policy today. (Two answers to one question: see
 -- "simplifications" in dsl/README.org.)

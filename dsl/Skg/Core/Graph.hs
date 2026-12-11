@@ -73,10 +73,6 @@ module Skg.Core.Graph
 import Data.Kind (Type)
 import Skg.Core.Query
 
--- | The questions this module asks, in 'Query'. Every rule's type
--- mentions 'Q'; nothing else in the language talks to the server.
-type Q = Query Question
-
 -- | A note's primary ID.
 type Gnid = String
 
@@ -136,6 +132,13 @@ data Attribution = Attribution
 data EchoedField = EchoesTitle | EchoesBody
   deriving (Eq, Show)
 
+-- | A note a text search found, and whether it was found through one
+-- of its aliases (rather than its title or body).
+data Hit = Hit
+  { hitNote      :: Node
+  , throughAlias :: Bool
+  } deriving (Eq, Show)
+
 -- | The questions. The answer to a 'Question a' has type 'a'.
 data Question :: Type -> Type where
   -- About the graph's notes.
@@ -160,6 +163,20 @@ data Question :: Type -> Type where
   MorePublicThan :: Skgrepo -> Skgrepo -> Question Bool
   ShownNow :: Skgrepo -> Question Bool
 
+-- | The questions this module asks, in 'Query'. Every rule's type
+-- mentions 'Q'; nothing else in the language talks to the server.
+type Q = Query Question
+
+-- | The notes holding every one of WORDS in a title or alias, or, if
+-- BODIES, in a body; best first.
+matching :: [String] -> Bool -> Q [Hit]
+matching ws bodies = ask (Matching ws bodies)
+
+-- | The notes N relates to (Out) or that relate to N (In), in the
+-- recorder's order where it has one.
+related :: Relation -> Direction -> Node -> Q [Node]
+related r d n = ask (Related r d n)
+
 -- | The usual names. 'content' is what N contains, in N's order.
 containers, content, mentions, mentioners, hides, hiders, follows, followers
   :: Node -> Q [Node]
@@ -171,23 +188,6 @@ hides = related Hides Out
 hiders = related Hides In
 follows = related Follows Out
 followers = related Follows In
-
--- | A note a text search found, and whether it was found through one
--- of its aliases (rather than its title or body).
-data Hit = Hit
-  { hitNote      :: Node
-  , throughAlias :: Bool
-  } deriving (Eq, Show)
-
--- | The notes holding every one of WORDS in a title or alias, or, if
--- BODIES, in a body; best first.
-matching :: [String] -> Bool -> Q [Hit]
-matching ws bodies = ask (Matching ws bodies)
-
--- | The notes N relates to (Out) or that relate to N (In), in the
--- recorder's order where it has one.
-related :: Relation -> Direction -> Node -> Q [Node]
-related r d n = ask (Related r d n)
 
 -- | Every membership N records, with each one's relRepo.
 memberships :: Node -> Q [Membership]
@@ -225,9 +225,6 @@ attribution = ask . AttributionOf
 echoes :: Node -> Q [EchoedField]
 echoes = ask . Echoes
 
-isForeign :: Skgrepo -> Q Bool
-isForeign r = (&&) <$> configured r <*> (not <$> owned r)
-
 -- | Whether the config names R.
 configured :: Skgrepo -> Q Bool
 configured = ask . Configured
@@ -242,10 +239,6 @@ morePublicThan a b = ask (MorePublicThan a b)
 shownNow :: Skgrepo -> Q Bool
 shownNow = ask . ShownNow
 
--- | Whether N lives in a skgrepo the user owns.
-isMine :: Node -> Q Bool
-isMine n = home n >>= owned
-
 -- | N's home: its most public section's skgrepo.
 home :: Node -> Q Skgrepo
 home = ask . Home
@@ -253,3 +246,10 @@ home = ask . Home
 -- | Whether the user owns R: configured, and not 'foreign = true'.
 owned :: Skgrepo -> Q Bool
 owned = ask . Owned
+
+isForeign :: Skgrepo -> Q Bool
+isForeign r = (&&) <$> configured r <*> (not <$> owned r)
+
+-- | Whether N lives in a skgrepo the user owns.
+isMine :: Node -> Q Bool
+isMine n = home n >>= owned

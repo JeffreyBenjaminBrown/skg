@@ -17,8 +17,9 @@ module Skg.Lang.MyFolders
 import Skg.Lang.Content (contentView)
 import Skg.Lang.Language
 
-myView :: View
-myView = contentView `withFolders` [ unacknowledged, unacknowledgedByClaude ]
+-- | Whether a note of mine contains it, follows it or hides it.
+acknowledged :: Test
+acknowledged = anyOf (containers <> followers <> hiders) mine
 
 -- | Everything the note contains, recursively, that no note of mine
 -- contains, follows or hides: what I have yet to acknowledge, each
@@ -32,6 +33,5 @@ unacknowledgedByClaude :: Part
 unacknowledgedByClaude = userFolder "unacknowledged, by Claude" flat $
   recursively content `dropping` acknowledged `keeping` homedIn ["claude-public", "claude-private"]
 
--- | Whether a note of mine contains it, follows it or hides it.
-acknowledged :: Test
-acknowledged = anyOf (containers <> followers <> hiders) mine
+myView :: View
+myView = contentView `withFolders` [ unacknowledged, unacknowledgedByClaude ]

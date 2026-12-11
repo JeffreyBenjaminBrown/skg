@@ -58,16 +58,32 @@ import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 import Skg.Lang.Save
 
-data Rule = Rule
-  { outcome :: Outcome
-  , says    :: String
-  , judges  :: Judges
-  }
-
 data Outcome
   = Refuse   -- ^ the save does not happen
   | Warn     -- ^ it does, and the user is told
   deriving (Eq, Show)
+
+-- | What the view was drawn under, and what is in force now.
+data Session = Session
+  { restrictionDrawnUnder :: [Skgrepo]
+  , restrictionNow        :: [Skgrepo]
+  }
+
+-- | What a view's sentences imply.
+data Implied
+  = StandsWhereItCould
+    -- ^ A headline stands only where a sentence of the view could draw
+    -- one of its kind: a note in a part that draws notes, a value in
+    -- one that draws values, a folder where a sentence names it, once.
+  | MembersOnce
+    -- ^ A part's members name each note once.
+  | UnreadTextStands
+    -- ^ What no part reads stands as drawn: a write-protected note's
+    -- title and body, the IDs, the flags.
+  | ShowableAsLeft
+    -- ^ Some graph satisfies 'savedAsShown': no two parts ask the note
+    -- both to hide a child and to show it.
+  deriving (Eq, Show, Enum, Bounded)
 
 -- | What a rule can judge.
 data Judges
@@ -85,10 +101,10 @@ data Judges
   | Implied Implied
     -- ^ Said by the view; see 'byTheView'.
 
--- | What the view was drawn under, and what is in force now.
-data Session = Session
-  { restrictionDrawnUnder :: [Skgrepo]
-  , restrictionNow        :: [Skgrepo]
+data Rule = Rule
+  { outcome :: Outcome
+  , says    :: String
+  , judges  :: Judges
   }
 
 refuse, warn :: String -> Judges -> Rule
@@ -127,25 +143,12 @@ agreeOn f xs = case map f xs of
   [] -> True
   (y : ys) -> all (== y) ys
 
+asking :: (Request -> Bool) -> Headline -> Bool
+asking p = any p . asks
+
 --
 -- The rules
 --
-
--- | What a view's sentences imply.
-data Implied
-  = StandsWhereItCould
-    -- ^ A headline stands only where a sentence of the view could draw
-    -- one of its kind: a note in a part that draws notes, a value in
-    -- one that draws values, a folder where a sentence names it, once.
-  | MembersOnce
-    -- ^ A part's members name each note once.
-  | UnreadTextStands
-    -- ^ What no part reads stands as drawn: a write-protected note's
-    -- title and body, the IDs, the flags.
-  | ShowableAsLeft
-    -- ^ Some graph satisfies 'savedAsShown': no two parts ask the note
-    -- both to hide a child and to show it.
-  deriving (Eq, Show, Enum, Bounded)
 
 byTheView :: [Rule]
 byTheView =
@@ -232,6 +235,3 @@ sessionRules :: [Rule]
 sessionRules =
   [ refuse "The view was drawn under another skgrepo restriction; refresh it first." $
       ofTheSession (\s -> restrictionDrawnUnder s == restrictionNow s) ]
-
-asking :: (Request -> Bool) -> Headline -> Bool
-asking p = any p . asks

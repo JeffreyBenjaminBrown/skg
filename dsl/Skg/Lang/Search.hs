@@ -56,6 +56,20 @@ import Skg.Lang.Language
 -- Searches
 --
 
+-- | How a search reads its terms.
+data Reading
+  = Literally
+    -- ^ Each word, as typed; every one required.
+  | AsPatterns Bool
+    -- ^ Each word a regular expression; with the operators (AND, OR,
+    -- NOT, +, -, and quotes for phrases) if True.
+  | WithOperators
+    -- ^ Words as typed, combined by the operators.
+  | LiterallyThenAsPatterns
+    -- ^ The literal hits, then those the patterns (with operators)
+    -- find that the literal search did not: the default.
+  deriving (Eq, Show)
+
 -- | A search: its terms, how they are read, and how its hits are
 -- narrowed.
 data Search = Search
@@ -71,20 +85,6 @@ data Search = Search
   , narrowing       :: Relation -> Relation
   }
 
--- | How a search reads its terms.
-data Reading
-  = Literally
-    -- ^ Each word, as typed; every one required.
-  | AsPatterns Bool
-    -- ^ Each word a regular expression; with the operators (AND, OR,
-    -- NOT, +, -, and quotes for phrases) if True.
-  | WithOperators
-    -- ^ Words as typed, combined by the operators.
-  | LiterallyThenAsPatterns
-    -- ^ The literal hits, then those the patterns (with operators)
-    -- find that the literal search did not: the default.
-  deriving (Eq, Show)
-
 -- | The default search for TERMS: titles and aliases, read both
 -- ways, long titles left out, nothing narrowed.
 search :: String -> Search
@@ -95,14 +95,10 @@ search t = Search
 instance Narrowable Search where
   narrowed f s = s { narrowing = f . narrowing s }
 
--- | What S finds, from where it was asked: as a relation, so that its
--- narrowing reads like any other.
-hits :: Search -> Relation
-hits s = narrowing s found
-  where
-    found = relation ("found by " ++ show (terms s)) $ \_ ->
-      matching (wordsOf (terms s)) (inBodies s)
-        >>= fmap (map hitNote) . filterM (fmap not . leftOut s)
+-- | The words of a title or of terms: each run without whitespace that
+-- holds a letter or a digit. ("C++" is a word; a lone "-" is none.)
+wordsOf :: String -> [String]
+wordsOf = filter (any isAlphaNum) . words
 
 -- | Whether S leaves out a hit: found by its title (not an alias), and
 -- the title has at least 'longTitles' words more than the terms.
@@ -112,10 +108,14 @@ leftOut s h
   | otherwise = (\t -> length (wordsOf t) >= length (wordsOf (terms s)) + longTitles s)
                 <$> G.title (hitNote h)
 
--- | The words of a title or of terms: each run without whitespace that
--- holds a letter or a digit. ("C++" is a word; a lone "-" is none.)
-wordsOf :: String -> [String]
-wordsOf = filter (any isAlphaNum) . words
+-- | What S finds, from where it was asked: as a relation, so that its
+-- narrowing reads like any other.
+hits :: Search -> Relation
+hits s = narrowing s found
+  where
+    found = relation ("found by " ++ show (terms s)) $ \_ ->
+      matching (wordsOf (terms s)) (inBodies s)
+        >>= fmap (map hitNote) . filterM (fmap not . leftOut s)
 
 -- | What S answers when asked at the note POINT (if any): its hits,
 -- the roots of 'searchView', and the parts it asks to have drawn: the
@@ -159,6 +159,24 @@ searchView = view
 -- What a search asks first
 --
 
+-- | The interactive search's options.
+searchOptions :: [(Char, String)]
+searchOptions =
+  [ ('r', "regex"), ('b', "body"), ('t', "tantivy syntax")
+  , ('n', "title length threshold") ]
+
+-- | S, asking first whether to include over-private telescopes: only
+-- under a skgrepo restriction, and only if the index holds any.
+-- (With no restriction they are included, and the answer warns so.)
+privacy :: Search -> Ask Search
+privacy s = do
+  restricted <- isItSo UnderASkgrepoRestriction
+  indexed <- isItSo OverPrivateTextIndexed
+  include <- if restricted && indexed
+    then askOneOf "Over-private telescopes: " [("include", True), ("exclude", False)]
+    else pure True
+  pure s { overPrivateText = include }
+
 -- | C-c f m: the terms, and nothing else.
 defaultSearch :: Ask Search
 defaultSearch = askText "Search: " >>= privacy . search
@@ -180,24 +198,6 @@ interactiveSearch = do
         (False, False) -> Literally
     , inBodies = chose 'b'
     , longTitles = threshold }
-
--- | The interactive search's options.
-searchOptions :: [(Char, String)]
-searchOptions =
-  [ ('r', "regex"), ('b', "body"), ('t', "tantivy syntax")
-  , ('n', "title length threshold") ]
-
--- | S, asking first whether to include over-private telescopes: only
--- under a skgrepo restriction, and only if the index holds any.
--- (With no restriction they are included, and the answer warns so.)
-privacy :: Search -> Ask Search
-privacy s = do
-  restricted <- isItSo UnderASkgrepoRestriction
-  indexed <- isItSo OverPrivateTextIndexed
-  include <- if restricted && indexed
-    then askOneOf "Over-private telescopes: " [("include", True), ("exclude", False)]
-    else pure True
-  pure s { overPrivateText = include }
 
 --
 -- Searches a user might add

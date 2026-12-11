@@ -65,16 +65,6 @@ module Skg.Core.Query
 import Control.Applicative.Free (Ap, hoistAp, liftAp, runAp)
 import Control.Monad (filterM)
 
--- | A computation that may ask questions (of type 'q a' for any 'a')
--- before it returns its answer. Rules use it with 'q' set to
--- 'Skg.Core.Graph.Question'; 'Skg.Core.Graph' exports that as 'Q'.
-data Query q a
-  = Done a
-    -- ^ No more questions: here is the answer.
-  | Blocked (Batch q (Query q a))
-    -- ^ Waiting on a batch of questions; once they are answered, go
-    -- on with the 'Query' the batch builds from the answers.
-
 -- | Which graph a question asks.
 data Graph
   = Current
@@ -91,6 +81,25 @@ data Graph
     -- the view read, as the server's 'ChangedSinceRendered' check
     -- already does. A question the record cannot answer is an error.)
   deriving (Eq, Show)
+
+-- | A question, and the graph it asks.
+data Asked q x = Asked Graph (q x)
+
+-- | A batch of questions, and what to do with their answers: the free
+-- applicative functor over asked questions. Think of it as a list of
+-- questions in which each link also holds the function that will
+-- receive its answer, so that the answers keep their types.
+type Batch q = Ap (Asked q)
+
+-- | A computation that may ask questions (of type 'q a' for any 'a')
+-- before it returns its answer. Rules use it with 'q' set to
+-- 'Skg.Core.Graph.Question'; 'Skg.Core.Graph' exports that as 'Q'.
+data Query q a
+  = Done a
+    -- ^ No more questions: here is the answer.
+  | Blocked (Batch q (Query q a))
+    -- ^ Waiting on a batch of questions; once they are answered, go
+    -- on with the 'Query' the batch builds from the answers.
 
 -- | Ask one question of the current graph ('within' changes which).
 ask :: q a -> Query q a
@@ -140,14 +149,11 @@ countM p xs = length <$> filterM p xs
 concatMapM :: (a -> Query q [b]) -> [a] -> Query q [b]
 concatMapM f xs = concat <$> traverse f xs
 
--- | A batch of questions, and what to do with their answers: the free
--- applicative functor over asked questions. Think of it as a list of
--- questions in which each link also holds the function that will
--- receive its answer, so that the answers keep their types.
-type Batch q = Ap (Asked q)
-
--- | A question, and the graph it asks.
-data Asked q x = Asked Graph (q x)
+-- | Answer one batch. 'runAp' interprets the free applicative in any
+-- applicative M: for an engine whose M sends questions before it waits
+-- on answers, the batch costs one round trip.
+runBatch :: Applicative m => (forall x. Graph -> q x -> m x) -> Batch q a -> m a
+runBatch answer = runAp (\(Asked g question) -> answer g question)
 
 -- | Answer every question QUERY asks with ANSWER, one batch per round:
 -- 'runBatch' sees each round's questions all at once, so an engine can
@@ -155,9 +161,3 @@ data Asked q x = Asked Graph (q x)
 runQuery :: Monad m => (forall x. Graph -> q x -> m x) -> Query q a -> m a
 runQuery _ (Done a) = pure a
 runQuery answer (Blocked batch) = runBatch answer batch >>= runQuery answer
-
--- | Answer one batch. 'runAp' interprets the free applicative in any
--- applicative M: for an engine whose M sends questions before it waits
--- on answers, the batch costs one round trip.
-runBatch :: Applicative m => (forall x. Graph -> q x -> m x) -> Batch q a -> m a
-runBatch answer = runAp (\(Asked g question) -> answer g question)

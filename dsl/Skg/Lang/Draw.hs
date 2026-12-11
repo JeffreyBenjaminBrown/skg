@@ -28,9 +28,7 @@ import Skg.Core.Graph (Node (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 
--- | A drawn headline, and what stands under it.
-data Drawn = Drawn Line [Drawn]
-  deriving (Eq, Show)
+type Editability = Bool
 
 data Line
   = NoteLine Node Editability Bool  -- ^ a note: editable or not; claiming or not
@@ -38,27 +36,13 @@ data Line
   | ValueLine String Bool           -- ^ text, claiming or not
   deriving (Eq, Show)
 
-type Editability = Bool
+-- | A drawn headline, and what stands under it.
+data Drawn = Drawn Line [Drawn]
+  deriving (Eq, Show)
 
 -- | What the user asked for under which note: its gnid, and the name of
 -- the part asked for ('partName').
 type Requests = [(G.Gnid, String)]
-
--- | The view V drawn from ROOTS, with the parts REQUESTS asks for, at
--- most LIMIT notes made editable beyond the roots. The roots are
--- editable unless the view makes nothing editable (a search's).
-draw :: View -> Requests -> Int -> [Node] -> Q [Drawn]
-draw v requests limit roots = do
-  table <- grow v requests firstSeeds start
-  pure [ build table i | (i, _) <- zip [0 ..] roots ]
-  where
-    rootsEditable = case editingRule v of
-      NothingEditable -> False
-      OneOccurrencePerNote -> True
-    firstSeeds = [ Seed i (NoteLine r rootsEditable False) (rootContext rootsEditable r)
-                 | (i, r) <- zip [0 ..] roots ]
-    start = State { nextId = length roots, budget = limit
-                  , editableNotes = if rootsEditable then Set.fromList roots else Set.empty, lines' = Map.empty, prebuilt = Map.empty }
 
 -- | The drawn view as indented text, two spaces a level: for the tests.
 outline :: [Drawn] -> [String]
@@ -70,15 +54,50 @@ outline = concatMap (go 0)
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
 
 --
--- Growing, level by level
+-- Users' folders
 --
 
--- | A headline waiting to grow.
-data Seed = Seed
-  { seedId   :: Int
-  , seedLine :: Line
-  , context  :: Context
-  }
+leaf :: Node -> Drawn
+leaf n = Drawn (NoteLine n False False) []
+
+-- | The first parent, by content, of each note ROOT's content reaches,
+-- level by level, until all of WANTED are reached.
+firstParents :: Node -> Set.Set Node -> Q (Map.Map Node Node)
+firstParents start wanted = go (Set.singleton start) [start] Map.empty
+  where
+    go _ [] found = pure found
+    go seen frontier found
+      | Set.null (Set.difference wanted (Map.keysSet found)) = pure found
+      | otherwise = do
+          kidss <- traverse G.content frontier
+          let step' (s, nx, f) (p, ks) = foldl' (one p) (s, nx, f) ks
+              one p (s, nx, f) k
+                | Set.member k s = (s, nx, f)
+                | otherwise = (Set.insert k s, k : nx, Map.insert k p f)
+              (seen', next, found') = foldl' step' (seen, [], found) (zip frontier kidss)
+          go seen' (reverse next) found'
+
+-- | Paths as a forest, a shared beginning drawn once.
+trie :: [[Node]] -> [Drawn]
+trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths, y == x ])
+             | x <- nub [ x | (x : _) <- paths ] ]
+
+-- | What a user's folder holds: the notes R finds from H, drawn in
+-- SHAPE, write-protected.
+drawnBy :: Shape -> Rel -> Here -> Q [Drawn]
+drawnBy Flat r h = map leaf <$> relFn r h
+drawnBy InContext r h = do
+  hits <- relFn r h
+  parents <- firstParents (this h) (Set.fromList hits)
+  let path x = reverse (takeWhile (/= this h) (up x))
+      up y = y : maybe [] up (Map.lookup y parents)
+      reached = [ path x | x <- hits, Map.member x parents ]
+      alone = [ x | x <- hits, not (Map.member x parents), x /= this h ]
+  pure (trie reached ++ map leaf alone)
+
+--
+-- What grows
+--
 
 -- | Where a headline stands.
 data Context = Context
@@ -89,6 +108,13 @@ data Context = Context
   , above      :: [Node]          -- ^ the notes above it, nearest first
   , folderDef  :: Maybe Folder    -- ^ for a folder, the folder
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
+  }
+
+-- | A headline waiting to grow.
+data Seed = Seed
+  { seedId   :: Int
+  , seedLine :: Line
+  , context  :: Context
   }
 
 rootContext :: Bool -> Node -> Context
@@ -111,17 +137,6 @@ data Child = Child
   , wantsEditable :: Bool
   , drawnWhole    :: Maybe Drawn
   }
-
-grow :: View -> Requests -> [Seed] -> State -> Q State
-grow _ _ [] st = pure st
-grow v requests seeds st = do
-  childrens <- traverse (childrenOf v requests) seeds
-  let (st', next) = foldl' place (st, []) (zip seeds childrens)
-  grow v requests (reverse next) st'
-  where
-    place (s, next) (seed, kids) =
-      let (s', placed, seeds') = foldl' (placeChild (editingRule v)) (s, [], next) kids
-      in (s' { lines' = Map.insert (seedId seed) (seedLine seed, reverse placed) (lines' s') }, seeds')
 
 -- | Number one child; decide whether it is editable; queue it to grow.
 placeChild :: Editing -> (State, [Int], [Seed]) -> Child -> (State, [Int], [Seed])
@@ -155,6 +170,35 @@ build st i = case Map.lookup i (prebuilt st) of
 -- One headline's step
 --
 
+-- | The parts of the most specific sentence that fits these kinds.
+partsFor :: View -> [Kind] -> [Part]
+partsFor v ks = case sortOn (Down . specificity . fst)
+                            [ (p, parts) | Sentence p parts <- sentences v, fits p ks ] of
+  ((_, parts) : _) -> parts
+  [] -> []
+
+minDepth :: Maybe Int -> Maybe Int -> Maybe Int
+minDepth (Just a) (Just b) = Just (min a b)
+minDepth a Nothing = a
+minDepth Nothing b = b
+
+-- | A note's headline, standing under the headline at CTX.
+noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Node -> Child
+noteChild ctx claimsIt asksEditable inChain limit m = Child
+  { childLine = NoteLine m False claimsIt
+  , childContext = Context
+      { kinds = NoteKind : kinds ctx
+      , here = Here m (case kinds ctx of
+                         (FolderKind _ : _) -> Just (this (here ctx))
+                         _ -> theNote (here ctx))
+      , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
+      , chain = inChain
+      , above = this (here ctx) : above ctx
+      , folderDef = Nothing
+      , isEditable = False }
+  , wantsEditable = asksEditable && isEditable ctx
+  , drawnWhole = Nothing }
+
 -- | What stands under the headline SEED, by its sentence.
 childrenOf :: View -> Requests -> Seed -> Q [Child]
 childrenOf v requests seed = case seedLine seed of
@@ -169,13 +213,6 @@ childrenOf v requests seed = case seedLine seed of
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (here ctx)
   _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (kinds ctx))
   where ctx = context seed
-
--- | The parts of the most specific sentence that fits these kinds.
-partsFor :: View -> [Kind] -> [Part]
-partsFor v ks = case sortOn (Down . specificity . fst)
-                            [ (p, parts) | Sentence p parts <- sentences v, fits p ks ] of
-  ((_, parts) : _) -> parts
-  [] -> []
 
 -- | What one part draws under the headline standing at CTX.
 partChildren :: View -> Requests -> Context -> Part -> Q [Child]
@@ -206,66 +243,33 @@ partChildren v requests ctx p
       pure [ c | not (null inside) ]
     nonEmpty cs = pure cs
 
--- | A note's headline, standing under the headline at CTX.
-noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Node -> Child
-noteChild ctx claimsIt asksEditable inChain limit m = Child
-  { childLine = NoteLine m False claimsIt
-  , childContext = Context
-      { kinds = NoteKind : kinds ctx
-      , here = Here m (case kinds ctx of
-                         (FolderKind _ : _) -> Just (this (here ctx))
-                         _ -> theNote (here ctx))
-      , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
-      , chain = inChain
-      , above = this (here ctx) : above ctx
-      , folderDef = Nothing
-      , isEditable = False }
-  , wantsEditable = asksEditable && isEditable ctx
-  , drawnWhole = Nothing }
-
-minDepth :: Maybe Int -> Maybe Int -> Maybe Int
-minDepth (Just a) (Just b) = Just (min a b)
-minDepth a Nothing = a
-minDepth Nothing b = b
-
 --
--- Users' folders
+-- Growing, level by level
 --
 
--- | What a user's folder holds: the notes R finds from H, drawn in
--- SHAPE, write-protected.
-drawnBy :: Shape -> Rel -> Here -> Q [Drawn]
-drawnBy Flat r h = map leaf <$> relFn r h
-drawnBy InContext r h = do
-  hits <- relFn r h
-  parents <- firstParents (this h) (Set.fromList hits)
-  let path x = reverse (takeWhile (/= this h) (up x))
-      up y = y : maybe [] up (Map.lookup y parents)
-      reached = [ path x | x <- hits, Map.member x parents ]
-      alone = [ x | x <- hits, not (Map.member x parents), x /= this h ]
-  pure (trie reached ++ map leaf alone)
-
-leaf :: Node -> Drawn
-leaf n = Drawn (NoteLine n False False) []
-
--- | The first parent, by content, of each note ROOT's content reaches,
--- level by level, until all of WANTED are reached.
-firstParents :: Node -> Set.Set Node -> Q (Map.Map Node Node)
-firstParents start wanted = go (Set.singleton start) [start] Map.empty
+grow :: View -> Requests -> [Seed] -> State -> Q State
+grow _ _ [] st = pure st
+grow v requests seeds st = do
+  childrens <- traverse (childrenOf v requests) seeds
+  let (st', next) = foldl' place (st, []) (zip seeds childrens)
+  grow v requests (reverse next) st'
   where
-    go _ [] found = pure found
-    go seen frontier found
-      | Set.null (Set.difference wanted (Map.keysSet found)) = pure found
-      | otherwise = do
-          kidss <- traverse G.content frontier
-          let step' (s, nx, f) (p, ks) = foldl' (one p) (s, nx, f) ks
-              one p (s, nx, f) k
-                | Set.member k s = (s, nx, f)
-                | otherwise = (Set.insert k s, k : nx, Map.insert k p f)
-              (seen', next, found') = foldl' step' (seen, [], found) (zip frontier kidss)
-          go seen' (reverse next) found'
+    place (s, next) (seed, kids) =
+      let (s', placed, seeds') = foldl' (placeChild (editingRule v)) (s, [], next) kids
+      in (s' { lines' = Map.insert (seedId seed) (seedLine seed, reverse placed) (lines' s') }, seeds')
 
--- | Paths as a forest, a shared beginning drawn once.
-trie :: [[Node]] -> [Drawn]
-trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths, y == x ])
-             | x <- nub [ x | (x : _) <- paths ] ]
+-- | The view V drawn from ROOTS, with the parts REQUESTS asks for, at
+-- most LIMIT notes made editable beyond the roots. The roots are
+-- editable unless the view makes nothing editable (a search's).
+draw :: View -> Requests -> Int -> [Node] -> Q [Drawn]
+draw v requests limit roots = do
+  table <- grow v requests firstSeeds start
+  pure [ build table i | (i, _) <- zip [0 ..] roots ]
+  where
+    rootsEditable = case editingRule v of
+      NothingEditable -> False
+      OneOccurrencePerNote -> True
+    firstSeeds = [ Seed i (NoteLine r rootsEditable False) (rootContext rootsEditable r)
+                 | (i, r) <- zip [0 ..] roots ]
+    start = State { nextId = length roots, budget = limit
+                  , editableNotes = if rootsEditable then Set.fromList roots else Set.empty, lines' = Map.empty, prebuilt = Map.empty }

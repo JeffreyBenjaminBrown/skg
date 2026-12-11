@@ -16,13 +16,13 @@ library
     Skg.Core.Memory
     Skg.Lang.Language
     Skg.Lang.Ask
-    Skg.Lang.Search
+    Skg.Lang.Draw
     Skg.Lang.Save
     Skg.Lang.Refresh
     Skg.Lang.Rules
     Skg.Lang.Content
     Skg.Lang.MyFolders
-    Skg.Lang.Draw
+    Skg.Lang.Search
 
 -- Runs the domains against a graph held in memory ('Skg.Core.Memory'):
 -- cabal test.
