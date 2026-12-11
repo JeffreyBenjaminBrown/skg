@@ -256,7 +256,7 @@ partChildren v requests ctx p
       Notes r -> map (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
                    <$> relFn r (sited ctx)
       Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (sited ctx)
-      Values _ f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
+      Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
                       <$> maybe (pure []) f (nearestAncestorGnode (sited ctx))
       AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
     valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }

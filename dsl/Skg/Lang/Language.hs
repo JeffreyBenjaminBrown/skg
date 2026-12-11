@@ -81,6 +81,8 @@
 -- * What a vnode can show ('Vnode'): a gnode, a folder, or a value.
 --   Folders are the one kind a user adds to ('IsFolder'). No sentence
 --   can be about a value: an alias has nothing under it.
+-- * What a sentence can be about ('Pattern'): every note, a root, a
+--   member of some folders, or a folder itself.
 -- * The two editing rules ('Editing').
 -- * The two shapes of a user's folder ('Shape'). 'inContext' always
 --   follows content, by the first path found.
@@ -145,7 +147,6 @@ module Skg.Lang.Language
   , List (..)
   , Window (..)
   , Part (..)
-  , partName
   , onRequest
   , whenever
   , unlessEmpty
@@ -160,7 +161,6 @@ module Skg.Lang.Language
   , Narrowable (..)
   , relOf
   , relate
-  , relationName
   , relation
   , content
   , containers
@@ -198,6 +198,8 @@ module Skg.Lang.Language
   , inContext
     -- * Sentences
   , Pattern (..)
+  , specificity
+  , fits
   , note
   , root
   , Folders (..)
@@ -304,13 +306,10 @@ rootShowing g = SitedVnode (GnodeVnode g) Nothing
 showingUnder :: Gnode -> SitedVnode -> SitedVnode
 showingUnder g v = SitedVnode (GnodeVnode g) (Just v)
 
--- | A way from a vnode to a list of gnodes, by name: "content" leads
--- from a note to what it contains. ('Relation', below, makes one
--- usable in a view.)
-data Rel = Rel
-  { relName :: String
-  , relFn   :: SitedVnode -> Q [Gnode]
-  }
+-- | A way from a vnode to a list of gnodes: 'content' leads from a
+-- note to what it contains. ('Relation', below, makes one usable in a
+-- view.)
+newtype Rel = Rel { relFn :: SitedVnode -> Q [Gnode] }
 
 --
 -- Parts
@@ -323,9 +322,9 @@ data Shape = Flat | InContext
 
 -- | What a folder holds.
 data Members
-  = BySentence              -- ^ what the view says stands under this folder ('folder')
-  | Listed Rel              -- ^ the notes a 'Rel' reaches, each drawn as the view draws a note
-  | Found Shape Rel         -- ^ a user's folder: what a 'Rel' finds, drawn whole, in a 'Shape'
+  = BySentence      -- ^ what the view says stands under this folder ('folder')
+  | Listed Rel      -- ^ the notes a 'Rel' reaches, each drawn as the view draws a note
+  | Found Shape Rel -- ^ a user's folder: what a 'Rel' finds, drawn whole, in a 'Shape'
 
 -- | A folder as a part draws it: which folder, and what it holds.
 data FolderDef = FolderDef
@@ -338,7 +337,7 @@ data Draws
   = Notes Rel              -- ^ the notes a 'Rel' reaches, each a headline
   | Chain Rel              -- ^ the same, each holding what the 'Rel' reaches from it, and so on ('chainOf')
   | AFolder FolderDef      -- ^ a folder
-  | Values String (Gnode -> Q [String])  -- ^ text that is no note, such as aliases
+  | Values (Gnode -> Q [String])  -- ^ text that is no note, such as aliases
 
 -- | When a part is drawn.
 data Appears
@@ -396,22 +395,13 @@ part :: Draws -> Part
 part d = Part { draws = d, readBack = Nothing, appears = Always
               , editableHere = False, depthLimit = Nothing, cutFollows = False }
 
--- | A part's name, for reading only: its folder's title, or its
--- relation's name. Nothing is matched by it.
-partName :: Part -> String
-partName p = case draws p of
-  Notes r -> relName r
-  Chain r -> "chain of " ++ relName r
-  AFolder d -> titleOf (whichFolder d)
-  Values name _ -> name
-
 -- | P, a folder, drawn only when the user asks for it under the
 -- headline. A request names the folder, so only a folder can be asked
 -- for: any other part is refused.
 onRequest :: Part -> Part
 onRequest p = case draws p of
   AFolder _ -> p { appears = OnRequest }
-  _ -> error ("onRequest: only a folder can be asked for, not " ++ partName p)
+  _ -> error "onRequest: only a folder can be asked for"
 
 -- | P, drawn when TEST holds of the vnode it is drawn under.
 whenever :: Part -> (SitedVnode -> Q Bool) -> Part
@@ -493,58 +483,54 @@ relOf :: Relation -> Rel
 relOf p = case draws p of
   Notes r -> r
   Chain r -> r
-  _ -> Rel (partName p) (const (pure []))
+  _ -> Rel (const (pure []))
 
 -- | What R reaches from V.
 relate :: Relation -> SitedVnode -> Q [Gnode]
 relate = relFn . relOf
 
--- | The relation of this name, reaching what F does from a vnode.
-fromRel :: String -> (SitedVnode -> Q [Gnode]) -> Relation
-fromRel name f = part (Notes (Rel name f))
-
--- | A relation's name, for reading only: nothing is matched by it.
-relationName :: Relation -> String
-relationName = relName . relOf
+-- | The relation reaching what F does from a vnode.
+fromRel :: (SitedVnode -> Q [Gnode]) -> Relation
+fromRel f = part (Notes (Rel f))
 
 -- | Both, each note once, A's first.
 instance Semigroup Part where
   (<>) :: Part -> Part -> Part
-  a <> b = fromRel (relationName a ++ " and " ++ relationName b)
-                   (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
+  a <> b = fromRel
+    (\h -> (\xs ys -> nub (xs ++ ys)) <$> relate a h <*> relate b h)
 
 -- | A relation of one gnode, read from the gnode at the vnode
 -- ('nearestAncestorGnode').
-relation :: String -> (Gnode -> Q [Gnode]) -> Relation
-relation name f = fromRel name (maybe (pure []) f . nearestAncestorGnode)
+relation :: (Gnode -> Q [Gnode]) -> Relation
+relation f = fromRel (maybe (pure []) f . nearestAncestorGnode)
 
 -- | The graph's relations, by their usual names. 'content', 'hidden'
 -- and 'followees' are lists the note stores, so each is also a window
 -- ('Listed'); the rest are relations only.
 content :: Listed r => r
-content    = listed Content (relation "content" G.content)
+content    = listed Content (relation G.content)
 containers :: Relation
-containers = relation "containers" G.containers
+containers = relation G.containers
 mentions :: Relation
-mentions   = relation "mentions"   G.mentions
+mentions   = relation G.mentions
 mentioners :: Relation
-mentioners = relation "mentioners" G.mentioners
+mentioners = relation G.mentioners
 hidden :: Listed r => r
-hidden     = listed Hidden (relation "hidden" G.hides)
+hidden     = listed Hidden (relation G.hides)
 hiders :: Relation
-hiders     = relation "hiders"     G.hiders
+hiders     = relation G.hiders
 followees :: Listed r => r
-followees  = listed Followees (relation "followees" G.follows)
+followees  = listed Followees (relation G.follows)
 followers :: Relation
-followers  = relation "followers"  G.followers
+followers  = relation G.followers
 
 -- | The gnode at the vnode ('nearestAncestorGnode').
 itself :: Relation
-itself = fromRel "itself" (pure . maybeToList . nearestAncestorGnode)
+itself = fromRel (pure . maybeToList . nearestAncestorGnode)
 
 -- | 'minus', on relations only.
 minusRel :: Relation -> Relation -> Relation
-minusRel a b = fromRel (relationName a ++ " minus " ++ relationName b)
+minusRel a b = fromRel
   (\h -> (\xs ys -> filter (`notElem` ys) xs) <$> relate a h <*> relate b h)
 
 -- | What A reaches and B does not.
@@ -553,7 +539,7 @@ minus a b = narrowed (`minusRel` b) a
 
 -- | 'within', on relations only.
 withinRel :: Relation -> Relation -> Relation
-withinRel a b = fromRel (relationName a ++ " within " ++ relationName b)
+withinRel a b = fromRel
   (\h -> (\xs ys -> filter (`elem` ys) xs) <$> relate a h <*> relate b h)
 
 -- | What A reaches and B reaches too, in A's order.
@@ -562,7 +548,7 @@ within a b = narrowed (`withinRel` b) a
 
 -- | 'keeping', on relations only.
 keepingRel :: Relation -> (Gnode -> Q Bool) -> Relation
-keepingRel r t = fromRel (relationName r ++ ", kept") (\h -> relate r h >>= filterM t)
+keepingRel r t = fromRel (\h -> relate r h >>= filterM t)
 
 -- | What R reaches that passes TEST.
 keeping :: Narrowable r => r -> (Gnode -> Q Bool) -> r
@@ -570,8 +556,7 @@ keeping r t = narrowed (`keepingRel` t) r
 
 -- | 'dropping', on relations only.
 droppingRel :: Relation -> (Gnode -> Q Bool) -> Relation
-droppingRel r t = fromRel (relationName r ++ ", some dropped")
-  (\h -> relate r h >>= filterM (fmap not . t))
+droppingRel r t = fromRel (\h -> relate r h >>= filterM (fmap not . t))
 
 -- | What R reaches that fails TEST.
 dropping :: Narrowable r => r -> (Gnode -> Q Bool) -> r
@@ -580,7 +565,7 @@ dropping r t = narrowed (`droppingRel` t) r
 -- | What R reaches from each note S reaches, each once:
 -- 'content `ofEach` followers' is the followers' content.
 ofEach :: Relation -> Relation -> Relation
-ofEach r s = fromRel (relationName r ++ " of each of " ++ relationName s)
+ofEach r s = fromRel
   (\v -> relate s v >>= fmap nub . concatMapM (\x -> relate r (x `showingUnder` v)))
 
 infixl 8 `ofEach`
@@ -592,8 +577,7 @@ infixl 7 `minus`, `within`, `keeping`, `dropping`
 -- its note 2). This is how a sentence reads a vnode's relatives, under
 -- a folder or a note alike.
 fromAncestor :: Int -> Relation -> Relation
-fromAncestor n r = fromRel (relationName r ++ " from ancestor " ++ show n)
-  (maybe (pure []) (relate r) . ancestor n)
+fromAncestor n r = fromRel (maybe (pure []) (relate r) . ancestor n)
 
 -- | The gnodes R reaches from V, level by level (each level's questions
 -- asked together), each once, at most LIMIT levels out. Each is read
@@ -613,12 +597,11 @@ levels r v limit0 = go limit0 Set.empty [v] []
 -- each once, nearest first. The start is among them only if R leads
 -- back to it.
 recursively :: Relation -> Relation
-recursively r = fromRel ("all " ++ relationName r) (\v -> levels r v Nothing)
+recursively r = fromRel (\v -> levels r v Nothing)
 
 -- | As 'recursively', at most K steps out.
 upTo :: Int -> Relation -> Relation
-upTo k r = fromRel (relationName r ++ ", up to " ++ show k ++ " steps")
-                   (\v -> levels r v (Just k))
+upTo k r = fromRel (\v -> levels r v (Just k))
 
 -- | The notes R reaches, each holding what R reaches from it, and so
 -- on, a note never under itself: the containerward chain is
@@ -631,21 +614,21 @@ chainOf r = part (Chain (relOf r))
 --
 
 -- | Text that is no note, one headline each.
-values :: String -> (Gnode -> Q [String]) -> Part
-values name f = part (Values name f)
+values :: (Gnode -> Q [String]) -> Part
+values f = part (Values f)
 
 -- | The note's aliases.
 aliases :: Listed r => r
-aliases = listed Aliases (values "aliases" G.aliases)
+aliases = listed Aliases (values G.aliases)
 
 -- | The note's IDs other than its primary one (which a note gains when
 -- it acquires another by a merge).
 ids :: Part
-ids = values "ids" G.extraIds
+ids = values G.extraIds
 
 -- | The note's flags.
 flags :: Part
-flags = values "flags" G.flags
+flags = values G.flags
 
 --
 -- Tests
@@ -703,21 +686,40 @@ inContext = InContext
 --
 
 -- | Which vnodes a sentence is about, by what they and their ancestors
--- show. Where two sentences fit a vnode, the more specific one speaks
--- for it.
-data Pattern = Pattern
-  { patternName :: String
-  , specificity :: Int
-  , fits        :: SitedVnode -> Bool
-  }
+-- show ('fits'). Where two sentences fit a vnode, the more specific one
+-- speaks for it ('specificity').
+data Pattern
+  = AnyNote               -- ^ every vnode that shows a gnode ('note')
+  | Root                  -- ^ a root of the view ('root')
+  | MemberOf [Folder]     -- ^ a vnode showing a gnode, under one of these folders ('memberOf')
+  | FolderItself Folder   -- ^ a folder's own vnode (a folder as a subject: 'Subject')
+  deriving (Eq, Show)
+
+-- | How specific P is: of the sentences that fit a vnode, the one
+-- whose pattern is most specific speaks for it.
+specificity :: Pattern -> Int
+specificity p = case p of
+  AnyNote -> 0
+  Root -> 1
+  FolderItself _ -> 1
+  MemberOf _ -> 2
+
+-- | Whether P is about V.
+fits :: Pattern -> SitedVnode -> Bool
+fits p v = case p of
+  AnyNote -> showsGnode
+  Root -> showsGnode && isNothing (parent v)
+  MemberOf fs -> showsGnode && any (\f -> fmap vnode (ancestor 1 v) == Just (FolderVnode f)) fs
+  FolderItself f -> vnode v == FolderVnode f
+  where showsGnode = isJust (gnodeOf (vnode v))
 
 -- | Every vnode that shows a gnode.
 note :: Pattern
-note = Pattern "note" 0 (isJust . gnodeOf . vnode)
+note = AnyNote
 
 -- | A vnode that shows a gnode and has no parent: a root of the view.
 root :: Pattern
-root = Pattern "root" 1 (\v -> isJust (gnodeOf (vnode v)) && isNothing (parent v))
+root = Root
 
 -- | One folder, or several.
 class Folders fs where
@@ -736,14 +738,10 @@ instance Folders [Part] where
 -- | A vnode that shows a gnode, whose parent (ancestor 1) is one of
 -- FOLDERS.
 memberOf :: Folders fs => fs -> Pattern
-memberOf fs = Pattern ("member of " ++ unwords (map titleOf these)) 2 fit
-  where
-    these = foldersIn fs
-    fit v = isJust (gnodeOf (vnode v))
-            && any (\f -> fmap vnode (ancestor 1 v) == Just (FolderVnode f)) these
+memberOf fs = MemberOf (foldersIn fs)
 
 -- | What a sentence can be about: a 'Pattern', or a folder, meaning
--- every headline of that folder.
+-- every headline of that folder. A part that is no folder is refused.
 class Subject s where
   pattern :: s -> Pattern
 
@@ -754,8 +752,8 @@ instance Subject Pattern where
 instance Subject Part where
   pattern :: Part -> Pattern
   pattern p = case draws p of
-    AFolder d -> Pattern (titleOf (whichFolder d)) 1 ((== FolderVnode (whichFolder d)) . vnode)
-    _ -> Pattern (partName p) 1 (const False)
+    AFolder d -> FolderItself (whichFolder d)
+    _ -> error "(==>): a sentence's subject must be a pattern or a folder"
 
 -- | What stands under a kind of headline: its parts, in order.
 data Sentence = Sentence Pattern [Part]
@@ -812,6 +810,6 @@ infixl 0 `editing`
 withFolders :: View -> [Part] -> View
 withFolders v fs = v { sentences = map add (sentences v) ++ ownSentences }
   where
-    add (Sentence p parts) | patternName p == "note" = Sentence p (parts ++ map onRequest fs)
+    add (Sentence p parts) | p == note = Sentence p (parts ++ map onRequest fs)
     add s = s
     ownSentences = []

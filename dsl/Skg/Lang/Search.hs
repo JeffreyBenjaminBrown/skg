@@ -115,7 +115,7 @@ leftOut s h
 hits :: Search -> Relation
 hits s = narrowing s found
   where
-    found = relation ("found by " ++ show (terms s)) $ \_ ->
+    found = relation $ \_ ->
       matching (wordsOf (terms s)) (inBodies s)
         >>= fmap (map hitNote) . filterM (fmap not . leftOut s)
 
