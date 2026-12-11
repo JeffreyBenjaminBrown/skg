@@ -51,9 +51,9 @@ descendants :: Int -> Drawn -> [Drawn]
 descendants 0 d = [d]
 descendants n (Drawn _ kids) = concatMap (descendants (n - 1)) kids
 
--- | What the user asked for under which note: its gnid, and the name of
--- the part asked for ('partName').
-type Requests = [(G.Gnid, String)]
+-- | What the user asked for under which note: its gnid, and the folder
+-- asked for ('onRequest').
+type Requests = [(G.Gnid, Folder)]
 
 -- | The drawn view as indented text, two spaces a level: for the tests.
 outline :: [Drawn] -> [String]
@@ -245,7 +245,9 @@ partChildren v requests ctx p
   | otherwise = case appears p of
       Always -> drawnHere
       OnRequest
-        | (maybe "" G.gnid (nearestAncestorGnode (sited ctx)), partName p) `elem` requests -> drawnHere
+        | AFolder d <- draws p
+        , Just g <- nearestAncestorGnode (sited ctx)
+        , (G.gnid g, whichFolder d) `elem` requests -> drawnHere
         | otherwise -> pure []
       Whenever test -> test (sited ctx) >>= \ok -> if ok then drawnHere else pure []
       UnlessEmpty -> drawnHere >>= nonEmpty

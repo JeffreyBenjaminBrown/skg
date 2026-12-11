@@ -148,7 +148,7 @@ data Request
   | StripAttribution
   | RecordIn Skgrepo        -- ^ record its membership in its parent's list here
   | MakeEditable            -- ^ a view request: draw this occurrence editable
-  | ShowPart String         -- ^ a view request: draw the part of this name ('onRequest')
+  | ShowFolder Folder       -- ^ a view request: draw this folder ('onRequest')
   deriving (Eq, Show)
 
 -- | A vnode as the user leaves it in the buffer, before the save.
@@ -203,7 +203,7 @@ meaning n r = case r of
   StripAttribution -> [AttributionStripped n]
   RecordIn _ -> []
   MakeEditable -> []
-  ShowPart _ -> []
+  ShowFolder _ -> []
 
 --
 -- Policy

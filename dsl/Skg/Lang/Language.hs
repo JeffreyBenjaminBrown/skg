@@ -64,9 +64,9 @@
 --   says, read from whichever ancestors it names ('fromAncestor').
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
--- * How a request is matched: by the note's gnid and the part's name
---   ('partName'), so it holds at every occurrence of the note, and two
---   parts of one name answer one request.
+-- * How a request is matched: by the note's gnid and the folder
+--   ('Folder'), so it holds at every occurrence of the note. Only a
+--   folder can be asked for ('onRequest').
 -- * How 'unlessEmpty' decides a folder is empty: by working out what
 --   it would hold, one level down.
 -- * That a user's folder ('userFolder') is drawn whole by its shape:
@@ -396,7 +396,8 @@ part :: Draws -> Part
 part d = Part { draws = d, readBack = Nothing, appears = Always
               , editableHere = False, depthLimit = Nothing, cutFollows = False }
 
--- | The name a request for a part uses: its folder's, or its relation's.
+-- | A part's name, for reading only: its folder's title, or its
+-- relation's name. Nothing is matched by it.
 partName :: Part -> String
 partName p = case draws p of
   Notes r -> relName r
@@ -404,9 +405,13 @@ partName p = case draws p of
   AFolder d -> titleOf (whichFolder d)
   Values name _ -> name
 
--- | P, drawn only when the user asks for it under the headline.
+-- | P, a folder, drawn only when the user asks for it under the
+-- headline. A request names the folder, so only a folder can be asked
+-- for: any other part is refused.
 onRequest :: Part -> Part
-onRequest p = p { appears = OnRequest }
+onRequest p = case draws p of
+  AFolder _ -> p { appears = OnRequest }
+  _ -> error ("onRequest: only a folder can be asked for, not " ++ partName p)
 
 -- | P, drawn when TEST holds of the vnode it is drawn under.
 whenever :: Part -> (SitedVnode -> Q Bool) -> Part
@@ -498,7 +503,7 @@ relate = relFn . relOf
 fromRel :: String -> (SitedVnode -> Q [Gnode]) -> Relation
 fromRel name f = part (Notes (Rel name f))
 
--- | A relation's name: what a request for it uses ('partName').
+-- | A relation's name, for reading only: nothing is matched by it.
 relationName :: Relation -> String
 relationName = relName . relOf
 

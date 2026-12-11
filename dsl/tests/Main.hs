@@ -11,10 +11,10 @@ import System.IO (BufferMode (..), hSetBuffering, stdout)
 import Skg.Core.Graph
 import Skg.Core.Memory
 import qualified Skg.Lang.Ask as A
-import Skg.Lang.Content (contentView)
+import Skg.Lang.Content (ContentFolder (..), contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
-import Skg.Lang.MyFolders (myView)
+import Skg.Lang.MyFolders (MyFolder (..), myView)
 import qualified Skg.Lang.SaveMayNot as R
 import qualified Skg.Lang.Save as LS
 import qualified Skg.Lang.Search as S
@@ -171,7 +171,7 @@ checks =
   [ ( "the content view, drawn afresh, nothing asked for"
     , viewOutline [] == languageDrawn )
   , ( "folders asked for, and a user's folder in context"
-    , viewOutline [ ("2", "mirrored content"), ("4", "containers"), ("1", "unacknowledged") ]
+    , viewOutline [ ("2", L.Folder MirroredContent), ("4", L.Folder ContainersFolder), ("1", L.Folder Unacknowledged) ]
         == languageAsked )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )

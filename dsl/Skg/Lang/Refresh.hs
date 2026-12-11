@@ -30,7 +30,6 @@ module Skg.Lang.Refresh
 
 import Skg.Core.Graph (Gnode (..))
 import Skg.Lang.Draw (Drawn (..), Line (..), Requests)
-import Skg.Lang.Language (titleOf)
 
 -- | What a refresh keeps of the buffer.
 data Kept
@@ -79,5 +78,5 @@ asked = concatMap (go Nothing)
   where
     go above (Drawn line kids) = case line of
       NoteLine (Gnode g) _ _ -> concatMap (go (Just g)) kids
-      FolderLine f -> [ (g, titleOf f) | Just g <- [above] ] ++ concatMap (go above) kids
+      FolderLine f -> [ (g, f) | Just g <- [above] ] ++ concatMap (go above) kids
       ValueLine _ _ -> []
