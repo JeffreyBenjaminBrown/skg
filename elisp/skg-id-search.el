@@ -28,6 +28,9 @@
 ;;; the headline a message names by its viewnode ID. Requesting the
 ;;; view is 'skg-request-single-root-content-view.el's
 ;;; ('skg-request-single-root-content-view-from-id').
+;;; An [[id:..]] link in any Org buffer, not only a view, goes to its
+;;; node when Org itself does not know the ID
+;;; ('skg--org-id-open-or-skg', around Org's 'org-id-open').
 ;;;
 ;;; Also here: 'skg-replace-links-with-labels', used by
 ;;; 'skg-search-make-link.el'. The linkstack, which pushes and pastes
@@ -40,6 +43,7 @@
 
 (require 'cl-lib)
 (require 'subr-x)
+(require 'org-id)
 (require 'skg-buffer)
 (require 'skg-metadata)
 (require 'skg-request-single-root-content-view)
@@ -284,6 +288,41 @@ A blank ID sends nothing. Return non-nil exactly when it sent a request."
     (skg-request-single-root-content-view-from-id
      gnid nil nil nil nil (unless as-root 'most-focused))
     t))
+
+;; Following an [[id:..]] link from any Org buffer
+
+(defun skg--org-knows-id-p (id)
+  "Whether Org can find ID itself: its ID database names a file for
+it, or a heading of the current buffer has it as its ID property."
+  (unless org-id-locations (org-id-locations-load))
+  (or (and (hash-table-p org-id-locations)
+           (gethash id org-id-locations))
+      (and (derived-mode-p 'org-mode)
+           (org-find-entry-with-id id))))
+
+(defun skg--org-id-open-or-skg (open link &rest args)
+  "Around `org-id-open' (OPEN, given LINK and ARGS): follow an
+[[id:..]] link as Org does when Org knows the ID (`skg--org-knows-id-p'),
+and otherwise, once `skg-client-init' has run, as a skg link: go to
+the node, as `skg-goto-by-id' does. So an id: link to a skg node can
+be followed (C-c C-o, or a click) from any Org buffer. A link's
+\"::SEARCH\" suffix is ignored for a skg node."
+  (let (( id (if (string-match "::" link)
+                 (substring link 0 (match-beginning 0))
+               link) ))
+    (if (or (null skg-config-file-path)
+            (skg--org-knows-id-p id))
+        (apply open link args)
+      (skg-goto-by-id id))))
+
+(advice-add 'org-id-open :around #'skg--org-id-open-or-skg)
+
+(defun skg-id-search-unload-function ()
+  "Take `skg--org-id-open-or-skg' off `org-id-open' when this feature
+is unloaded (as `skg-reload' does), so that no advice outlives its
+function; return nil, so the rest of the unload proceeds."
+  (advice-remove 'org-id-open #'skg--org-id-open-or-skg)
+  nil)
 
 (defun skg-goto-by-id-as-root (gnid)
   "Open a view rooted at the node ID, prompting when called

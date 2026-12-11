@@ -893,3 +893,50 @@ root, where C-c g i asks for the most focused occurrence."
     (should (equal (nreverse calls) '(("abc" . nil) ("abc" . most-focused))))
     (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c g I"))
                 'skg-goto-by-id-as-root))))
+
+;; Following an [[id:..]] link from an ordinary Org buffer
+
+(defmacro test-skg--following-id-link (buffer-text config link &rest body)
+  "Follow LINK with `org-id-open' in an Org buffer of BUFFER-TEXT, with
+`skg-config-file-path' CONFIG, recording in `org-opened' and
+`skg-visited' which of Org and skg it reached, then run BODY.
+Org's ID database is empty, and neither side does anything."
+  (declare (indent 3))
+  `(let (( org-opened nil )
+         ( skg-visited nil )
+         ( skg-config-file-path ,config )
+         ( org-id-locations (make-hash-table :test 'equal) ))
+     (cl-letf (( (symbol-function 'org-id-find)
+                 (lambda (id &rest _) (push id org-opened) (point-marker)) )
+               ( (symbol-function 'skg-goto-by-id)
+                 (lambda (id &rest _) (push id skg-visited) t) ))
+       (with-temp-buffer
+         (org-mode)
+         (insert ,buffer-text)
+         (goto-char (point-min))
+         (org-id-open ,link nil)))
+     ,@body))
+
+(ert-deftest test-skg-org-id-link-goes-to-skg ()
+  "An id: link Org does not know goes to the skg node, its ::SEARCH
+suffix dropped."
+  (test-skg--following-id-link "* a heading\n" "/tmp/skgconfig.toml"
+      "b4de6be6-0f1b-40b5-8a93-96ed0d429820::*a heading"
+    (should (equal skg-visited '("b4de6be6-0f1b-40b5-8a93-96ed0d429820")))
+    (should (null org-opened))))
+
+(ert-deftest test-skg-org-id-link-org-knows-stays-org ()
+  "An id: link to a heading of the buffer itself is Org's to follow."
+  (test-skg--following-id-link
+      "* here\n:PROPERTIES:\n:ID: local-id\n:END:\n" "/tmp/skgconfig.toml"
+      "local-id"
+    (should (null skg-visited))
+    (should (equal org-opened '("local-id")))))
+
+(ert-deftest test-skg-org-id-link-without-client-stays-org ()
+  "Before `skg-client-init', every id: link is Org's to follow."
+  (test-skg--following-id-link "* a heading\n" nil
+      "b4de6be6-0f1b-40b5-8a93-96ed0d429820"
+    (should (null skg-visited))
+    (should (equal org-opened '("b4de6be6-0f1b-40b5-8a93-96ed0d429820")))))
+

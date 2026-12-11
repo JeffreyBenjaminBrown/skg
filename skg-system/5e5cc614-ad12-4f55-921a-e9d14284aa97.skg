@@ -3,6 +3,11 @@ pid: 5e5cc614-ad12-4f55-921a-e9d14284aa97
 body: |2-
   Also bound to =C-c C-o=, in place of org's =org-open-at-point=,
   which cannot follow skg links.
+  Outside a skg buffer, in any Org buffer, once the client is started,
+  org's own =C-c C-o= (or a click) on an id: link goes to the node too,
+  as C-c g i would, when Org does not itself know the ID: a heading
+  of that buffer, or of a file in Org's ID database, with that ID is
+  Org's to visit.
   Calling this when the cursor is on a link, a node's metadata,
   a bare UUID, or a .skg filename
   goes to the node of the ID it finds there, where an open content
