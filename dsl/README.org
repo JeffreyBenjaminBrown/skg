@@ -1,23 +1,18 @@
-#+title: dsl/: skg's rules for every domain, as one Haskell language
+#+title: dsl/: skg's language
 #+startup: content
 
 A PROPOSAL, not production code: nothing here is wired to the server.
-It answers Jeff's note "asking Claude : try all domains" (3bbf901e),
-which asks to take the language first tried on heralds (94db7128) and
-extend it to every domain of "vocabulary-cover" (2809889e). Every
-domain is real Haskell that compiles, and runs against a graph held in
-memory:
+It says skg's user-facing rules (views, saves, refreshes, validation,
+search) once each, in Haskell that compiles, and that runs against a
+graph held in memory:
 
 #+begin_src sh
 cd dsl
 cabal build     # the library
-cabal test      # 25 checks, against Skg/Core/Memory.hs's graph
+cabal test      # the checks, against Skg/Core/Memory.hs's graph
 #+end_src
 
-(The libraries it needs, =free=, =recursion-schemes=, =mtl= and
-=transformers=, are in the container's nix image as of
-docker-typedb-rust commit 0a2eb7b; until the container is rebuilt,
-=cabal= fetches them.)
+(It needs the library =free=, in the container's nix image.)
 
 * The language
 skg's user-facing rules, said once each, in [[file:Skg/Lang/]]. Not
@@ -63,16 +58,10 @@ are not here: they are already a language of their own, in the
 running herald script (heralds/). Not yet said: the diff view, the
 illegal-edit folder, moving a note between skgrepos, and import.
 
-It supersedes, as the way skg's rules are written, the older
-translation below ([[file:Skg/Domain/]]): =Grammar.hs='s =Position= records,
-and =View.hs=, =Save.hs= and =Validation.hs=. Those stay until Jeff
-says otherwise, for their cross-references to the catalogs.
-
 ** Simplifications to consider
 Distinctions the language had to keep to say what skg does today,
 and that it would be simpler without. None is made; each is a
-question. (The older list, "Silly distinctions this reveals" below,
-is about representation; these are about behavior.)
+question.
 
 1. *Cutting from a follower makes the note follow it*
    (=followedWhenCut=). It is the one thing a save does that
@@ -119,334 +108,21 @@ is about representation; these are about behavior.)
 12. *"Member as such", "followee as such", "follower as such"*: the
     language needs only "a member of the flock" (=memberOf flock=).
 
-* Where each domain lives
+* The core it is written in
 
-| Domain (2809889e)               | Module                            | Catalog it translates          |
-|---------------------------------+-----------------------------------+--------------------------------|
-| the buffer's geometric grammar  | [[file:Skg/Domain/Grammar.hs]]        | C (positions C1-C33)           |
-| view construction               | [[file:Skg/Domain/View.hs]]           | C (engine rules CE1-CE8)       |
-| parsing $ save instructions     | [[file:Skg/Domain/Save.hs]]           | E (E1-E24, EI0-EI12, S1-S9)    |
-| buffer validation               | [[file:Skg/Domain/Validation.hs]]     | A, and B's sections B-K        |
-| node properties                 | [[file:Skg/Domain/NodeProperties.hs]] | B (invariants B1-B17)          |
-| graph traversals                | [[file:Skg/Domain/Traversals.hs]]     | B section 6, and 914b6c61      |
-| heralds (rewritten)             | [[file:Skg/Domain/Heralds.hs]]        | D (facts DF1-DF28, tokens)     |
+| Module                   | What it is                                                   |
+|--------------------------+--------------------------------------------------------------|
+| [[file:Skg/Core/Query.hs]]   | =Query=: asking the graph, independent questions batched      |
+| [[file:Skg/Core/Graph.hs]]   | the questions (=Question=), and the words for them            |
+| [[file:Skg/Core/Memory.hs]]  | a graph in memory that answers them, for the checks           |
+| [[file:tests/Main.hs]]       | the checks                                                   |
 
-The catalogs are in data/claude/latent-grammar-catalogs/.
-
-The core every domain is written in:
-
-| Module                       | What it is                                                     |
-|------------------------------+----------------------------------------------------------------|
-| [[file:Skg/Core/Query.hs]]       | =Query=: asking the graph, independent questions batched        |
-| [[file:Skg/Core/Graph.hs]]       | the questions (=Question=), and the words for them (=content=, =home=...) |
-| [[file:Skg/Core/Path.hs]]        | =Path=: walks over the graph, composed like functions           |
-| [[file:Skg/Core/Buffer.hs]]      | a buffer as typed data, and the recursion schemes over it       |
-| [[file:Skg/Core/Check.hs]]       | =Check=: a rule that reads, asks, and reports problems          |
-| [[file:Skg/Core/Instruction.hs]] | =Plan=: what a save asks the graph to become                    |
-| [[file:Skg/Core/Memory.hs]]      | a graph in memory that answers the questions (for the tests)    |
-| [[file:tests/Main.hs]]           | the checks                                                     |
-
-Within each file, callers precede callees: read from the top, and each
-word is used before it is defined. (Types and section rules stay where
-they are; only the definitions within a section were reordered. The
-production herald files in heralds/Skg/Herald/ got the same treatment,
-except Tables.hs, which Jeff has an uncommitted edit in, and one pair
-in View.hs that spans sections.)
-
-* The idea: one grammar, read three ways
-
-Jeff's note says the buffer's geometric grammar "subsumes buffer
-validation, save generation and view construction". In this language
-that is literal. Each place a headline can stand is one =Position=
-value in [[file:Skg/Domain/Grammar.hs]], and each of the three domains
-reads a different part of it:
-
-| Field of =Position=                        | Read by           | Says                                                    |
-|------------------------------------------+-------------------+---------------------------------------------------------|
-| =under=                                    | all three         | where the position is (its holder's kind, and up)       |
-| =goal=                                     | view              | what the graph says should stand here                   |
-| =ordered=, =extent=, =stray=, =whenEmpty=        | view              | how the buffer is brought to the goal                   |
-| =draws=, =appears=                           | view              | how a member is drawn; when the folder is drawn unasked |
-| =readBack=                                 | save              | what the claiming children mean                         |
-| =accepts=, =once=, =distinct=, =refusesEdits= | validation        | what may stand here, how often                          |
-
-So a user who defines a new kind of folder writes one value, and gets
-its view, its save and its validation from it. The example in the
-grammar file, Jeff's "(forkers . containers)" folder:
-
-#+begin_src haskell
-followersContainersFolder :: Position
-followersContainersFolder =
-  folderPosition "followersContainersFolder" (pathGoal (containersP . followersP))
-#+end_src
-
-That folder is drawn on request (=OnRequest=, the default), shows the
-containers of the note's followers, reads back as nothing (the
-default: it is a view, not an editor), and is refused anywhere but
-under an occurrence, or twice under one.
-
-* The rules for viewing and saving, as a table
-
-What the grammar says, position by position. "Claims" means the save
-reads the member as a member; "WP" is write-protected.
-
-| Position                    | Stands under                 | Shows (goal)                                   | Drawn                           | Saving it                                       |
-|-----------------------------+------------------------------+------------------------------------------------+---------------------------------+-------------------------------------------------|
-| contentOfEditable           | an editable occurrence       | what the note contains, in order               | WP, asking to be made editable | its claiming children ARE the note's content    |
-| contentOfWriteProtected     | a WP occurrence              | the same, on request                           | WP                              | nothing                                         |
-| contentOfFolloweeAsSuch     | a followee in a flock folder | what it contains that the note does not keep   | WP                              | what it shows: hides what is gone (EI3)         |
-| contentOfFollowerAsSuch     | a follower in a flock folder | the same                                       | WP                              | as above, and a cut makes the note follow (EI4) |
-| containerwardChain          | a member that holds a chain  | its containers, and theirs                     | WP, claiming nothing            | nothing                                         |
-| flockFolder                 | an occurrence with partners  | its followees (claiming), followers, and further | WP                            | its claiming members ARE the note's follows     |
-| hiddenOutsideOf...Folder    | a flock folder               | what the note hides that no partner contains   | WP                              | a subset of its hides (EI6)                     |
-| mirroredContentFolder       | an occurrence                | content of its mirrors it does not show        | WP                              | gestures: delete = hide, move under = take (EI7, EI8) |
-| aliasFolder                 | an occurrence                | its aliases                                    | as text                         | its claiming members ARE its aliases            |
-| idFolder                    | an occurrence                | its extra IDs                                  | read-only                       | refused if edited                               |
-| containerFolder, mentionerFolder, hiderFolder, hiddenFolder | an occurrence | containers, mentioners, hiders, hidden | WP, claiming nothing     | nothing                                         |
-| (a user's folder)           | an occurrence                | its path's end                                 | WP, claiming nothing            | nothing                                         |
-
-Plus what is not a position: a headline's own text and requests
-(=Skg.Domain.Save.emissionsAt=: an editable occurrence's title and body
-are its note's; a delete request deletes; and so on), and the
-inferences, in the order the server runs them
-(=Skg.Domain.Save.inferences=), which a user may extend or reorder: that
-is "redefine how a buffer turns into save instructions".
-
-* The monads, and their standard equivalents
-
-Jeff asked, for each monad (the herald one included), whether
-something already exists in the standard libraries.
-
-** =Query= (asking the graph): Haxl, built on =free='s =Ap=
 =Query q a= is either done, or blocked on a batch of questions whose
 answers continue it. Its =<*>= puts both sides' questions in one
 batch; its =>>== must wait. So independent questions cost one round
 trip, and a rule written with =traverse= or =(,) <$> a <*> b= batches
 without saying so (the check "independent questions cost one round").
-
-- Standard equivalent: Facebook's [[https://hackage.haskell.org/package/haxl][haxl]] (Marlow et al., "There is no
-  fork", ICFP 2014) is this monad, plus caching, exceptions and IO we
-  do not want in a user's script.
-- The batch is =Control.Applicative.Free.Ap= from Kmett's =free=, used
-  as is. (=free='s own =Free= monad would sequence, not batch, so
-  =Query= is written out, in a few lines.)
-- The PRODUCTION herald monad (heralds/Skg/Herald/Query.hs) is the same
-  idea, hand-rolled; =Skg.Core.Query= would replace it.
-- =within Baseline q= asks Q of another version of the graph (HEAD, the
-  graph after the save): one tag on each question, not a second monad.
-
-** =Check= (a rule): =ReaderT env (WriterT [Problem] Q)=
-No new monad: the validation draft's hand-written one is replaced by
-the standard transformers. =ReaderT= gives the rule what it judges (the
-save, or the phase); =WriterT= collects every problem instead of
-stopping at the first (the =validation= package's =Validation=
-applicative is the other standard way to say that). Both keep =Q='s
-batching, because their =<*>= is the inner one's.
-
-Jeff's three shapes from the herald request are combinators of it:
-=forEachGroup= (per gnid), =atMostOne= ("if any save satisfies P, no
-other save should"), =noTwoDisagree= ("they don't contradict each other
-on any field").
-
-** =Path= (a walk): a relation algebra, as a =Category=
-=Path= is a GADT with a =Category= instance, so walks compose with =.=
-(or =>>>=), and unite with =<>=; =closure=, =upTo=, =whereP= and =inverse=
-complete it. Standard equivalents: =Kleisli= arrows over a list monad
-(=Kleisli (ListT Q)=), Kiselyov's =LogicT= for the search, and the
-textbook relation algebra (Tarski) for the laws. A =Path= is data, not
-just a function, so it can be printed (=describe=) and inverted.
-
-** The recursion schemes: =recursion-schemes= and =containers=
-A buffer is a =Data.Tree= forest, whose base functor is
-=recursion-schemes='s =TreeF=. Each walk is one scheme, and the
-scheme states the walk's order:
-
-| Walk                                   | Order       | Scheme                                              | Function                     |
-|----------------------------------------+-------------+-----------------------------------------------------+------------------------------|
-| a fresh draw; the refresh's walk       | level order | anamorphism, a level at a time                      | =unfoldLevels=                 |
-| which occurrence keeps editability     | level order | an accumulating map, breadth-first                  | =mapAccumLevels=               |
-| the containerward chain                | level order | anamorphism up the containers, the notes met as state | =unfoldLevels= (=drawChain=)   |
-| validation, heralds; =cycle=, =repoBoundary= | preorder | downward accumulation (an inherited attribute)      | =inherit=, =withContext=         |
-| numbering viewnodes                    | preorder    | an accumulating map                                 | =mapAccumL= (=Traversable=)      |
-| save; pruning tombstones               | postorder   | catamorphism: boil a tree down                      | =cata= (as =foldBuffer=)         |
-| (folders)                              | postorder   | paramorphism: a fold that also sees each child      | =para= (as =paraBuffer=)         |
-| hits in context (the diff view)        | from leaves | hylomorphism: unfold up the containers, fold down to paths; then fold the paths into a trie | =pathsFromRoots=, =spanningForest= |
-
-The server grows views in level order because its walk carries state:
-the budget of editable notes is spent nearest the root first, and of
-two occurrences of one note the shallower keeps the editability. The
-module comment of [[file:Skg/Domain/View.hs]] maps each walk to the
-server's code.
-
-The point of using them is safety more than brevity: a scheme does the
-recursion, so a rule cannot forget a child or visit one twice, and the
-name of the scheme says what shape of walk it is. The library compiles
-with =-Werror=incomplete-patterns=, so a =case= over the kinds of
-headline that forgets one does not compile.
-
-** The heralds' own monoid
-A herald is a list of tokens, so a scheme is a list of clauses, each a
-=Kind -> Bool= and a =InContext -> Q [Token]=. That is =foldMap= over
-the clauses in =Q='s applicative: no monad of its own.
-
-* Simple rules, simply combined: what each domain reduced to
-
-- Grammar :: ~30 positions, each one value. A folder is
-  =folderPosition NAME GOAL= plus what differs from the defaults.
-- View :: ten steps per headline, of which six read the grammar and
-  four are the engine's (the ID rule, re-kind, merge, warrants). A
-  fresh draw is an unfold of the content followed by one refresh, so
-  the folders' rules live in one place and a fresh draw is a fixpoint
-  of the refresh by construction.
-- Save :: =emissions <> inferences <> completion=. Emissions are a
-  =foldMap= over the headlines; inferences are a list of named
-  functions; completion is the engine's.
-- Validation :: ONE rule from the grammar for all of catalog A's part
-  II, plus 17 rules about more than one headline or about the graph.
-- Node properties :: eight rules, each about one note; the phase only
-  decides which notes, and (for B10) the severity.
-- Traversals :: one line each.
-- Heralds :: a table of 14 clauses.
-
-* Silly distinctions this reveals
-
-1. *Catalog A's sixty local rules are five fields.* A42-A108 are each
-   an instance of PARENT, ONLY, ONCE, DISTINCT or NONE, which are
-   =under=, =accepts=, =once=, =distinct= and =refusesEdits=. The server
-   (server/from_text/buffer_to_viewnodes/local.rs, 829 lines) and the
-   validation draft both listed the grammar a second time, as a table
-   of shapes, apart from the view that draws by it.
-2. *B10 is one rule, not three.* The catalog's notation split it,
-   because its severity depends on the phase. Here severity is a
-   function (=severityFor=).
-3. *B2 and B3 are one rule*: "an ID names one note". *B4 and B5 are one
-   rule*, run by two passes with two messages.
-4. *Eight relation questions are one*: =Related Relation Direction=.
-   =containers=, =content=, =followers= and the rest are its uses.
-5. *Four list instructions are one*: =Members gnid Role list= covers
-   contains, follows, hides and aliases.
-6. *The followee- and follower-visibility steps are one function* of
-   which side the member is on (=visibilityStep=).
-7. *Edit requests and instructions are one vocabulary*: delete, merge,
-   flag, strip, restore are each a request on a headline and the
-   instruction it becomes, renamed. Emission is mostly that renaming.
-8. *The containerward chain and a note's ancestry are one path*,
-   which the view and the save use for different reasons; one
-   definition keeps them from drifting apart.
-9. *Folder kinds are not a closed list.* =FolderKind= is a string, so
-   the server's enum of eighteen kinds is a table, and a user's folder
-   is a nineteenth.
-10. *Metadata is typed.* Production heralds find atoms by name in an
-    s-expression; a misspelt atom there is a silently missing herald.
-    Here it is a type error.
-
-* Tests this makes superfluous
-
-- *Per-shape local validation tests.* About half of the 23 tests in
-  tests/new/buffer_to_viewnodes/validate_tree.rs check one shape of
-  one place: two alias folders, duplicated content, ghost siblings,
-  tombstones, duplicate members of this or that folder, gnid-only
-  members in each partner folder, a folder refusing a child's kind. Here those are one
-  rule reading declarations, so the test is of the one rule, once
-  ("the grammar refuses a note filed in an alias folder"), and the
-  declarations are data.
-- *"Saving an untouched view changes nothing", per folder.* One
-  property covers it for every position at once: =savePlan b b= has no
-  changes when B is a fresh draw. It found a real bug in this proposal
-  (followers in the flock folder drawn claiming, so read back as
-  followees).
-- *Refresh idempotence, per position.* One property: refreshing a
-  fresh draw changes nothing (CE1). And "a refresh reinstates what the
-  buffer lacks".
-- *Herald atom spelling.* Typed metadata makes the class of bug that
-  tests/shared/herald-rendering-cases.txt partly exists to catch a
-  compile error.
-- *Batching.* Tested once, in the monad, not per rule.
-
-* What each representation omits, or takes for granted
-
-** Core
-- =Query= has no caching (Haxl's): asking twice asks twice. An engine
-  would memoise per round.
-- The graph has no "all notes" question; startup checks are given the
-  notes (=Judging.everyNote=).
-- =Path='s =closure= includes its start (zero or more hops); "one or
-  more" is written =closure p . p=. This bit once: the containerward
-  chain included the note itself until a check caught it.
-
-** Grammar
-- A position sees its holder's chain of kinds and the holder's context;
-  nothing to its side except through =InContext.siblings=.
-- =partiesAt= (who a position is about: the note, the member) is
-  computed from the chain by a rule of thumb, not declared.
-- Folders inside a flock folder are refused unless a position puts
-  them there: "a member is drawn to a depth of one". This bound was
-  missing in the first draft and the refresh did not terminate.
-
-** View
-- The walk's state: only =drawFresh= has a budget of editable
-  occurrences; a refresh draws what it reinstates write-protected.
-  =holdEditability= keeps the first in level order, and gives it to
-  an occurrence asking for it, but does not extend the content of the
-  one it makes editable.
-- The containerward chain (=drawChain=) is a function of its own; the
-  grammar's chain position does not yet call it.
-- The tail sets =cycle= and =repoBoundary=, but none of the stats the
-  server reads from the graph.
-- The diff view's merge of two versions (=straddle=, a stub), and the
-  diff view's change viewnodes.
-- Mirror substitution, view-request fulfilment: stubs with promises.
-- CE5's eleven re-kind cases are reduced to the rule they share;
-  which requests survive which re-kind is not stated.
-- CE3's order is load-bearing in the server (a goal read in one step
-  depends on a warrant set in a grandparent's visit); here each step
-  is pure in its inputs, and the order is the list in =settleChildren=.
-
-** Save
-- Ids are not canonicalised (S3), new notes are named ="new:TITLE"=
-  rather than minted (S6), batch-wide homes (S5) are absent.
-- The weave (S2) and the relRepo rule (S4) are written
-  (=weave=, =relRepoOf=) but not yet applied by =complete=.
-- The follower's home (S8) is a stub. EI10-EI15 (members the graph
-  lacks, delete propagation, strandeds) are not translated; merge
-  triples are left to the engine.
-- E12 (a foreign member's text edited) is a refusal, so it lives in
-  validation (=foreignMemberAsSuchUnchanged=).
-
-** Validation
-- Staleness by note (catalog B, B58-B60: "this note changed since the
-  view was drawn") is not translated; only the restriction check is.
-- The mirrored-content folder's gesture rules, the inPlaceOf check,
-  the relRepo-request rules and the flags-surface rule are in the old
-  draft's git history (commit 91c59a906) and not yet here.
-- Confirmations (B, section H) and the writer's preflight (J).
-
-** Node properties
-- B1 (two notes, one pid) is unsayable: a note is its pid. B11 (stored
-  indexes) is vacuous: =containers= IS =related Contains In=. B16-B17
-  are about files, which the graph abstracts away. Each is named in
-  the module's header.
-- The save scope is a one-hop walk; the server's exact scope also
-  follows IDs whose carrier changed.
-
-** Traversals
-- No cost model: =walk= is breadth-first and deduplicated, nothing
-  more.
-
-** Heralds
-- The theme (styling by key), the colon-stripping of section 3.1,
-  the changed-folder text (DT57), link status (DF25), and the client's
-  own facts (pending detachment, folder change, DF26-DF28).
-- The ancestor facts (DF4-DF10: birth, the ancestor flags) are not
-  translated.
-
-* What changed in the repository
-
-- dsl/ is new.
-- heralds/Skg/Validate/ and heralds/validation-draft.org are removed:
-  [[file:Skg/Domain/Validation.hs]] supersedes them (they are in git
-  history, commits 614deb972 and 91c59a906).
-- heralds/Skg/Herald/*.hs (production) are unchanged but for the
-  order of their definitions. The proposed rewrite is
-  [[file:Skg/Domain/Heralds.hs]]; production keeps running until Jeff
-  chooses.
+It is Facebook's [[https://hackage.haskell.org/package/haxl][haxl]] without the caching, exceptions and IO a user's
+file should not have, built on =Control.Applicative.Free.Ap= from
+=free=. The production herald monad (heralds/Skg/Herald/Query.hs) is
+the same idea, hand-rolled.

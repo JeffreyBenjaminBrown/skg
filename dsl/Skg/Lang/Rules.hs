@@ -6,10 +6,11 @@
 -- * 'byTheView': rules nobody writes, because a view says them. A
 --   headline can stand only where the view could draw one of its
 --   kind; and so on.
--- * 'graphRules': what the graph never holds. Each is a relation that
---   must reach nothing, from any note, in the graph a save would
---   leave: "a note follows nothing it contains" is
---   @never (followees `within` content)@.
+-- * 'graphRules': what the graph never holds, judged in the graph a
+--   save would leave. Most are a relation that must reach nothing from
+--   any note of the user's: "a note follows nothing it contains" is
+--   @never (followees `within` content)@. The rest judge each note
+--   ('everyNote').
 -- * 'bufferRules' and 'saveRules': what one note's headlines, one
 --   headline, or the save as a whole must be. Jeff's three shapes are
 --   the words for them: per note ('eachNote'), at most one may
@@ -17,8 +18,13 @@
 --
 -- What this hides from whoever writes a rule: when each is judged
 -- (before the save writes anything; a graph rule, of the graph it
--- would leave); and that every problem a save has is reported at
--- once, not only the first.
+-- would leave, and at startup); that a graph rule broken at startup
+-- only warns where another's note is involved, so that the server
+-- starts whatever a foreign skgrepo holds; and that every problem a
+-- save has is reported at once, not only the first.
+--
+-- Some rules need no writing, because the vocabulary cannot break
+-- them: no 'Change' takes an ID from a note, so no save drops one.
 --
 -- What it shows them but does not let them change: the outcomes
 -- ('Outcome'), and what a rule can judge ('Judges').
@@ -31,6 +37,7 @@ module Skg.Lang.Rules
   , refuse
   , warn
   , never
+  , everyNote
   , eachNote
   , eachHeadline
   , ofTheSave
@@ -47,6 +54,7 @@ module Skg.Lang.Rules
   ) where
 
 import Skg.Core.Graph (Node, Q, Skgrepo)
+import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 import Skg.Lang.Save
 
@@ -64,7 +72,9 @@ data Outcome
 -- | What a rule can judge.
 data Judges
   = TheGraphAfter Relation
-    -- ^ This relation reaches nothing from any note.
+    -- ^ This relation reaches nothing from any note of the user's.
+  | EveryNote (Node -> Q Bool)
+    -- ^ This holds of every note, in the graph the save would leave.
   | EachNote ([Headline] -> Bool)
     -- ^ Of all the headlines in the buffer showing one note.
   | EachHeadline (Headline -> Bool)
@@ -88,6 +98,9 @@ warn = Rule Warn
 -- | R reaches nothing, from any note, in the graph the save leaves.
 never :: Relation -> Judges
 never = TheGraphAfter
+
+everyNote :: (Node -> Q Bool) -> Judges
+everyNote = EveryNote
 
 eachNote :: ([Headline] -> Bool) -> Judges
 eachNote = EachNote
@@ -147,7 +160,25 @@ graphRules =
   , refuse "A note follows itself."                  $ never (followees `within` itself)
   , refuse "A note hides itself."                    $ never (hidden `within` itself)
   , refuse "A note follows a note it contains."      $ never (followees `within` content)
-  , refuse "A note contains a note that follows it." $ never (content `within` followers) ]
+  , refuse "A note contains a note that follows it." $ never (content `within` followers)
+  , refuse "An ID names two notes." $
+      everyNote (\n -> G.extraIds n >>= fmap (all (== Just n)) . traverse G.resolve)
+  , refuse "A note's home is not a configured skgrepo." $
+      everyNote (\n -> G.home n >>= G.configured)
+  , warn "A membership is recorded in a skgrepo that is not configured." $
+      everyNote (\n -> G.memberships n >>= allM (G.configured . G.relRepo))
+  , warn "A membership is recorded more publicly than the note it names (C-c s r moves it)." $
+      everyNote (\n -> G.memberships n >>= allM (notLeaking n)) ]
+  where
+    -- Judged against the member's home, or, if it names no note, the
+    -- recorder's; only where both skgrepos are the user's.
+    notLeaking n m = do
+      target <- G.resolve (G.member m)
+      against <- G.home (maybe n id target)
+      mineBoth <- (&&) <$> G.owned (G.relRepo m) <*> G.owned against
+      leaks <- G.morePublicThan (G.relRepo m) against
+      pure (not (mineBoth && leaks))
+    allM f = fmap and . traverse f
 
 bufferRules :: [Rule]
 bufferRules =
@@ -174,6 +205,10 @@ saveRules :: [Rule]
 saveRules =
   [ refuse "A note is merged twice, or merged and deleted." $
       ofTheSave (\cs -> all (\n -> atMostOne (fates n) cs) (merged cs))
+  , refuse "A merge names a note the graph lacks." $
+      eachChange (\c -> case c of
+        Merged a b -> (&&) <$> G.exists (G.gnid a) <*> G.exists (G.gnid b)
+        _ -> pure True)
   , refuse "A note merges with itself." $
       ofTheSave (all (\c -> case c of Merged a b -> a /= b; _ -> True))
     -- An edit of another's title, body or content goes to a follower

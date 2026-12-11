@@ -177,7 +177,7 @@ data Change
   | Retitled Node String
   | Rebodied Node (Maybe String)
   | Relisted Node List [Entry]  -- ^ the note's list of that kind, now this
-  | Deleted Node
+  | Deleted Node                -- ^ and it leaves every list that named it
   | Merged Node Node
   | Flagged Node String Bool
   | AttributionStripped Node
