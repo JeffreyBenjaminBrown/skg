@@ -83,6 +83,7 @@ PRUNE_DIRS=(
   .npm
   .worktrees
   _burying
+  my-dot-claude
   abandoned
   data
   example-data
