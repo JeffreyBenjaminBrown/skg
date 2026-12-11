@@ -39,7 +39,7 @@ main = runSchemesColoring rainbow
 
 -- | A wheel of eight colors that repeats down the view: a headline
 -- with no parent is red, its children orange, then yellow, green,
--- cyan, blue, purple and pink, in their order around the color wheel;
+-- cyan, indigo, purple and pink, in their order around the color wheel;
 -- the ninth level is red again. Give 'Nothing' to leave a headline the
 -- color of its level; C-c v r turns the colors off and on.
 rainbow :: Viewnode -> Maybe Color
@@ -50,6 +50,6 @@ rainbow v = Just (wheel !! ((depth v - 1) `mod` length wheel))
             , rgb 245 240  70   -- yellow
             , rgb  80 225  90   -- green
             , rgb  60 220 230   -- cyan
-            , rgb  60 185 255   -- blue
+            , rgb 110  95 255   -- indigo
             , rgb 185  90 245   -- purple
             , rgb 255 120 200 ] -- pink

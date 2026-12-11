@@ -1622,7 +1622,7 @@ Turns the rainbow of headline colors off in every view, or back on.
 On, each headline's stars and title are drawn in the color the herald
 script gives it: by default a wheel of eight colors that repeats
 down the view, one color per level: red at the top headlines, then
-orange, yellow, green, cyan, blue, purple and pink. The ninth
+orange, yellow, green, cyan, indigo, purple and pink. The ninth
 level is red again.
 The colors are the script's
 =rainbow=, in 'heralds/Main.hs' (see [[./heralds.org::*Herald
