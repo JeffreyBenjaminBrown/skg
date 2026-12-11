@@ -1,4 +1,3 @@
-{-# LANGUAGE InstanceSigs #-}
 -- | Text search, in skg's language: what a search finds ('Search'),
 -- what it asks first ('defaultSearch', 'interactiveSearch'), and what
 -- it draws ('searchView').

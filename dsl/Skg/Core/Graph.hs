@@ -1,6 +1,3 @@
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE KindSignatures #-}
-
 -- | PROPOSAL, not wired to the server.
 --
 -- The graph, as rules see it: the questions they may ask about notes

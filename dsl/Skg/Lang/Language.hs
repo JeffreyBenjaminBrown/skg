@@ -1,5 +1,3 @@
-{-# LANGUAGE InstanceSigs #-}
-{-# LANGUAGE FlexibleInstances #-}
 -- | skg's language: for each kind of headline, one sentence saying
 -- what stands under it. The same sentence says what a view draws there
 -- and what a save reads back from it.

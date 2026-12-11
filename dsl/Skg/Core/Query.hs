@@ -1,8 +1,3 @@
-{-# LANGUAGE InstanceSigs #-}
-{-# LANGUAGE ScopedTypeVariables #-}
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE RankNTypes #-}
-
 -- | PROPOSAL, not wired to the server.
 --
 -- 'Query' is how every rule in this language asks the graph a

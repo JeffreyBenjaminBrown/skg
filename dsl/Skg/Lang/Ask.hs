@@ -1,5 +1,3 @@
-{-# LANGUAGE InstanceSigs #-}
-{-# LANGUAGE GADTs #-}
 -- | What a command asks the user before it runs: first this, then
 -- that, in the minibuffer. A later question may depend on an earlier
 -- answer, so 'Ask' is a monad, written with @do@:

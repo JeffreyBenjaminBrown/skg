@@ -1,4 +1,3 @@
-{-# LANGUAGE GADTs #-}
 -- | Checks of skg's language ('Skg.Lang'), each a property in a line
 -- or two, run against small graphs held in memory ('Skg.Core.Memory').
 module Main (main) where

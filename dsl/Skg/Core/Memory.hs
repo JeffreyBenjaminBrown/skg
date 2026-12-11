@@ -1,4 +1,3 @@
-{-# LANGUAGE GADTs #-}
 -- | PROPOSAL. A graph held in memory, that answers the language's
 -- questions: for tests, and to show that the language runs. (The
 -- server would answer the same questions from its own graph; see
