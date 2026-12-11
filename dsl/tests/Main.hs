@@ -26,6 +26,8 @@ import Skg.Domain.Save
 import Skg.Domain.Traversals
 import Skg.Domain.Validation
 import Skg.Domain.View
+import qualified Skg.View.Draw as V
+import Skg.View.MyFolders (myView)
 
 main :: IO ()
 main = do
@@ -37,7 +39,13 @@ main = do
 
 checks :: [IO (String, Bool)]
 checks =
-  [ check "a fresh draw shows the root's content, in order" $
+  [ check "the view language: the content view, drawn afresh, nothing asked for" $
+      viewOutline [] == languageDrawn
+  , check "the view language: folders asked for, and a user's folder in context" $
+      viewOutline [ ("2", "mirrored content"), ("4", "containers")
+                  , ("1", "unacknowledged") ]
+        == languageAsked
+  , check "a fresh draw shows the root's content, in order" $
       map headlineTitle (subForestLabels (head drawn)) == ["two", "three"]
   , check "a fresh draw numbers its viewnodes" $
       all (/= Nothing) (map (vnid . meta) (concatMap flatten drawn))
@@ -251,3 +259,83 @@ small = world
 
 withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
 withRecord g f w = w { notes = Map.adjust f g (notes w) }
+
+-- | The content view of the view language ('Skg.View.Content', with
+-- 'Skg.View.MyFolders'), drawn from 1 in 'viewWorld', asking for
+-- REQUESTS.
+viewOutline :: V.Requests -> [String]
+viewOutline requests =
+  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Node "1"]))
+
+-- | What the content view shows with nothing asked for. 2 has a flock,
+-- since 5 follows it; 5 is drawn one level deep, what it contains that
+-- 3 keeps in a folder of its own. 4's second occurrence is
+-- write-protected, though it claims.
+languageDrawn :: [String]
+languageDrawn =
+  [ "1"
+  , "  2 (claims)"
+  , "    [flock]"
+  , "      5 (wp)"
+  , "        [kept elsewhere]"
+  , "          7 (wp)"
+  , "        6 (wp)"
+  , "    4 (claims)"
+  , "  3 (claims)"
+  , "    4 (wp) (claims)"
+  , "    7 (claims)"
+  , "      8 (claims)"
+  , "        9 (claims)" ]
+
+-- | The same, asked for 2's mirrored content, 4's containers (each
+-- with its chain, up to the root) and 1's unacknowledged notes: only
+-- 9, whose one container is another's, drawn where it sits.
+languageAsked :: [String]
+languageAsked =
+  [ "1"
+  , "  2 (claims)"
+  , "    [flock]"
+  , "      5 (wp)"
+  , "        [kept elsewhere]"
+  , "          7 (wp)"
+  , "        6 (wp)"
+  , "    [mirrored content]"
+  , "      6 (wp)"
+  , "      7 (wp)"
+  , "    4 (claims)"
+  , "      [containers]"
+  , "        2 (wp)"
+  , "          1 (wp)"
+  , "        3 (wp)"
+  , "          1 (wp)"
+  , "  3 (claims)"
+  , "    4 (wp) (claims)"
+  , "      [containers]"
+  , "        2 (wp)"
+  , "          1 (wp)"
+  , "        3 (wp)"
+  , "          1 (wp)"
+  , "    7 (claims)"
+  , "      8 (claims)"
+  , "        9 (claims)"
+  , "  [unacknowledged]"
+  , "    3 (wp)"
+  , "      7 (wp)"
+  , "        8 (wp)"
+  , "          9 (wp)" ]
+
+-- | 1 contains 2 and 3; both contain 4; 3 also contains 7, which
+-- contains 8 and it 9, both another's. 5, another's, follows 2 and
+-- contains 6 (another's) and 7.
+viewWorld :: World
+viewWorld = world
+  [ ("1", (blankNote "root" "pub") { recContains = ["2", "3"] })
+  , ("2", (blankNote "two" "pub") { recContains = ["4"] })
+  , ("3", (blankNote "three" "pub") { recContains = ["4", "7"] })
+  , ("4", blankNote "four" "pub")
+  , ("5", (blankNote "five" "theirs") { recFollows = ["2"], recContains = ["6", "7"] })
+  , ("6", blankNote "six" "theirs")
+  , ("7", (blankNote "seven" "pub") { recContains = ["8"] })
+  , ("8", (blankNote "eight" "theirs") { recContains = ["9"] })
+  , ("9", blankNote "nine" "theirs") ]
+  ["pub"] ["theirs"]

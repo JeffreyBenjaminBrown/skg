@@ -19,6 +19,32 @@ cabal test      # 25 checks, against Skg/Core/Memory.hs's graph
 docker-typedb-rust commit 0a2eb7b; until the container is rebuilt,
 =cabal= fetches them.)
 
+* The view language
+How each kind of headline is drawn, one sentence per kind:
+
+#+begin_src haskell
+flock ==>
+  [ claiming followees
+  , followersOnly
+  , indirect
+  , unlessEmpty hiddenOutside ]
+#+end_src
+
+| File                         | What it is                                                   |
+|------------------------------+--------------------------------------------------------------|
+| [[file:Skg/View/Language.hs]]  | the words: views, sentences, parts, folders, relations, tests |
+| [[file:Skg/View/Content.hs]]   | skg's content view, in those words                           |
+| [[file:Skg/View/MyFolders.hs]] | a user's own folders, as the user's file would hold them     |
+| [[file:Skg/View/Draw.hs]]      | the engine: draws a view afresh, level by level              |
+
+The sentences leave the engine's concerns unsaid: the order headlines
+are visited in, which questions go to the graph together, the node
+limit, which occurrence of a note is editable. Only a fresh draw so
+far; the refresh, which keeps what a buffer already shows, is still
+to come. The two "view language" checks in [[file:tests/Main.hs]] draw
+it. It is meant to replace the 'Position' records of
+[[file:Skg/Domain/Grammar.hs]] as the way a view is written.
+
 * Where each domain lives
 
 | Domain (2809889e)               | Module                            | Catalog it translates          |

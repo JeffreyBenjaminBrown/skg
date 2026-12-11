@@ -45,6 +45,8 @@ RUST_REGEXES=(
 # prime ('). They tag:
 # - a module;
 # - a type ('data', 'newtype', 'type') or class (after any context);
+# - an operator, '(==>) :: ...', by its signature, tagged without
+#   its parentheses;
 # - a top-level function or value, by its type signature, so one tag
 #   per function, not one per equation (every top-level definition in
 #   heralds/ has a signature; one without is not tagged);
@@ -61,6 +63,7 @@ HASKELL_REGEXES=(
   --regex="/^type[ \t]+\(family[ \t]+\)?\([A-Z]${HS_ID}\)/\2/"
   --regex="/^class[ \t]+\(.*=>[ \t]*\)?\([A-Z]${HS_ID}\)/\2/"
   --regex="/^\([a-z_]${HS_ID}\)[ \t]*::/\1/"
+  --regex="/^(\([^ \t()]+\))[ \t]*::/\1/"
   --regex="/^[ \t]+[{,][ \t]*\([a-z_]${HS_ID}\)[ \t]*::/\1/"
   --regex="/^\(data\|newtype\)[ \t]+[A-Z][^=]*=[ \t]*\([A-Z]${HS_ID}\)/\2/"
   --regex="/^data[ \t][^=]*=.*|[ \t]*\([A-Z]${HS_ID}\)/\1/"
