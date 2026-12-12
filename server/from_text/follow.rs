@@ -413,6 +413,12 @@ pub fn validate_follow_specs (
 /// the relRepo of the record it comes from, when that relRepo is owned
 /// (a foreign section's privacy says nothing of an owned one), so that
 /// a private membership never lands in a more public section.
+/// A foreign record outside N's home section is not copied at all: its
+/// owner's privacy levels are not this config's, so no owned section
+/// can be known to be private enough for it. Following a foreign note
+/// copies its home's children only (its most public section), and the
+/// rest stay N's. The same rule filters the hides, or a record dropped
+/// from the copy would come back as a hide naming its child.
 pub fn build_follow_clone (
   buffer_node         : &Graphnode,
   disk_title          : &str, // N's original (pre-edit) title, kept for the confirmation buffer's child line.
@@ -431,7 +437,9 @@ pub fn build_follow_clone (
       record . member . clone () ) };
   let visible = |record : &&RelPartner<ID>| -> bool {
     SkgrepoRestriction::record_is_visible (
-      skgrepo_restriction, &record . relRepo ) };
+      skgrepo_restriction, &record . relRepo )
+    && ( config . skgrepo_is_owned (&record . relRepo)
+         || record . relRepo == buffer_node . home_skgrepo ) };
   let buffer_contains : Vec<RelPartner<ID>> =
     buffer_node . contains . iter () . filter (visible) . map (floored) . collect ();
   let buffer_contains_gnids : Vec<ID> =

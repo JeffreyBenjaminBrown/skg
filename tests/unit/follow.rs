@@ -234,3 +234,53 @@ fn follow_clone_preserves_only_the_search_matching_flag () {
       if no_search_matching { vec![Flag::NoSearchMatching] }
       else { Vec::new () } ); }
 }
+
+#[test]
+fn follow_clone_of_a_foreign_note_copies_only_its_home_section () {
+  // N is foreign, homed in "foreign", with a more private section in
+  // "foreign-private" (another foreign skgrepo of N's owner). Its home
+  // contains N1 and N2, its private section P1 and P2. The following
+  // edit deleted N2 and P2. The clone, in an owned skgrepo, must copy
+  // N1 and hide N2, and name neither P1 nor P2: this config cannot
+  // know how private "foreign-private" is, so nothing of it may land
+  // in an owned section, as a child or as a hide.
+  let mut skgrepos : HashMap<SkgrepoName, Skgrepo> = HashMap::new ();
+  for (name, owns) in [ ("owned1", true),
+                        ("foreign", false),
+                        ("foreign-private", false) ] {
+    skgrepos . insert (
+      SkgrepoName::from (name),
+      Skgrepo {
+        name         : SkgrepoName::from (name),
+        abbreviation : None,
+        path         : PathBuf::from (name),
+        owned        : owns, } ); }
+  let config : SkgConfig =
+    SkgConfig::fromSkgreposAndTantivyFolder ( skgrepos, "/tmp/none" );
+  let home    = SkgrepoName::from ("foreign");
+  let private = SkgrepoName::from ("foreign-private");
+  let mut buffer_contains = rel_partners_at_relRepo (
+    &home, vec! [ ID::from ("N1") ] );
+  buffer_contains . extend ( rel_partners_at_relRepo (
+    &private, vec! [ ID::from ("P1") ] ));
+  let mut disk_contains = rel_partners_at_relRepo (
+    &home, vec! [ ID::from ("N1"), ID::from ("N2") ] );
+  disk_contains . extend ( rel_partners_at_relRepo (
+    &private, vec! [ ID::from ("P1"), ID::from ("P2") ] ));
+  let buffer_node : Graphnode = Graphnode {
+    title        : "N" . to_string (),
+    home_skgrepo : home . clone (),
+    pid          : ID::from ("N"),
+    contains     : buffer_contains,
+    .. empty_graphnode () };
+  let spec : Followspec = build_follow_clone (
+    & buffer_node, "N", & disk_contains,
+    SkgrepoName::from ("owned1"), false,
+    & config, &SkgrepoRestriction::unrestricted (& config) );
+  let clone = & spec . clone . 0;
+  assert_eq! ( members_of (& clone . contains),
+               vec! [ ID::from ("N1") ],
+               "the clone copies only the home section's children" );
+  assert_eq! ( members_of ( clone . hides . or_default () ),
+               vec! [ ID::from ("N2") ],
+               "the clone hides only the home section's deleted children" ); }
