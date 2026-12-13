@@ -249,7 +249,9 @@ fn sections_of_one_node_in_two_foreign_owners_skgrepos_are_an_illegal_edit (
   assert_ne! ( config . skgrepo_owner (&SkgrepoName::from ("fred")),
                config . skgrepo_owner (&SkgrepoName::from ("sue")) );
   assert_eq! ( foreign_section_warnings (&config), vec! [
-    "Node 'S' ('fred's S') (and 1 more node) has a section in foreign repo 'sue', but its home 'fred' has another owner: an illegal edit to a foreign node. Skg ignores that section." . to_string () ] );
+    "Node [[id:S][fred's S]] has a section in foreign repo 'sue', but its home 'fred' has another owner: an illegal edit to a foreign node. Skg ignores that section." . to_string (),
+    "Node [[id:T][fred's T]] has a section in foreign repo 'sue', but its home 'fred' has another owner: an illegal edit to a foreign node. Skg ignores that section." . to_string () ],
+    "one warning per illegal section, each naming its node by a link" );
   let node = graphnode_from_pid_and_skgrepo (
     &config, ID::from ("S"), &SkgrepoName::from ("fred") ) . unwrap ();
   assert_eq! ( node . title, "fred's S", "sue's section takes no part" );
@@ -292,5 +294,5 @@ fn one_owners_disputed_pair_folds_as_the_more_private_ones_manifest_says (
   let warnings : Vec<String> = foreign_section_warnings (&config);
   assert_eq! ( warnings . len (), 1, "{:?}", warnings );
   assert! ( warnings [0] . starts_with (
-              "Node 'S' ('from a') has sections in foreign repos 'a' and 'b'. The OTHER_SKGREPO_DEPENDENCIES.toml of foreign repo 'b' lists 'a' first, but that of 'c' lists 'b' first, so this server folds 'a' first" ),
+              "Node [[id:S][from a]] has sections in foreign repos 'a' and 'b'. The OTHER_SKGREPO_DEPENDENCIES.toml of foreign repo 'b' lists 'a' first, but that of 'c' lists 'b' first, so this server folds 'a' first" ),
             "{}", warnings [0] ); }

@@ -36,6 +36,7 @@ use crate::git_ops::read_gitrepo::skgrepo_git_remote;
 use crate::telescope::types::home_owner_of_sections;
 use crate::types::config::{
   ForeignManifestOrder, ForeignPairOrder, SkgConfig, SkgrepoOwner};
+use crate::types::links::node_link;
 use crate::types::misc::{ID, SkgrepoName};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -219,11 +220,11 @@ fn foreign_skgrepo_named_by_manifest_entry (
 
 /// The startup warnings (never errors) about foreign sections:
 ///
-/// - one per skgrepo holding an illegal section of some node -- a
-///   section in a skgrepo of another owner than the node's home's
-///   ('separate_illegal_sections') -- naming the first such node and
-///   how many more there are. An owned one is drawn under its node as
-///   an illegal edit; a foreign one is ignored.
+/// - one per illegal section -- a section of a node in a skgrepo of
+///   another owner than the node's home's ('separate_illegal_sections')
+///   -- naming the node by a link, by skgrepo in the configured order,
+///   then by ID. An owned one is drawn under its node as an illegal
+///   edit; a foreign one is ignored.
 /// - one per pair of one foreign owner's skgrepos whose manifests
 ///   order them oppositely (or, together, in a cycle), when some node
 ///   of that owner has a section in each, naming the first such node.
@@ -273,16 +274,16 @@ fn illegal_section_warnings (
           . push (( pid . clone (), home . clone () )); }} }
   for skgrepo in config . ordered_skgrepos () {
     let Some (pids) = illegal_pids_by_skgrepo . get (&skgrepo) else { continue; };
-    let (example_pid, home) : &(ID, SkgrepoName) = &pids [0];
-    warnings . push ( format! (
-      "Node {}{} has a section in {} '{}', but its home '{}' has another owner: an illegal edit to a foreign node. {}",
-      node_named (config, example_pid, home), more_nodes (pids . len ()),
-      if config . skgrepo_is_owned (&skgrepo) { "your repo" } else { "foreign repo" },
-      skgrepo, home,
-      if config . skgrepo_is_owned (&skgrepo) {
-        "Skg shows that section only under the node, as an ILLEGAL EDIT TO FOREIGN NODE child; move what it says into a node of your own and delete the file." }
-      else {
-        "Skg ignores that section." } )); }
+    for (pid, home) in pids {
+      warnings . push ( format! (
+        "Node {} has a section in {} '{}', but its home '{}' has another owner: an illegal edit to a foreign node. {}",
+        node_named (config, pid, home),
+        if config . skgrepo_is_owned (&skgrepo) { "your repo" } else { "foreign repo" },
+        skgrepo, home,
+        if config . skgrepo_is_owned (&skgrepo) {
+          "Skg shows that section only under the node, as an ILLEGAL EDIT TO FOREIGN NODE child; move what it says into a node of your own and delete the file." }
+        else {
+          "Skg ignores that section." } )); } }
   warnings }
 
 /// Disputed orders within one foreign owner's telescopes: the second
@@ -344,7 +345,8 @@ fn more_nodes (
     1 => " (and 1 more node)" . to_string (),
     n => format! (" (and {} more nodes)", n), }}
 
-/// A node, by ID and, when its telescope composes, title.
+/// A node, by a link labelled with its title when its telescope
+/// composes ('node_link'), else by its ID.
 fn node_named (
   config  : &SkgConfig,
   pid     : &ID,
@@ -352,7 +354,7 @@ fn node_named (
 ) -> String {
   match graphnode_from_pid_and_skgrepo (
     config, pid . clone (), skgrepo ) {
-    Ok (node) => format! ("'{}' ('{}')", pid, node . title),
+    Ok (node) => node_link (pid, &node . title),
     Err (_)   => format! ("'{}'", pid), }}
 
 /// For each configured skgrepo, the PIDs of its '.skg' files (their

@@ -29,6 +29,7 @@ use crate::telescope::types::{
   CompositionWarning, IllegalEdit, IllegalSections, Telescope, separate_illegal_sections};
 use crate::types::env::{MutationGate, RuntimeGeneration, SkgEnv};
 use crate::types::config::SkgConfig;
+use crate::types::links::node_link;
 use crate::types::misc::{ID, SkgrepoName};
 use crate::types::nodes::complete::Graphnode;
 use crate::types::nodes::fs::GraphnodeOnDisk;
@@ -218,7 +219,7 @@ fn read_changes_of_pids (
           skgrepos : skgrepos_of (files),
           message  : format! (
             "Node {} changed on disk but could not be read, so the server keeps serving its previous version: {}",
-            pid, message ), } ),
+            node_link (pid, &pid . 0), message ), } ),
       Ok ((change, illegal)) => {
         let illegal_edits_changed : bool =
           base . illegal_edits . get (pid) . cloned () . unwrap_or_default ()

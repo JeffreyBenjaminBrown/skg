@@ -21,6 +21,7 @@ use crate::dbs::in_rust_graph::follow_rules::{
   validate_follow_rules_of_affected_notes,
 };
 use crate::types::config::SkgConfig;
+use crate::types::links::node_link;
 use crate::types::misc::ID;
 use crate::types::save::{NodeInstruction, SaveNode};
 use crate::telescope::invariants::derive_affected_telescope_recorders;
@@ -87,9 +88,8 @@ impl fmt::Display for GraphUpdatePreparationError {
         &self . internal_index_errors)); }
     for revocation in &self . extra_id_revocations {
       sections . push (format! (
-        "Cannot save node '{}' ('{}') because it would revoke existing extra ID(s): {}. Skg keeps acquired IDs stable because another dataset may link to them. Raw-file editing followed by rebuild remains the explicit escape hatch.",
-        revocation . pid,
-        revocation . title,
+        "Cannot save node {} because it would revoke existing extra ID(s): {}. Skg keeps acquired IDs stable because another dataset may link to them. Raw-file editing followed by rebuild remains the explicit escape hatch.",
+        node_link (&revocation . pid, &revocation . title),
         revocation . dropped_gnids . iter ()
           . map ( |gnid| gnid . 0 . as_str () )
           . collect::<Vec<&str>> ()

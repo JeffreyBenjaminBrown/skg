@@ -191,7 +191,7 @@ fn a_bad_file_warns_and_the_old_generation_serves
   assert_eq! ( notice . generation, None );
   assert! ( notice . files_reloaded . is_empty () );
   assert_eq! ( notice . problems . len (), 1, "{:?}", notice . problems );
-  assert! ( notice . problems [0] . message . contains ("Node b changed on disk but could not be read"),
+  assert! ( notice . problems [0] . message . contains ("Node [[id:b][b]] changed on disk but could not be read"),
             "{}", notice . problems [0] . message );
   assert_eq! ( f . env . runtime_snapshot () . generation, generation_before );
   assert_eq! ( title_in_graph (&f, "b") . as_deref (), Some ("b as first written") );

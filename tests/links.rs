@@ -3,12 +3,20 @@
 use skg::types::links::{
   links_from_node,
   links_from_text,
+  node_link,
   replace_each_link_with_its_label,
 };
 use skg::types::links::Link;
 use skg::types::errors::LinkParseError;
 use skg::types::misc::ID;
 use skg::types::nodes::complete::{Graphnode, empty_graphnode};
+
+#[test]
+fn test_node_link_keeps_its_label_inside_the_link() {
+  assert_eq!(node_link(&ID::from("n1"), "plain"), "[[id:n1][plain]]");
+  assert_eq!(node_link(&ID::from("n1"), "see [[id:x][that]] and [a]"),
+             "[[id:n1][see that and (a)]]");
+}
 
 #[test]
 fn test_link_to_string() {

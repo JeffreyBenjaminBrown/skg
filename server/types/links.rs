@@ -148,6 +148,18 @@ fn captures_outside_literals <'t> (
         range . start <= whole . start () && whole . end () <= range . end ) } )
     . collect () }
 
+/// How a message to the user names a node: an Org link to PID,
+/// labelled by TITLE, so the user can follow it from the report buffer
+/// ('Skg.Lang.Report', in dsl/). The title's own links become their
+/// labels, and its brackets, which would end the label, parentheses.
+pub fn node_link (
+  pid   : &ID,
+  title : &str,
+) -> String {
+  let label : String = replace_each_link_with_its_label (title)
+    . replace ('[', "(") . replace (']', ")");
+  Link::new (pid . 0 . clone (), label) . to_string () }
+
 pub fn replace_each_link_with_its_label (
   text : &str )
   -> String {

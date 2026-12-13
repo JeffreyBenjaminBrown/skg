@@ -81,7 +81,7 @@ fn an_owned_section_of_a_foreign_node_is_served_as_a_warning (
   assert_eq! (startup_warnings . len (), 1, "{:?}", startup_warnings);
   let response : String = served_warnings_response (&startup_warnings) ?;
   assert! (response . starts_with (
-             "((response-type server-warnings) (warnings (\"Node 'S' ('her node') has a section in your repo 'mine', but its home 'her-work' has another owner: an illegal edit to a foreign node. Skg shows that section only under the node, as an ILLEGAL EDIT TO FOREIGN NODE child;" ),
+             "((response-type server-warnings) (warnings (\"Node [[id:S][her node]] has a section in your repo 'mine', but its home 'her-work' has another owner: an illegal edit to a foreign node. Skg shows that section only under the node, as an ILLEGAL EDIT TO FOREIGN NODE child;" ),
            "{}", response);
   Ok (( )) }
 
