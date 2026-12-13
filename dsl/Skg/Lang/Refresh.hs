@@ -31,12 +31,13 @@
 -- What it shows them but does not let them change: what a refresh
 -- keeps ('Kept'), and what goes ('Gone').
 --
--- Not yet said: three places where the server lets a member claiming
--- nothing vanish, which the redraw keeps, unwarranted: a member of the
--- mirrored-content folder (derived, so it stands for nothing the graph
--- says), a member of the flock folder that the flock's note hides, and
--- a member of the hides folder that its note no longer hides
--- ('mark_claims' in server/refresh/claims.rs).
+-- Each folder says which members claiming nothing it forgets
+-- ('Skg.Lang.Language.forgetting'), as the server's refresh does
+-- ('leaves_its_write_protected_folder' in server/refresh/claims.rs),
+-- but for one: under a member of the flock that is no follower, the
+-- server's "hidden by it" folder forgets all, since the server draws
+-- that folder under followers only, and the DSL draws it under every
+-- member (dsl/README.org, "simplifications").
 module Skg.Lang.Refresh
   ( Kept (..)
   , keeps

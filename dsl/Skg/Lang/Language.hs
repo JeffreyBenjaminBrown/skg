@@ -164,6 +164,9 @@ module Skg.Lang.Language
   , Window (..)
   , Part (..)
   , onRequest
+  , forgetting
+  , forgettingAll
+  , keptEmpty
   , whenever
   , unlessEmpty
     -- * Members: windows on what a note stores
@@ -189,6 +192,7 @@ module Skg.Lang.Language
   , followees
   , followers
   , itself
+  , shownAbove
   , formerly
   , fillingIn
   , upward
@@ -425,6 +429,12 @@ data Part = Part
     -- ^ 'followedWhenCut'.
   , nowOnly      :: Bool
     -- ^ 'fromNowOnly'.
+  , staysEmpty   :: Bool
+    -- ^ 'keptEmpty'.
+  , forgets      :: Maybe (SitedVnode -> Gnode -> Q Bool)
+    -- ^ 'forgetting': for a folder, which of the members a refresh
+    -- finds standing in it that claim nothing and that the graph no
+    -- longer puts there go, rather than staying unwarranted (⊥).
   }
 
 -- | A part drawing D, every default taken: always drawn,
@@ -432,7 +442,28 @@ data Part = Part
 part :: Draws -> Part
 part d = Part { draws = d, readBack = Nothing, appears = Always
               , editableHere = False, depthLimit = Nothing, cutFollows = False
-              , nowOnly = False }
+              , nowOnly = False, staysEmpty = False, forgets = Nothing }
+
+-- | F, a folder that stays drawn at a refresh when it would hold
+-- nothing. Without it, a folder the buffer had that would now hold
+-- nothing goes, unless a save reads its members.
+keptEmpty :: Part -> Part
+keptEmpty f = f { staysEmpty = True }
+
+-- | F, a folder, in which a member that claims nothing and that the
+-- graph no longer puts there goes at a refresh where TEST holds of the
+-- folder's vnode and the member's note, rather than staying,
+-- unwarranted (⊥). (Without it, every such member stays: see
+-- 'Skg.Lang.Draw.redraw'.) A relation TEST asks reads from the
+-- folder's note, as any relation asked at a folder does.
+forgetting :: Part -> (SitedVnode -> Gnode -> Q Bool) -> Part
+forgetting f test = f { forgets = Just test }
+
+-- | F, a folder in which every member that claims nothing and that the
+-- graph no longer puts there goes at a refresh: its members are
+-- derived, so such a member stands for nothing the graph says.
+forgettingAll :: Part -> Part
+forgettingAll f = f `forgetting` \_ _ -> pure True
 
 -- | P, a folder, drawn only when the user asks for it under the
 -- headline. A request names the folder, so only a folder can be asked
@@ -578,6 +609,11 @@ followers :: Relation
 followers  = relation G.followers
 
 -- | The gnode at the vnode ('nearestAncestorGnode').
+-- | The notes the view shows at and above the vnode: those it shows
+-- and its ancestors show.
+shownAbove :: Relation
+shownAbove = fromRel (pure . mapMaybe (gnodeOf . vnode) . ancestors)
+
 -- | What the old view held at the vnode: in a redraw, the notes the
 -- buffer's headline there held, in the order the buffer had them; on
 -- a fresh drawing, nothing. This is how a view's own words read the old

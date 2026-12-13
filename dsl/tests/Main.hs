@@ -405,8 +405,9 @@ languageDrawn =
   , "        9 (claims)" ]
 
 -- | The same, asked for 2's mirrored content, the containers of 4
--- where it stands under 2 (each with its chain, up to the root; the
--- request is made at that occurrence, so 4 under 3 shows none) and 1's unacknowledged notes: only
+-- where it stands under 2 (each with its chain, up to the root,
+-- leaving out 2, shown above it; the request is made at that
+-- occurrence, so 4 under 3 shows none) and 1's unacknowledged notes: only
 -- 9, whose one container is another's, drawn where it sits.
 languageAsked :: [String]
 languageAsked =
@@ -423,8 +424,6 @@ languageAsked =
   , "      6 (wp)"
   , "    4 (claims)"
   , "      [containers]"
-  , "        2 (wp)"
-  , "          1 (wp)"
   , "        3 (wp)"
   , "          1 (wp)"
   , "  3 (claims)"
@@ -638,8 +637,8 @@ checks =
          && take 4 (V.outline (Rf.heldDrawn (refreshedIn noContainers withContainers [])))
            == [ "x", "  [containers]", "    a ⊥ (wp)", "    b ⊥ (wp)" ] )
   , ( "a folder that may no longer stand where it is becomes a tombstone, holding what stays; one holding nothing goes"
-    , let follows = strayWorld { notes = Map.insert "f" ((blankNote "f" "pub") { recFollows = ["x"] }) (notes strayWorld) }
-          b = Rf.held (runIn (const follows) (V.draw contentView 20 [Gnode "x"]))
+    , let following = strayWorld { notes = Map.insert "f" ((blankNote "f" "pub") { recFollows = ["x"] }) (notes strayWorld) }
+          b = Rf.held (runIn (const following) (V.draw contentView 20 [Gnode "x"]))
           flockAt = at ["x"] ++ [L.FolderVnode (L.Folder Flock)]
           b' = editedAt flockAt (++ [typed 900 "z"]) b
           unfollowed = strayWorld { notes = Map.insert "f" (blankNote "f" "pub") (notes strayWorld) }
@@ -648,6 +647,40 @@ checks =
               == [ "x", "  (something stood here)", "    f ⊥ (wp)", "    z ⊥ (wp)" ]
          && take 2 (V.outline (Rf.heldDrawn (refreshedIn strayWorld b [])))
               == [ "x", "  y (claims)" ] )
+  , ( "a folder forgets a member claiming nothing as the view says: the hidden folder what the note no longer hides, the flock what the note hides, the mirrored-content folder everything"
+    , let w = strayWorld { notes = Map.union (Map.fromList
+                [ ("x", (blankNote "x" "pub") { recContains = ["y"], recHides = ["h"], recFollows = ["f"] })
+                , ("f", (blankNote "f" "pub") { recContains = ["c"] })
+                , ("c", blankNote "c" "pub"), ("h", blankNote "h" "pub") ]) (notes strayWorld) }
+          b0 = Rf.held (runIn (const w) (V.draw contentView 20 [Gnode "x"]))
+          asked = runIn (const w) (Rf.refresh contentView 20 b0
+                    [ (vnidAt b0 (at ["x"]), Rq.ShowFolder (L.Folder f))
+                    | f <- [HiddenFolder, MirroredContent] ])
+          folderAt f = at ["x"] ++ [L.FolderVnode (L.Folder f)]
+          typedIn = foldr (\(f, gs) b -> editedAt (folderAt f) (++ zipWith typed [900 ..] gs) b) asked
+                      [ (HiddenFolder, ["z"]), (Flock, ["h", "z"]), (MirroredContent, ["z"]) ]
+          after = runIn (const w) (Rf.refresh contentView 20 typedIn [])
+          strays f = [ V.lineShows (Rf.heldLine h) | (p, h) <- headlines [] after, init p == folderAt f
+                     , V.NoteLine _ _ _ _ tags <- [Rf.heldLine h], V.Unwarranted `elem` tags ]
+      in strays HiddenFolder == [] && strays Flock == [L.GnodeVnode (Gnode "z")]
+         && strays MirroredContent == [] )
+  , ( "in the diff view, a headline claiming nothing whose note HEAD still has becomes a ghost; one whose note HEAD lacks too, a tombstone, gone when it holds nothing"
+    , let b0 = Rf.held (runIn straddling (V.draw Df.diffView 20 [Gnode "1"]))
+          b = editedAt (at ["1", "2", "6"]) (++ [typed 900 "3", typed 901 "nowhere"]) b0
+      in V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b0 []))) == diffDrawn
+         && V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b [])))
+              == take 5 diffDrawn
+                 ++ [ "      3 ∃- ⊥ (wp)", "        [its other containers changed (other files)]"
+                    , "          1 ~- (wp)", "        4 ~- (wp)" ]
+                 ++ drop 5 diffDrawn )
+  , ( "at a refresh, a folder no save reads that would hold nothing goes, but the flags folder stays"
+    , let noContainers = strayWorld { notes = Map.delete "a" (Map.delete "b" (notes strayWorld)) }
+          flagged = strayWorld { notes = Map.adjust (\r -> r { recFlags = ["f1"] }) "x" (notes strayWorld) }
+          b0 = Rf.held (runIn (const flagged) (V.draw contentView 20 [Gnode "x"]))
+          withFlags = refreshedIn flagged b0 [ (vnidAt b0 (at ["x"]), Rq.ShowFolder (L.Folder FlagsFolder)) ]
+      in V.outline (Rf.heldDrawn (refreshedIn noContainers withContainers [])) == [ "x", "  y (claims)", "  p (redacted) (claims)", "  gone (unknown) (claims)" ]
+         && take 3 (V.outline (Rf.heldDrawn withFlags)) == [ "x", "  [flags]", "    \"f1\"" ]
+         && take 2 (V.outline (Rf.heldDrawn (refreshedIn strayWorld withFlags []))) == [ "x", "  [flags]" ] )
   , ( "an editable request made at a vnid stands on its headline at the next refresh"
     , let b0 = freshBuffer
           b1 = refreshed b0 [ ( vnidAt b0 (at ["1", "2"] ++ [ L.FolderVnode (L.Folder Flock), L.GnodeVnode (Gnode "5")

@@ -279,6 +279,8 @@ data Context = Context
   , rawPosition :: Bool           -- ^ whether a part that never substitutes drew it
   , matched     :: Maybe Old      -- ^ the headline of the buffer being redrawn it matched
   , protected   :: Bool           -- ^ whether it stands in a subtree asked to be write-protected
+  , forgetsHere :: Maybe (SitedVnode -> Gnode -> Q Bool)
+    -- ^ for a folder, which stray members it forgets ('forgetting')
   }
 
 -- | The view requests standing on the headline at CTX.
@@ -326,7 +328,7 @@ data Seed = Seed
 -- EDITABLE, seen from PERSPECTIVE, matching OLD.
 rootContext :: Bool -> Maybe Skgrepo -> Old -> Gnode -> Context
 rootContext editable persp old r = withMatch old
-  (Context (rootShowing r) Nothing Nothing Nothing editable persp False Nothing False)
+  (Context (rootShowing r) Nothing Nothing Nothing editable persp False Nothing False Nothing)
 
 --
 -- Mirrors
@@ -495,7 +497,8 @@ noteChild ctx claimsIt asksEditable inChain limit tags st = Child
       , perspective = seenFrom st
       , rawPosition = raw st
       , matched = Nothing
-      , protected = protected ctx }
+      , protected = protected ctx
+      , forgetsHere = Nothing }
   , wantsEditable = asksEditable && isEditable ctx && NoteRemoved `notElem` tags
   , drawnWhole = Nothing }
 
@@ -509,18 +512,25 @@ childrenOf v seed = case seedLine seed of
   NoteLine {} | Just r <- chain ctx ->
     reach v False r (sited ctx)
       >>= traverse (\(m, ts) -> noteChild ctx False False (Just r) Nothing ts <$> rawly m)
-            . filter ((`notElem` shownAbove) . fst)
+            . filter ((`notElem` shownHere) . fst)
   FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
     reach v False r (sited ctx)
       >>= traverse (\(m, ts) -> noteChild ctx False False Nothing Nothing ts <$> rawly m >>= placeheld m ts)
   FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
-  _ -> concat <$> traverse (partChildren v ctx) (partsFor v (sited ctx))
+  _ -> do
+    drawn <- traverse (\p -> (,) (keepsExtent p) <$> partChildren v ctx p) (partsFor v (sited ctx))
+    -- What a write-protected note keeps of the buffer gives way to what
+    -- another part draws there (a ghost's content, say).
+    let others = [ lineShows (childLine c) | (False, cs) <- drawn, c <- cs ]
+    pure (concat [ if kept then filter ((`notElem` others) . lineShows . childLine) cs else cs
+                 | (kept, cs) <- drawn ])
   where
     ctx = context seed
+    keepsExtent p = editableHere p && not (isEditable ctx)
     -- The gnodes this vnode and its ancestors show: a chain draws none
     -- of them again.
-    shownAbove = mapMaybe (gnodeOf . vnode) (ancestors (sited ctx))
+    shownHere = mapMaybe (gnodeOf . vnode) (ancestors (sited ctx))
     rawly = standing v ctx False True
 
 -- | What one part draws under the headline standing at CTX.
@@ -534,15 +544,28 @@ partChildren v ctx p
                                      <$> standing v ctx False True m >>= placeheld m ts)
                 . filter (\(m, _) -> isJust (oldKidShowing ctx (GnodeVnode m)))
       _ -> pure []
-  | otherwise = case appears p of
+  | otherwise = (case appears p of
       Always -> drawnHere
       OnRequest
         | AFolder d <- draws p
         , ShowFolder (whichFolder d) `elem` asksHere ctx -> drawnHere
         | otherwise -> pure []
       Whenever test -> test (sited ctx) >>= \ok -> if ok then drawnHere else pure []
-      UnlessEmpty -> drawnHere >>= nonEmpty
+      UnlessEmpty -> drawnHere >>= nonEmpty) >>= emptied
   where
+    -- At a refresh, a folder the buffer had that would now hold
+    -- nothing, not even a headline the refresh keeps, goes, unless a
+    -- save reads its members or it is 'keptEmpty'.
+    emptied [c@(Child (FolderLine f) _ _ _)]
+      | Just _ <- oldKidShowing ctx (FolderVnode f), not (staysEmpty p) = do
+          let fctx = case matchKids ctx [c] of
+                c' : _ -> childContext c'
+                [] -> childContext c
+              read' = any claims (partsFor v (sited fctx))
+          if read' then pure [c] else do
+            inside <- childrenOf v (Seed 0 (childLine c) fctx) >>= strayed v fctx . matchKids fctx
+            pure [ c | not (null inside) ]
+    emptied cs = pure cs
     drawnHere = case draws p of
       Notes r -> do
         subst <- substitutesHere
@@ -582,7 +605,7 @@ folderChild ctx p d = Child (FolderLine (whichFolder d)) fctx False Nothing
     here = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx)) []
     fctx = ctx { sited = here
                , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
-               , chain = Nothing, folderDef = Just d
+               , chain = Nothing, folderDef = Just d, forgetsHere = forgets p
                , perspective = (seeFrom . oldAsks =<< oldKidShowing ctx (vnode here))
                                <|> perspective ctx }
 
@@ -623,8 +646,11 @@ placeheld m tags c
 -- where it stood among them. A note headline that claimed goes: a save
 -- read it, so the graph gives it where it still belongs. One that did
 -- not claim (the user typed it where no save reads children, or a set
--- folder drew it) stays, unwarranted, if its note is still there; if
--- not, it goes, or, drawn across HEAD, becomes a tombstone. A folder
+-- folder drew it) stays, unwarranted, if its note is still there and
+-- the skgrepo restriction shows it, unless its folder forgets it
+-- ('forgetting'). If not, in a content view it goes; drawn across
+-- HEAD, it becomes a ghost (∃-) if HEAD has its note, and otherwise a
+-- tombstone. A folder
 -- the view still lets stand here ('standable') stays while it holds
 -- such a note. Any other headline (a folder that may no longer stand
 -- here, a tombstone) becomes a tombstone holding what is kept of what
@@ -653,8 +679,18 @@ strayed v ctx kids = case matched ctx of
         | claimed -> pure Nothing
         | otherwise -> do
             present <- isJust <$> G.resolve (G.gnid g)
-            pure $ if present then Just (strayNote k g)
-                   else if overHead v then Just (tombstone k) else Nothing
+            shown <- if present then G.home g >>= G.shownNow else pure False
+            atHeadToo <- if overHead v && not present
+                           then isJust <$> G.atHead (G.resolve (G.gnid g)) else pure False
+            forgotten <- case (folderDef ctx, forgetsHere ctx) of
+              (Just _, Just test) | present && shown -> test (sited ctx) g
+              _ -> pure False
+            pure $ case () of
+              _ | forgotten -> Nothing
+                | present && shown -> Just (strayNote k g [Unwarranted])
+                | atHeadToo -> Just (strayNote k g [NoteRemoved, Unwarranted]) -- a ghost
+                | overHead v -> Just (tombstone k)
+                | otherwise -> Nothing
       ValueLine _ True -> pure Nothing
       ElidedLine {} -> pure Nothing
       -- A folder the view still lets stand here, but did not draw
@@ -670,8 +706,8 @@ strayed v ctx kids = case matched ctx of
     keepsItself k = case oldLine k of
       NoteLine g _ False _ _ -> isJust <$> G.resolve (G.gnid g)
       _ -> pure False
-    strayNote k g = Child
-      { childLine = NoteLine g False False Nothing [Unwarranted]
+    strayNote k g tags = Child
+      { childLine = NoteLine g False False Nothing tags
       , childContext = withMatch k ctx
           { sited = g `showingUnder` sited ctx, depthLeft = subtract 1 <$> depthLeft ctx
           , chain = Nothing, folderDef = Nothing, isEditable = False, rawPosition = True }

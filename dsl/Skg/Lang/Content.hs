@@ -146,15 +146,18 @@ foldersNamed name =
 
 -- | The note's follow partners: what it follows, its other followers,
 -- and its indirect partners.
+-- A member claiming nothing that the note now hides is forgotten.
 flock :: Part
-flock               = folder Flock
+flock               = folder Flock `forgetting` \v m -> (m `elem`) <$> relate (hidden :: Relation) v
 -- | What the note hides besides what its partners contain.
 hiddenOutside :: Part
 hiddenOutside       = folder HiddenOutside
 -- | Under a member of the flock: what it contains that the user keeps
 -- in a note of their own, and so is not drawn as what it adds.
+-- Derived, so it forgets every member claiming nothing that the graph
+-- no longer puts there; so do the three mirrored-content folders.
 keptElsewhereFolder :: Part
-keptElsewhereFolder = folder KeptElsewhere
+keptElsewhereFolder = forgettingAll (folder KeptElsewhere)
 -- | Under a member of the flock: what it contains that the note hides.
 -- Moving a child out of here, to under the member, unhides it.
 hiddenInIt :: Part
@@ -167,15 +170,15 @@ hiddenByIt          = folder HiddenByIt
 -- | What the note's partners contain that the note neither contains
 -- nor hides, nor the user keeps elsewhere.
 mirroredContent :: Part
-mirroredContent     = folder MirroredContent
+mirroredContent     = forgettingAll (folder MirroredContent)
 -- | What the note hides of what its partners contain.
 hiddenMirrored :: Part
-hiddenMirrored      = folder HiddenMirrored
+hiddenMirrored      = forgettingAll (folder HiddenMirrored)
 -- | What the note's partners contain that the note neither contains
 -- nor hides, and that the user keeps in a note of their own: the
 -- mirrored content they have already put somewhere.
 mirroredKeptElsewhere :: Part
-mirroredKeptElsewhere = folder MirroredKeptElsewhere
+mirroredKeptElsewhere = forgettingAll (folder MirroredKeptElsewhere)
 -- | Under a member of the flock: what it contains that a note above
 -- the note hides, though the note does not. Each stands with the notes
 -- above that hide it: to show it, the user unhides it there.
@@ -195,21 +198,27 @@ aliasFolder         = folder AliasFolder
 idFolder :: Part
 idFolder            = folder IdFolder
 -- | The note's flags. Read only, as the ID folder. A flag is set by a request on the
--- note's headline ('Skg.Lang.Save.Request').
+-- note's headline ('Skg.Lang.Save.Request'). Asked for, it stays drawn
+-- when the note has no flag left, as the server keeps it.
 flagsFolder :: Part
-flagsFolder         = folder FlagsFolder
+flagsFolder         = keptEmpty (folder FlagsFolder)
 
--- | The notes that contain the note; and so on, for the next four.
+-- | The notes that contain the note; and so on, for the next four. The
+-- containers folder leaves out what the view shows above it, already
+-- drawn there, and so forgets a member claiming nothing that the view
+-- now shows above it.
 containersFolder :: Part
-containersFolder = folderOf ContainersFolder (fillingIn containers)
+containersFolder = folderOf ContainersFolder (fillingIn containers `minus` shownAbove)
+  `forgetting` \v m -> (m `elem`) <$> relate shownAbove v
 mentionersFolder :: Part
 mentionersFolder = folderOf MentionersFolder (fillingIn mentioners)
 hidersFolder :: Part
 hidersFolder     = folderOf HidersFolder (fillingIn hiders)
 -- | What the note hides, as members: deleting one unhides it, and
--- pasting one in hides it.
+-- pasting one in hides it. It forgets a member claiming nothing that
+-- the note no longer hides: a hide a save removed.
 hiddenFolder :: Part
-hiddenFolder     = folder HiddenFolder
+hiddenFolder     = folder HiddenFolder `forgetting` \v m -> (m `notElem`) <$> relate (hidden :: Relation) v
 
 --
 -- The content view's relations
