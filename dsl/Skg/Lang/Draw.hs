@@ -23,12 +23,14 @@ module Skg.Lang.Draw
   ( Drawn (..)
   , descendants
   , Line (..)
+  , Tag (..)
+  , interleave
   , draw
   , outline
   ) where
 
 import Control.Applicative ((<|>))
-import Data.List (nub, sortOn)
+import Data.List (inits, nub, sortOn)
 import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import qualified Data.Map as Map
 import Data.Ord (Down (..))
@@ -44,11 +46,22 @@ type Editability = Bool
 -- | One drawn headline, without what stands under it. A headline
 -- "claims" if a save reads it back (a 'members' part drew it).
 data Line
-  = NoteLine Gnode Editability Bool (Maybe Gnode)
-    -- ^ a note: editable or not; claiming or not; and the note it
-    -- stands in place of, if it is a mirror drawn in another's place
+  = NoteLine Gnode Editability Bool (Maybe Gnode) [Tag]
+    -- ^ a note: editable or not; claiming or not; the note it stands
+    -- in place of, if it is a mirror drawn in another's place; and, in
+    -- a view drawn across HEAD, how it changed
   | FolderLine Folder               -- ^ a folder
   | ValueLine String Bool           -- ^ text, claiming or not
+  deriving (Eq, Show)
+
+-- | How a note drawn across HEAD ('acrossHead') changed since the last
+-- commit: as a note, and as a member of what it stands under.
+data Tag
+  = NoteAdded    -- ^ ∃+: only the graph now has it
+  | NoteRemoved  -- ^ ∃-: only HEAD has it; it is drawn as its ghost
+  | Modified     -- ^ Δ: both have it, and its own text, aliases, flags or home differ
+  | RelAdded     -- ^ ~+: only now does what it stands under reach it
+  | RelRemoved   -- ^ ~-: only at HEAD did it
   deriving (Eq, Show)
 
 -- | A drawn vnode, and what stands under it.
@@ -66,11 +79,18 @@ outline :: [Drawn] -> [String]
 outline = concatMap (go 0)
   where
     go d (Drawn line kids) = (replicate (2 * d) ' ' ++ say line) : concatMap (go (d + 1)) kids
-    say (NoteLine (Gnode g) e c ip) =
-      g ++ maybe "" (\(Gnode o) -> " (in place of " ++ o ++ ")") ip
+    say (NoteLine (Gnode g) e c ip tags) =
+      g ++ concatMap ((' ' :) . tagWord) tags
+        ++ maybe "" (\(Gnode o) -> " (in place of " ++ o ++ ")") ip
         ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
     say (FolderLine f) = "[" ++ titleOf f ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
+    tagWord t = case t of
+      NoteAdded -> "∃+"
+      NoteRemoved -> "∃-"
+      Modified -> "Δ"
+      RelAdded -> "~+"
+      RelRemoved -> "~-"
 
 --
 -- Users' folders
@@ -78,7 +98,7 @@ outline = concatMap (go 0)
 
 -- | A note's headline, write-protected, holding nothing.
 leaf :: Gnode -> Drawn
-leaf n = Drawn (NoteLine n False False Nothing) []
+leaf n = Drawn (NoteLine n False False Nothing []) []
 
 -- | The first parent, by content, of each note START's content reaches,
 -- level by level, until all of WANTED are reached.
@@ -99,7 +119,7 @@ firstParents start wanted = go (Set.singleton start) [start] Map.empty
 
 -- | Paths as a forest, a shared beginning drawn once.
 trie :: [[Gnode]] -> [Drawn]
-trie paths = [ Drawn (NoteLine x False False Nothing) (trie [ rest | (y : rest) <- paths, y == x ])
+trie paths = [ Drawn (NoteLine x False False Nothing []) (trie [ rest | (y : rest) <- paths, y == x ])
              | x <- nub [ x | (x : _) <- paths ] ]
 
 -- | What a user's folder holds: the gnodes R finds from V, drawn in
@@ -116,6 +136,46 @@ drawnBy InContext r v = case nearestAncestorGnode v of
         reached = [ path x | x <- hits, Map.member x parents ]
         alone = [ x | x <- hits, not (Map.member x parents), x /= start ]
     pure (trie reached ++ map leaf alone)
+
+--
+-- Across HEAD
+--
+
+-- | NOW, with each of WAS that NOW lacks placed after the nearest one
+-- before it in WAS that the result has: the two lists' interleaved
+-- diff.
+interleave :: Eq a => [a] -> [a] -> [a]
+interleave now was = foldl step now (zip (inits was) was)
+  where
+    step acc (before, w)
+      | w `elem` acc = acc
+      | otherwise = case [ x | x <- reverse before, x `elem` acc ] of
+          (x : _) -> let (a, b) = break (== x) acc in a ++ take 1 b ++ [w] ++ drop 1 b
+          [] -> w : acc
+
+-- | How N changed as a note since HEAD. A note is there when its ID
+-- names it, not another that acquired it in a merge.
+noteTags :: Gnode -> Q [Tag]
+noteTags n = do
+  (now, was) <- (,) <$> namesIt <*> G.atHead namesIt
+  if now && was
+    then (\a b -> [ Modified | a /= b ]) <$> own n <*> G.atHead (own n)
+    else pure ([ NoteAdded | now && not was ] ++ [ NoteRemoved | was && not now ])
+  where
+    namesIt = (== Just n) <$> G.resolve (G.gnid n)
+    own m = (,,,,) <$> G.title m <*> G.body m <*> G.aliases m <*> G.flags m <*> G.home m
+
+-- | The notes R reaches from V, each with how it changed: in a view
+-- drawn across HEAD, what R reaches now and at HEAD, interleaved, each
+-- tagged; else what it reaches now, untagged.
+reach :: View -> Rel -> SitedVnode -> Q [(Gnode, [Tag])]
+reach v r at
+  | not (overHead v) = map (\n -> (n, [])) <$> relFn r at
+  | otherwise = do
+      (now, was) <- (,) <$> relFn r at <*> G.atHead (relFn r at)
+      let members' = interleave now was
+          relTag m = [ RelAdded | m `notElem` was ] ++ [ RelRemoved | m `notElem` now ]
+      traverse (\m -> (\ts -> (m, ts ++ relTag m)) <$> noteTags m) members'
 
 --
 -- What grows
@@ -244,14 +304,14 @@ placeChild rule requests (s, placed, next) c = case drawnWhole c of
     asked = case (rule, childLine c) of
       (OneOccurrencePerNote, NoteLine {}) -> askedEditable requests (sited (childContext c))
       _ -> False
-    decide (NoteLine n _ claimsIt ip)
-      | asked =
-          ( NoteLine n True claimsIt ip, True
+    decide (NoteLine n _ claimsIt ip tags)
+      | asked, NoteRemoved `notElem` tags =
+          ( NoteLine n True claimsIt ip tags, True
           , s { editableNotes = Set.insert n (editableNotes s) } )
       | wantsEditable c, OneOccurrencePerNote <- rule
       , budget s > 0, not (Set.member n (editableNotes s))
       , not (Set.member n (pinned requests)) =
-          ( NoteLine n True claimsIt ip, True
+          ( NoteLine n True claimsIt ip tags, True
           , s { budget = budget s - 1, editableNotes = Set.insert n (editableNotes s) } )
     decide line = (line, False, s)
 
@@ -280,12 +340,15 @@ minDepth (Just a) (Just b) = Just (min a b)
 minDepth a Nothing = a
 minDepth Nothing b = b
 
--- | A note's headline, standing under the headline at CTX as ST says:
--- claiming if CLAIMSIT, asking to be editable if ASKSEDITABLE, in the
--- chain INCHAIN if any, and at most LIMIT levels deep.
-noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Standing -> Child
-noteChild ctx claimsIt asksEditable inChain limit st = Child
-  { childLine = NoteLine (standsAs st) False claimsIt (inPlaceOf st)
+-- | A note's headline, standing under the headline at CTX as ST says,
+-- changed as TAGS say: claiming if CLAIMSIT, asking to be editable if
+-- ASKSEDITABLE, in the chain INCHAIN if any, and at most LIMIT levels
+-- deep. A ghost is never editable, and a member only HEAD's list held
+-- claims nothing.
+noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> [Tag] -> Standing -> Child
+noteChild ctx claimsIt asksEditable inChain limit tags st = Child
+  { childLine = NoteLine (standsAs st) False (claimsIt && RelRemoved `notElem` tags)
+                         (inPlaceOf st) tags
   , childContext = Context
       { sited = standsAs st `showingUnder` sited ctx
       , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
@@ -294,7 +357,7 @@ noteChild ctx claimsIt asksEditable inChain limit st = Child
       , isEditable = False
       , perspective = seenFrom st
       , rawPosition = raw st }
-  , wantsEditable = asksEditable && isEditable ctx
+  , wantsEditable = asksEditable && isEditable ctx && NoteRemoved `notElem` tags
   , drawnWhole = Nothing }
 
 -- | What stands under the headline SEED, by its sentence.
@@ -303,11 +366,12 @@ childrenOf v requests seed = case seedLine seed of
   ValueLine _ _ -> pure []
   _ | depthLeft ctx == Just 0 -> pure []
   NoteLine {} | Just r <- chain ctx ->
-    relFn r (sited ctx)
-      >>= traverse (fmap (noteChild ctx False False (Just r) Nothing) . rawly)
-            . filter (`notElem` shownAbove)
+    reach v r (sited ctx)
+      >>= traverse (\(m, ts) -> noteChild ctx False False (Just r) Nothing ts <$> rawly m)
+            . filter ((`notElem` shownAbove) . fst)
   FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
-    relFn r (sited ctx) >>= traverse (fmap (noteChild ctx False False Nothing Nothing) . rawly)
+    reach v r (sited ctx)
+      >>= traverse (\(m, ts) -> noteChild ctx False False Nothing Nothing ts <$> rawly m)
   FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
   _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (sited ctx))
@@ -334,12 +398,12 @@ partChildren v requests ctx p
     drawnHere = case draws p of
       Notes r -> do
         subst <- substitutesHere
-        relFn r (sited ctx)
-          >>= traverse (fmap (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
-                         . standing v requests ctx subst (not (editableHere p)))
-      Chain r -> relFn r (sited ctx)
-        >>= traverse (fmap (noteChild ctx (claims p) False (Just r) (depthLimit p))
-                       . standing v requests ctx False True)
+        reach v r (sited ctx)
+          >>= traverse (\(m, ts) -> noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p) ts
+                                     <$> standing v requests ctx subst (not (editableHere p)) m)
+      Chain r -> reach v r (sited ctx)
+        >>= traverse (\(m, ts) -> noteChild ctx (claims p) False (Just r) (depthLimit p) ts
+                                   <$> standing v requests ctx False True m)
       Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
                       <$> maybe (pure []) f (nearestAncestorGnode (sited ctx))
       AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
@@ -388,12 +452,15 @@ grow v requests seeds st = do
 draw :: View -> Requests -> Int -> [Gnode] -> Q [Drawn]
 draw v requests limit roots = do
   standings <- traverse (rootStanding v requests) roots
-  let firstSeeds =
-        [ Seed i (NoteLine (standsAs st) (rootEditable (standsAs st)) False (inPlaceOf st))
-               (rootContext (rootEditable (standsAs st)) (seenFrom st) (standsAs st))
-        | (i, st) <- zip [0 ..] standings ]
+  tagss <- if overHead v then traverse noteTags roots else pure (map (const []) roots)
+  let editableRoot st ts = rootEditable (standsAs st) && NoteRemoved `notElem` ts
+      firstSeeds =
+        [ Seed i (NoteLine (standsAs st) (editableRoot st ts) False (inPlaceOf st) ts)
+               (rootContext (editableRoot st ts) (seenFrom st) (standsAs st))
+        | (i, st, ts) <- zip3 [0 ..] standings tagss ]
       start = State { nextId = length roots, budget = limit
-                    , editableNotes = Set.fromList (filter rootEditable (map standsAs standings))
+                    , editableNotes = Set.fromList [ standsAs st | (st, ts) <- zip standings tagss
+                                                                 , editableRoot st ts ]
                     , lines' = Map.empty, prebuilt = Map.empty }
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]

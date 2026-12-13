@@ -72,12 +72,14 @@ does not, and is written where it happens (=followedWhenCut=).
 | [[file:Skg/Lang/Content.hs]]    | the content view: what each kind of headline holds, and reads back       |
 | [[file:Skg/Lang/MyFolders.hs]]  | a user's own folders                                                     |
 | [[file:Skg/Lang/Search.hs]]     | what a search finds, how it is narrowed, what it draws                   |
+| [[file:Skg/Lang/Diff.hs]]       | the diff view: what changed since HEAD, its roots, folders and marks     |
 
 Each module's header says what it hides from whoever writes in it,
 and what it shows them without letting them change it. The heralds
 are not here: they are already a language of their own, in the
-running herald script (heralds/). Not yet said: the diff view,
-moving a note between skgrepos, and import.
+running herald script (heralds/). Not yet said: moving a note
+between skgrepos, import, and parts of the diff view
+([[file:Skg/Lang/Diff.hs]] lists them).
 
 ** Simplifications to consider
 Distinctions the language had to keep to say what skg does today,

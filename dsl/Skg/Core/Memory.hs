@@ -47,10 +47,11 @@ data World = World
   , ownedLadder :: [String]    -- ^ The owned skgrepos, most public first.
   , foreignRepos :: [String]
   , restrictedOut :: [String]  -- ^ Skgrepos the restriction hides now.
+  , changedFiles :: [Gnid]     -- ^ The notes whose files differ from HEAD's.
   }
 
 world :: [(Gnid, NoteRecord)] -> [String] -> [String] -> World
-world ns owned' foreign' = World (Map.fromList ns) owned' foreign' []
+world ns owned' foreign' = World (Map.fromList ns) owned' foreign' [] []
 
 -- | The same world as every version of the graph.
 sameEverywhere :: World -> Graph -> World
@@ -89,6 +90,7 @@ answerIn w q = case q of
   Configured (Skgrepo r) -> r `elem` ownedLadder w ++ foreignRepos w
   -- In memory the config is declared owned first, then foreign.
   Declared -> map Skgrepo (ownedLadder w ++ foreignRepos w)
+  ChangedSinceHead -> map Gnode (changedFiles w)
   Owned (Skgrepo r) -> r `elem` ownedLadder w
   MorePublicThan (Skgrepo a) (Skgrepo b) ->
     case (elemIndex a (ownedLadder w), elemIndex b (ownedLadder w)) of

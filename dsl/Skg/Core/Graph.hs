@@ -21,6 +21,7 @@ module Skg.Core.Graph
   ( -- * Asking the graph
     Q
   , Question (..)
+  , atHead
     -- * Notes and skgrepos
   , Gnode (..)
   , Gnid
@@ -61,6 +62,7 @@ module Skg.Core.Graph
     -- * The configuration and the session
   , configured
   , declared
+  , changedSinceHead
   , owned
   , isForeign
   , morePublicThan
@@ -174,6 +176,9 @@ data Question :: Type -> Type where
   -- About the configuration and the session.
   Configured :: Skgrepo -> Question Bool
   Declared :: Question [Skgrepo]
+  -- | The notes whose files differ from HEAD's, as git reports them:
+  -- new, deleted, or edited.
+  ChangedSinceHead :: Question [Gnode]
   Owned :: Skgrepo -> Question Bool
   MorePublicThan :: Skgrepo -> Skgrepo -> Question Bool
   ShownNow :: Skgrepo -> Question Bool
@@ -181,6 +186,10 @@ data Question :: Type -> Type where
 -- | The questions this module asks, in 'Query'. Every rule's type
 -- mentions 'Q'; nothing else in the language talks to the server.
 type Q = Query Question
+
+-- | Q, asked of the graph at the last commit ('AtHead').
+atHead :: Q a -> Q a
+atHead = within AtHead
 
 -- | The notes holding every one of WORDS in a title or alias, or, if
 -- BODIES, in a body; best first.
@@ -257,6 +266,10 @@ configured = ask . Configured
 -- owned and foreign alike. (The owned ones run most public first.)
 declared :: Q [Skgrepo]
 declared = ask Declared
+
+-- | The notes whose files differ from HEAD's.
+changedSinceHead :: Q [Gnode]
+changedSinceHead = ask ChangedSinceHead
 
 -- | Whether A stands strictly more public than B on the privacy
 -- ladder (both owned; the ladder is the config's order of owned

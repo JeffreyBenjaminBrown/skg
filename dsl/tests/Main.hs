@@ -10,8 +10,10 @@ import System.IO (BufferMode (..), hSetBuffering, stdout)
 
 import Skg.Core.Graph
 import Skg.Core.Memory
+import Skg.Core.Query (Graph (AtHead))
 import qualified Skg.Lang.Ask as A
 import qualified Skg.Lang.DataProblems as D
+import qualified Skg.Lang.Diff as Df
 import Skg.Lang.Content (ContentFolder (..), contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
@@ -45,6 +47,40 @@ forkWorld = hideWorld
 outlineIn :: World -> Gnid -> Rq.Requests -> [String]
 outlineIn w r requests =
   V.outline (runIn (const w) (V.draw contentView requests 20 [Gnode r]))
+
+-- | At HEAD: 1 contains 2 and 3; 2 is titled "two"; 3 contains 4.
+headWorld :: World
+headWorld = world
+  [ ("1", (blankNote "one" "pub") { recContains = ["2", "3"] })
+  , ("2", blankNote "two" "pub")
+  , ("3", (blankNote "three" "pub") { recContains = ["4"] })
+  , ("4", blankNote "four" "pub") ]
+  ["pub"] []
+
+-- | Now: 2 is retitled "TWO", 3 is deleted, and 1 contains a new 5.
+nowWorld :: World
+nowWorld = (world
+  [ ("1", (blankNote "one" "pub") { recContains = ["2", "5"] })
+  , ("2", blankNote "TWO" "pub")
+  , ("4", blankNote "four" "pub")
+  , ("5", blankNote "five" "pub") ]
+  ["pub"] []) { changedFiles = ["1", "2", "3", "5"] }
+
+-- | The world at HEAD for the HEAD graph, and now for every other.
+straddling :: Graph -> World
+straddling g = if g == AtHead then headWorld else nowWorld
+
+-- | What the diff view draws from 1: 2 retitled, with its old title; 3
+-- a ghost, claiming nothing, holding its old content; 5 new.
+diffDrawn :: [String]
+diffDrawn =
+  [ "1"
+  , "  2 Δ (claims)"
+  , "    [old title and body]"
+  , "      \"two\""
+  , "  3 ∃- ~- (wp)"
+  , "    4 ~- (wp)"
+  , "  5 ∃+ ~+ (claims)" ]
 
 -- | 1 contains 2 and 3; both contain 4; 3 also contains 7, which
 -- contains 8 and it 9, both another's. 5, another's, follows 2 and
@@ -306,6 +342,13 @@ checks =
           w = world [ ("x", x) ] ["pub"] ["theirs", "theirs2"]
       in map D.aboutNote (runIn (const w) (D.problems (Gnode "x"))) == [Gnode "x"]
          && null (runIn (const viewWorld) (concat <$> traverse (D.problems . Gnode) (Map.keys (notes viewWorld)))) )
+  , ( "the diff view: its roots, and what it draws across HEAD"
+    , runIn straddling Df.roots == [Gnode "1"]
+        && V.outline (runIn straddling (V.draw Df.diffView [] 20 [Gnode "1"])) == diffDrawn )
+  , ( "the diff view: a buffer of what is unprocessed roots only what has an unmarked leaf"
+    , let allOf = runIn straddling (concat <$> (Df.changed >>= traverse Df.leavesOf))
+      in runIn straddling (Df.unprocessedRoots allOf) == []
+         && runIn straddling (Df.unprocessedRoots []) == [Gnode "1"] )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

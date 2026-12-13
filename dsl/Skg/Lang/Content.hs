@@ -46,8 +46,8 @@
 --
 -- Left out: the illegal-edit folder, since what a hand-written file in
 -- one of the user's skgrepos says of another's note is no part of that
--- note (it is reported instead: 'Skg.Lang.DataProblems'); the diff
--- view; and the counts a headline's heralds show (said in the herald script,
+-- note (it is reported instead: 'Skg.Lang.DataProblems'); and the
+-- counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
 module Skg.Lang.Content
   ( -- * The content view's folders

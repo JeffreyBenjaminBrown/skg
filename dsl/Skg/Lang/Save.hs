@@ -87,7 +87,7 @@ everyHeadline = concatMap throughout
 
 -- | Note N's editable headline in DS, if it has one.
 editableOccurrence :: Gnode -> [Drawn] -> Maybe Drawn
-editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _ _) _) <- everyHeadline ds, m == n ] of
+editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _ _ _) _) <- everyHeadline ds, m == n ] of
   (d : _) -> Just d
   [] -> Nothing
 
@@ -96,8 +96,8 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _ _) _) <- everyH
 -- what its parent's list holds), a folder by its name in brackets, a
 -- value by its text.
 label :: Line -> String
-label (NoteLine (Gnode g) _ _ Nothing) = g
-label (NoteLine _ _ _ (Just (Gnode o))) = o
+label (NoteLine (Gnode g) _ _ Nothing _) = g
+label (NoteLine _ _ _ (Just (Gnode o)) _) = o
 label (FolderLine f) = "[" ++ titleOf f ++ "]"
 label (ValueLine t _) = show t
 
@@ -107,7 +107,7 @@ everythingBelow d = [ label l | Drawn l _ <- drop 1 (throughout d) ]
 
 -- | Whether a save reads the headline back.
 claimsLine :: Line -> Bool
-claimsLine (NoteLine _ _ c _) = c
+claimsLine (NoteLine _ _ c _ _) = c
 claimsLine (FolderLine _) = False
 claimsLine (ValueLine _ c) = c
 
@@ -130,7 +130,7 @@ savedAsShown :: [Drawn] -> [Drawn] -> Bool
 savedAsShown left redrawn = and
   [ membersBelow d' == membersBelow d
     && all (`elem` everythingBelow d) (everythingBelow d')
-  | d@(Drawn (NoteLine n True _ _) _) <- everyHeadline left
+  | d@(Drawn (NoteLine n True _ _ _) _) <- everyHeadline left
   , Just d' <- [editableOccurrence n redrawn] ]
 
 --

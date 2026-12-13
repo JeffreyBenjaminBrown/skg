@@ -25,6 +25,7 @@ library
     Skg.Lang.Content
     Skg.Lang.MyFolders
     Skg.Lang.Search
+    Skg.Lang.Diff
 
 -- Runs the domains against a graph held in memory ('Skg.Core.Memory'):
 -- cabal test.

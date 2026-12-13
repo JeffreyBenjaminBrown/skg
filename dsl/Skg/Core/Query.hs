@@ -77,6 +77,10 @@ data Graph
     -- drawn. (The engine need not keep old graphs: it records what
     -- the view read, as the server's 'ChangedSinceRendered' check
     -- already does. A question the record cannot answer is an error.)
+  | AtHead
+    -- ^ The graph as the last commit has it: each owned skgrepo read
+    -- at HEAD, each foreign one at its worktree. The diff view asks
+    -- it ('Skg.Lang.Diff').
   deriving (Eq, Show)
 
 -- | A question, and the graph it asks.

@@ -70,6 +70,11 @@
 -- * Which perspective a headline is drawn from: the one a request set
 --   at it or at its nearest ancestor that has one
 --   ('Skg.Lang.Request.SeeFrom'), else its root's home.
+-- * What a view drawn across HEAD ('acrossHead') draws: under each
+--   headline, what a part reaches now and what it reached at the last
+--   commit, each note tagged with how it changed; a note the graph no
+--   longer has drawn as its ghost, write-protected, holding its old
+--   content.
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
 -- * How a request names its headline: by the path to it from its root
@@ -226,6 +231,7 @@ module Skg.Lang.Language
   , view
   , editing
   , substituting
+  , acrossHead
   , withFolders
   ) where
 
@@ -828,13 +834,15 @@ data View = View
   { sentences   :: [Sentence]
   , editingRule :: Editing
   , mirrorRule  :: Maybe MirrorRule
+  , overHead    :: Bool
   }
 
 -- | A view of these sentences, nothing in it editable until 'editing'
 -- says what is, and every note drawn as itself until 'substituting'
 -- says otherwise.
 view :: [Sentence] -> View
-view ss = View { sentences = ss, editingRule = NothingEditable, mirrorRule = Nothing }
+view ss = View { sentences = ss, editingRule = NothingEditable, mirrorRule = Nothing
+               , overHead = False }
 
 -- | V, its notes made editable as RULE says.
 editing :: View -> Editing -> View
@@ -844,6 +852,12 @@ editing v rule = v { editingRule = rule }
 -- content in place and at its roots.
 substituting :: View -> MirrorRule -> View
 substituting v rule = v { mirrorRule = Just rule }
+
+-- | V, drawn across HEAD: each part draws what it reaches now and what
+-- it reached at the last commit, each note tagged with how it changed
+-- ('Skg.Lang.Draw.Tag'). The diff view is drawn so ('Skg.Lang.Diff').
+acrossHead :: View -> View
+acrossHead v = v { overHead = True }
 
 infixl 0 `editing`, `substituting`
 
