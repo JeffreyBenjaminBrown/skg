@@ -24,10 +24,23 @@
 -- whatever the node limit and depth limits say. No headline is found
 -- by a path. Keeping vnids, folds and requests is
 -- 'Skg.Lang.Refresh''s, which calls 'redraw'.
+--
+-- A redraw also keeps what the buffer showed that the graph does not
+-- give now, where no save reads it ('strayed'): a headline the user
+-- typed where no save reads children stays, marked unwarranted (⊥); a
+-- folder the view still lets stand where it is stays while it holds
+-- such a headline; a folder that may no longer stand there, or another
+-- headline no longer drawn, becomes a tombstone holding what stays of
+-- what it held, and a tombstone holding nothing goes. Under a
+-- write-protected note it draws the content the buffer showed there,
+-- and no more. A member the view cannot show stands as a placeholder
+-- that still claims ('Elision'): redacted, if the skgrepo restriction
+-- hides its home, or unknown, if no note answers to its ID.
 module Skg.Lang.Draw
   ( Drawn (..)
   , descendants
   , Line (..)
+  , Elision (..)
   , Tag (..)
   , interleave
   , draw
@@ -64,6 +77,15 @@ data Line
     -- a view drawn across HEAD, how it changed
   | FolderLine Folder               -- ^ a folder
   | ValueLine String Bool           -- ^ text, claiming or not
+  | ElidedLine Elision Gnode Bool   -- ^ a member drawn as a placeholder, claiming or not
+  | TombstoneLine                   -- ^ something stood here
+  deriving (Eq, Show)
+
+-- | Why a member stands as a placeholder, showing only its ID: it is
+-- still a member of its parent's list, so a save keeps it there.
+data Elision
+  = Redacted  -- ^ the skgrepo restriction hides its home
+  | Unknown   -- ^ no note answers to its ID
   deriving (Eq, Show)
 
 -- | How a note drawn across HEAD ('acrossHead') changed since the last
@@ -74,6 +96,7 @@ data Tag
   | Modified     -- ^ Δ: both have it, and its own text, aliases, flags or home differ
   | RelAdded     -- ^ ~+: only now does what it stands under reach it
   | RelRemoved   -- ^ ~-: only at HEAD did it
+  | Unwarranted  -- ^ ⊥: nothing in the graph puts it here; the buffer had it, and no save reads it
   deriving (Eq, Show)
 
 -- | A drawn vnode, and what stands under it.
@@ -92,6 +115,12 @@ lineShows line = case line of
   NoteLine g _ _ _ _ -> GnodeVnode g
   FolderLine f -> FolderVnode f
   ValueLine t _ -> ValueVnode t
+  ElidedLine _ g _ -> GnodeVnode g
+  TombstoneLine -> TombstoneVnode
+
+-- | The notes an old headline held, in its order.
+notesHeld :: Old -> [Gnode]
+notesHeld o = [ g | k <- oldKids o, GnodeVnode g <- [lineShows (oldLine k)] ]
 
 -- | A headline of the buffer being redrawn, as the drawing reads it:
 -- how the caller knows it (the refresh: its vnid); what it shows; the
@@ -136,12 +165,17 @@ outline = concatMap (go 0)
         ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
     say (FolderLine f) = "[" ++ titleOf f ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
+    say (ElidedLine e (Gnode g) c) =
+      g ++ (case e of Redacted -> " (redacted)"; Unknown -> " (unknown)")
+        ++ (if c then " (claims)" else "")
+    say TombstoneLine = "(something stood here)"
     tagWord t = case t of
       NoteAdded -> "∃+"
       NoteRemoved -> "∃-"
       Modified -> "Δ"
       RelAdded -> "~+"
       RelRemoved -> "~-"
+      Unwarranted -> "⊥"
 
 --
 -- Users' folders
@@ -269,9 +303,16 @@ matchKids parent = go (maybe [] oldKids (matched parent))
     go olds (c : rest) = case break ((== lineShows (childLine c)) . lineShows . oldLine) olds of
       (before, m : after) -> set m c : go (before ++ after) rest
       (_, []) -> c { childContext = (childContext c) { matched = Nothing } } : go olds rest
-    set m c = c { childContext = (childContext c)
-                    { matched = Just m
-                    , protected = protected (childContext c) || WriteProtectSubtree `elem` oldAsks m } }
+    set m c = c { childContext = withMatch m (childContext c) }
+
+-- | CTX, matched to the old headline M: it carries M, reads what M
+-- held ('formerly'), and is protected if M asked to write-protect its
+-- subtree.
+withMatch :: Old -> Context -> Context
+withMatch m ctx = ctx
+  { matched = Just m
+  , sited = (sited ctx) { heldBefore = notesHeld m }
+  , protected = protected ctx || WriteProtectSubtree `elem` oldAsks m }
 
 -- | A headline waiting to grow: its number in the drawing, its line,
 -- and its context.
@@ -284,9 +325,8 @@ data Seed = Seed
 -- | Where a root stands: a note with nothing above it, editable if
 -- EDITABLE, seen from PERSPECTIVE, matching OLD.
 rootContext :: Bool -> Maybe Skgrepo -> Old -> Gnode -> Context
-rootContext editable persp old r =
-  Context (rootShowing r) Nothing Nothing Nothing editable persp False
-          (Just old) (WriteProtectSubtree `elem` oldAsks old)
+rootContext editable persp old r = withMatch old
+  (Context (rootShowing r) Nothing Nothing Nothing editable persp False Nothing False)
 
 --
 -- Mirrors
@@ -463,6 +503,8 @@ noteChild ctx claimsIt asksEditable inChain limit tags st = Child
 childrenOf :: View -> Seed -> Q [Child]
 childrenOf v seed = case seedLine seed of
   ValueLine _ _ -> pure []
+  ElidedLine {} -> pure []
+  TombstoneLine -> pure []
   _ | depthLeft ctx == Just 0 -> pure []
   NoteLine {} | Just r <- chain ctx ->
     reach v False r (sited ctx)
@@ -470,7 +512,7 @@ childrenOf v seed = case seedLine seed of
             . filter ((`notElem` shownAbove) . fst)
   FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
     reach v False r (sited ctx)
-      >>= traverse (\(m, ts) -> noteChild ctx False False Nothing Nothing ts <$> rawly m)
+      >>= traverse (\(m, ts) -> noteChild ctx False False Nothing Nothing ts <$> rawly m >>= placeheld m ts)
   FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
   _ -> concat <$> traverse (partChildren v ctx) (partsFor v (sited ctx))
@@ -484,7 +526,14 @@ childrenOf v seed = case seedLine seed of
 -- | What one part draws under the headline standing at CTX.
 partChildren :: View -> Context -> Part -> Q [Child]
 partChildren v ctx p
-  | editableHere p && not (isEditable ctx) = pure []
+  | editableHere p && not (isEditable ctx) = case (draws p, matched ctx) of
+      -- Under a write-protected note: what the buffer showed, no more.
+      (Notes r, Just _) ->
+        reach v (nowOnly p) r (sited ctx)
+          >>= traverse (\(m, ts) -> noteChild ctx False False Nothing (depthLimit p) ts
+                                     <$> standing v ctx False True m >>= placeheld m ts)
+                . filter (\(m, _) -> isJust (oldKidShowing ctx (GnodeVnode m)))
+      _ -> pure []
   | otherwise = case appears p of
       Always -> drawnHere
       OnRequest
@@ -499,20 +548,14 @@ partChildren v ctx p
         subst <- substitutesHere
         reach v (nowOnly p) r (sited ctx)
           >>= traverse (\(m, ts) -> noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p) ts
-                                     <$> standing v ctx subst (not (editableHere p)) m)
+                                     <$> standing v ctx subst (not (editableHere p)) m >>= placeheld m ts)
       Chain r -> reach v (nowOnly p) r (sited ctx)
         >>= traverse (\(m, ts) -> noteChild ctx (claims p) False (Just r) (depthLimit p) ts
-                                   <$> standing v ctx False True m)
+                                   <$> standing v ctx False True m >>= placeheld m ts)
       Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
                       <$> f (sited ctx)
-      AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
-    valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }
-    folderSited d = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))
-    folderContext d = ctx { sited = folderSited d
-                          , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
-                          , chain = Nothing, folderDef = Just d
-                          , perspective = (seeFrom . oldAsks =<< oldKidShowing ctx (vnode (folderSited d)))
-                                          <|> perspective ctx }
+      AFolder d -> pure [ folderChild ctx p d ]
+    valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) [], matched = Nothing }
     -- An 'editably' part substitutes, in a view that does; but under a
     -- note drawn raw where another mirror would stand, it draws raw
     -- too, and substitution resumes below.
@@ -531,6 +574,122 @@ partChildren v ctx p
       pure [ c | not (null inside) ]
     nonEmpty cs = pure cs
 
+-- | The headline of folder D, which part P draws under the headline at
+-- CTX.
+folderChild :: Context -> Part -> FolderDef -> Child
+folderChild ctx p d = Child (FolderLine (whichFolder d)) fctx False Nothing
+  where
+    here = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx)) []
+    fctx = ctx { sited = here
+               , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
+               , chain = Nothing, folderDef = Just d
+               , perspective = (seeFrom . oldAsks =<< oldKidShowing ctx (vnode here))
+                               <|> perspective ctx }
+
+-- | The folders the view lets stand under the headline at CTX, each with
+-- the part that draws it: one drawn only under an editable note stands
+-- only there, and one drawn whenever a test holds stands only while it
+-- holds. (One drawn on request, or unless empty, may stand here.)
+standable :: View -> Context -> Q [(Folder, (Part, FolderDef))]
+standable v ctx = case (chain ctx, folderDef ctx) of
+  (Nothing, Nothing) -> concat <$> traverse allowed (partsFor v (sited ctx))
+  _ -> pure []
+  where
+    allowed p = case draws p of
+      AFolder d
+        | editableHere p && not (isEditable ctx) -> pure []
+        | Whenever test <- appears p -> (\ok -> [ (whichFolder d, (p, d)) | ok ]) <$> test (sited ctx)
+        | otherwise -> pure [ (whichFolder d, (p, d)) ]
+      _ -> pure []
+
+-- | C, as a placeholder if its member M is one ('Elision'): unknown if
+-- no note answers to M's ID, redacted if the skgrepo restriction hides
+-- its home. A ghost (a note only HEAD has, tagged so) is drawn as
+-- itself.
+placeheld :: Gnode -> [Tag] -> Child -> Q Child
+placeheld m tags c
+  | NoteRemoved `elem` tags = pure c
+  | otherwise = do
+      found <- G.resolve (G.gnid m)
+      e <- case found of
+        Nothing -> pure (Just Unknown)
+        Just _ -> (\shown -> if shown then Nothing else Just Redacted) <$> (G.home m >>= G.shownNow)
+      pure $ case (e, childLine c) of
+        (Just e', NoteLine g _ claimsIt _ _) -> c { childLine = ElidedLine e' g claimsIt, wantsEditable = False }
+        _ -> c
+
+-- | KIDS, the headlines drawn under the headline at CTX, with what its
+-- match held that none of them matched and that the redraw keeps, each
+-- where it stood among them. A note headline that claimed goes: a save
+-- read it, so the graph gives it where it still belongs. One that did
+-- not claim (the user typed it where no save reads children, or a set
+-- folder drew it) stays, unwarranted, if its note is still there; if
+-- not, it goes, or, drawn across HEAD, becomes a tombstone. A folder
+-- the view still lets stand here ('standable') stays while it holds
+-- such a note. Any other headline (a folder that may no longer stand
+-- here, a tombstone) becomes a tombstone holding what is kept of what
+-- it held ('pruned' drops one holding nothing). Claiming text and
+-- placeholders go: a save read them, so the graph gives them where
+-- they belong now.
+strayed :: View -> Context -> [Child] -> Q [Child]
+strayed v ctx kids = case matched ctx of
+  Nothing -> pure kids
+  Just o -> do
+    let taken = [ oldKey m | c <- kids, Just m <- [matched (childContext c)] ]
+        olds = oldKids o
+        strays = [ k | k <- olds, oldKey k `notElem` taken ]
+    folders <- standable v ctx
+    made <- traverse (keep folders) strays
+    let -- each kept stray, by the key of the matched old headline before it
+        anchored = [ (anchorOf k, c) | (k, Just c) <- zip strays made ]
+        anchorOf k = case [ oldKey j | j <- takeWhile ((/= oldKey k) . oldKey) olds, oldKey j `elem` taken ] of
+          [] -> Nothing
+          js -> Just (last js)
+        after key = [ c | (a, c) <- anchored, a == key ]
+    pure (after Nothing ++ concat [ c : maybe [] (after . Just . oldKey) (matched (childContext c)) | c <- kids ])
+  where
+    keep folders k = case oldLine k of
+      NoteLine g _ claimed _ _
+        | claimed -> pure Nothing
+        | otherwise -> do
+            present <- isJust <$> G.resolve (G.gnid g)
+            pure $ if present then Just (strayNote k g)
+                   else if overHead v then Just (tombstone k) else Nothing
+      ValueLine _ True -> pure Nothing
+      ElidedLine {} -> pure Nothing
+      -- A folder the view still lets stand here, but did not draw
+      -- (asked for no more, or empty), stays if it holds a headline
+      -- that stays; one the view no longer lets stand here becomes a
+      -- tombstone.
+      FolderLine f | Just (p, d) <- lookup f folders -> do
+        held' <- or <$> traverse keepsItself (oldKids k)
+        let c = folderChild ctx p d
+        pure $ if held' then Just c { childContext = withMatch k (childContext c) } else Nothing
+      _ -> pure (Just (tombstone k))
+    -- Whether a stray headline would stay as itself (in a folder).
+    keepsItself k = case oldLine k of
+      NoteLine g _ False _ _ -> isJust <$> G.resolve (G.gnid g)
+      _ -> pure False
+    strayNote k g = Child
+      { childLine = NoteLine g False False Nothing [Unwarranted]
+      , childContext = withMatch k ctx
+          { sited = g `showingUnder` sited ctx, depthLeft = subtract 1 <$> depthLeft ctx
+          , chain = Nothing, folderDef = Nothing, isEditable = False, rawPosition = True }
+      , wantsEditable = False, drawnWhole = Nothing }
+    tombstone k = Child
+      { childLine = TombstoneLine
+      , childContext = withMatch k ctx
+          { sited = SitedVnode TombstoneVnode (Just (sited ctx)) []
+          , chain = Nothing, folderDef = Nothing, isEditable = False }
+      , wantsEditable = False, drawnWhole = Nothing }
+
+-- | D, without its tombstones that hold nothing, from the leaves up: a
+-- tombstone whose tombstones all went goes too.
+pruned :: Redrawn -> [Redrawn]
+pruned (Redrawn k line kids) = case (line, concatMap pruned kids) of
+  (TombstoneLine, []) -> []
+  (_, kids') -> [Redrawn k line kids']
+
 --
 -- Growing, level by level
 --
@@ -542,12 +701,13 @@ grow :: View -> Set.Set Gnode -> [Seed] -> State -> Q State
 grow _ _ [] st = pure st
 grow v pins seeds st = do
   childrens <- traverse (childrenOf v) seeds
-  let (st', next) = foldl' place (st, []) (zip seeds childrens)
+  kept <- sequenceA [ strayed v (context seed) (matchKids (context seed) kids)
+                    | (seed, kids) <- zip seeds childrens ]
+  let (st', next) = foldl' place (st, []) (zip seeds kept)
   grow v pins (reverse next) st'
   where
     place (s, next) (seed, kids) =
-      let (s', placed, seeds') = foldl' (placeChild (editingRule v) pins) (s, [], next)
-                                        (matchKids (context seed) kids)
+      let (s', placed, seeds') = foldl' (placeChild (editingRule v) pins) (s, [], next) kids
       in ( s' { lines' = Map.insert (seedId seed)
                                     (seedLine seed, oldKey <$> matched (context seed), reverse placed)
                                     (lines' s') }
@@ -588,7 +748,7 @@ redraw v limit olds = do
                                                                  , editableRoot o st ts ]
                     , editableOnly = only, lines' = Map.empty, prebuilt = Map.empty }
   table <- grow v pins firstSeeds start
-  pure [ build table i | (i, _) <- zip [0 ..] roots ]
+  pure (concatMap pruned [ build table i | (i, _) <- zip [0 ..] roots ])
   where
     roots = [ (o, g) | o@(Old _ (NoteLine g _ _ _ _) _ _) <- olds ]
     pins = pinned olds

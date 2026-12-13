@@ -201,11 +201,11 @@ flagsFolder         = folder FlagsFolder
 
 -- | The notes that contain the note; and so on, for the next four.
 containersFolder :: Part
-containersFolder = folderOf ContainersFolder containers
+containersFolder = folderOf ContainersFolder (fillingIn containers)
 mentionersFolder :: Part
-mentionersFolder = folderOf MentionersFolder mentioners
+mentionersFolder = folderOf MentionersFolder (fillingIn mentioners)
 hidersFolder :: Part
-hidersFolder     = folderOf HidersFolder hiders
+hidersFolder     = folderOf HidersFolder (fillingIn hiders)
 -- | What the note hides, as members: deleting one unhides it, and
 -- pasting one in hides it.
 hiddenFolder :: Part

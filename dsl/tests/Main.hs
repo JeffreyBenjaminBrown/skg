@@ -313,6 +313,45 @@ viewOutline = askedOutline myView viewWorld "1"
 freshBuffer :: [Rf.Held]
 freshBuffer = Rf.held (runIn (const viewWorld) (V.draw myView 20 [Gnode "1"]))
 
+-- | X contains y, and p, whose home the skgrepo restriction hides, and
+-- "gone", which no note answers to; a and b contain x; z stands
+-- apart.
+strayWorld :: World
+strayWorld = (world
+  [ ("x", (blankNote "x" "pub") { recContains = ["y", "p", "gone"] })
+  , ("y", blankNote "y" "pub")
+  , ("p", blankNote "p" "priv")
+  , ("a", (blankNote "a" "pub") { recContains = ["x"] })
+  , ("b", (blankNote "b" "pub") { recContains = ["x"] })
+  , ("z", blankNote "z" "pub") ]
+  ["pub", "priv"] []) { restrictedOut = ["priv"] }
+
+-- | B refreshed in W, answering ASKED.
+refreshedIn :: World -> [Rf.Held] -> Rq.Asked -> [Rf.Held]
+refreshedIn w b a = runIn (const w) (Rf.refresh contentView 20 b a)
+
+-- | X drawn in 'strayWorld', with its containers folder shown.
+withContainers :: [Rf.Held]
+withContainers =
+  let b0 = Rf.held (runIn (const strayWorld) (V.draw contentView 20 [Gnode "x"]))
+  in refreshedIn strayWorld b0 [ (vnidAt b0 (at ["x"]), Rq.ShowFolder (L.Folder ContainersFolder)) ]
+
+-- | B, with F applied to the children of the headline at PATH.
+editedAt :: Path -> ([Rf.Held] -> [Rf.Held]) -> [Rf.Held] -> [Rf.Held]
+editedAt path f = go []
+  where
+    go above = map $ \h ->
+      let p = above ++ [V.lineShows (Rf.heldLine h)]
+          kids = go p (Rf.heldKids h)
+      in h { Rf.heldKids = if p == path then f kids else kids }
+
+-- | A headline the user typed: note G, claiming nothing, numbered I.
+typed :: Int -> Gnid -> Rf.Held
+typed i g = Rf.Held (Rq.Vnid i) (V.NoteLine (Gnode g) False False Nothing []) False [] []
+
+containersAt :: Path
+containersAt = at ["x"] ++ [L.FolderVnode (L.Folder ContainersFolder)]
+
 -- | B refreshed, answering ASKED.
 refreshed :: [Rf.Held] -> Rq.Asked -> [Rf.Held]
 refreshed b a = runIn (const viewWorld) (Rf.refresh myView 20 b a)
@@ -417,13 +456,16 @@ languageEditableAsked =
   , "    4 (claims)"
   , "  3 (claims)"
   , "    4 (wp) (claims)"
-  , "    7 (wp) (claims)" ]
+  , "    7 (wp) (claims)"
+  , "      8 (wp)"
+  , "        9 (wp)" ]
 
 -- | What the content view shows seen from "theirs" at 2, where 5,
 -- theirs, follows 2: 5 stands in 2's place (a perspective set at a
 -- headline holds there too), editable, with 5's flock listing 2, and
 -- 5's content below it. 7, now drawn first under 5, is editable
--- there.
+-- there; under 3, where it was editable, it keeps the content it
+-- showed, write-protected.
 languageSeenFromTheirs :: [String]
 languageSeenFromTheirs =
   [ "1"
@@ -438,7 +480,9 @@ languageSeenFromTheirs =
   , "        9 (claims)"
   , "  3 (claims)"
   , "    4 (claims)"
-  , "    7 (wp) (claims)" ]
+  , "    7 (wp) (claims)"
+  , "      8 (wp)"
+  , "        9 (wp)" ]
 
 -- | 'hideWorld' from a, asked for a's hidden folder and b's mirrored
 -- content. a's hide reaches f's content under b: g is drawn apart,
@@ -499,8 +543,9 @@ checks =
                                        , L.FolderVnode (L.Folder KeptElsewhere), L.GnodeVnode (Gnode "7") ]
                     , Rq.MakeEditable ) ]
         == languageEditableAsked )
-  , ( "an occurrence asked to be write-protected is, and, drawn afresh, shows no content (so a subtree's request differs only in a refresh)"
-    , let protected = take 8 languageDrawn ++ ["  3 (wp) (claims)"]
+  , ( "an occurrence asked to be write-protected is, and keeps the content the buffer showed under it"
+    , let protected = take 8 languageDrawn
+                      ++ [ "  3 (wp) (claims)", "    4 (wp)", "    7 (wp)", "      8 (wp)", "        9 (wp)" ]
       in viewOutline [ (at ["1", "3"], Rq.MakeWriteProtected) ] == protected
          && viewOutline [ (at ["1", "3"], Rq.WriteProtectSubtree) ] == protected )
   , ( "seen from their skgrepo at 2, their follower stands in 2's place"
@@ -574,6 +619,35 @@ checks =
          && map Rf.folded b1 == [True]
          && let ids = map (Rf.vnid . snd) after in length (nub ids) == length ids
          && refreshed b1 [] == b1 )
+  , ( "a refresh keeps the user's order where no file records one, and adds what is new after it"
+    , let reordered = editedAt containersAt reverse withContainers
+          w = strayWorld { notes = Map.insert "c" ((blankNote "c" "pub") { recContains = ["x"] }) (notes strayWorld) }
+          membersOf b = [ g | (p, h) <- headlines [] b, init p == containersAt
+                            , L.GnodeVnode (Gnode g) <- [V.lineShows (Rf.heldLine h)] ]
+      in membersOf withContainers == ["a", "b"]
+         && membersOf (refreshedIn w reordered []) == ["b", "a", "c"] )
+  , ( "a member the view cannot show stands as a placeholder that still claims: redacted, or unknown"
+    , drop 4 (V.outline (Rf.heldDrawn withContainers))
+        == [ "  y (claims)", "  p (redacted) (claims)", "  gone (unknown) (claims)" ] )
+  , ( "a headline typed where no save reads it stays, unwarranted, if its note is there; so does a member the graph no longer gives"
+    , let b = editedAt containersAt (++ [typed 900 "z", typed 901 "nowhere"]) withContainers
+          noContainers = strayWorld { notes = Map.map (\r -> r { recContains = filter (/= "x") (recContains r) })
+                                                      (notes strayWorld) }
+      in take 5 (V.outline (Rf.heldDrawn (refreshedIn strayWorld b [])))
+           == [ "x", "  [containers]", "    a (wp)", "    b (wp)", "    z ⊥ (wp)" ]
+         && take 4 (V.outline (Rf.heldDrawn (refreshedIn noContainers withContainers [])))
+           == [ "x", "  [containers]", "    a ⊥ (wp)", "    b ⊥ (wp)" ] )
+  , ( "a folder that may no longer stand where it is becomes a tombstone, holding what stays; one holding nothing goes"
+    , let follows = strayWorld { notes = Map.insert "f" ((blankNote "f" "pub") { recFollows = ["x"] }) (notes strayWorld) }
+          b = Rf.held (runIn (const follows) (V.draw contentView 20 [Gnode "x"]))
+          flockAt = at ["x"] ++ [L.FolderVnode (L.Folder Flock)]
+          b' = editedAt flockAt (++ [typed 900 "z"]) b
+          unfollowed = strayWorld { notes = Map.insert "f" (blankNote "f" "pub") (notes strayWorld) }
+      in take 3 (V.outline (Rf.heldDrawn b)) == [ "x", "  [flock]", "    f (wp)" ]
+         && take 4 (V.outline (Rf.heldDrawn (refreshedIn unfollowed b' [])))
+              == [ "x", "  (something stood here)", "    f ⊥ (wp)", "    z ⊥ (wp)" ]
+         && take 2 (V.outline (Rf.heldDrawn (refreshedIn strayWorld b [])))
+              == [ "x", "  y (claims)" ] )
   , ( "an editable request made at a vnid stands on its headline at the next refresh"
     , let b0 = freshBuffer
           b1 = refreshed b0 [ ( vnidAt b0 (at ["1", "2"] ++ [ L.FolderVnode (L.Folder Flock), L.GnodeVnode (Gnode "5")

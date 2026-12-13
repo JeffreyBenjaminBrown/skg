@@ -94,12 +94,15 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _ _ _) _) <- ever
 -- | A headline as 'savedAsShown' compares it: a note by its ID (a
 -- mirror drawn in another's place by the note it stands for, which is
 -- what its parent's list holds), a folder by its name in brackets, a
--- value by its text.
+-- value by its text, a placeholder by the ID it stands for (the list
+-- holds it still), a tombstone as such.
 label :: Line -> String
 label (NoteLine (Gnode g) _ _ Nothing _) = g
 label (NoteLine _ _ _ (Just (Gnode o)) _) = o
 label (FolderLine f) = "[" ++ titleOf f ++ "]"
 label (ValueLine t _) = show t
+label (ElidedLine _ (Gnode g) _) = g
+label TombstoneLine = "(something stood here)"
 
 -- | Every descendant of D (levels 1 and down), each by its label.
 everythingBelow :: Drawn -> [String]
@@ -110,6 +113,8 @@ claimsLine :: Line -> Bool
 claimsLine (NoteLine _ _ c _ _) = c
 claimsLine (FolderLine _) = False
 claimsLine (ValueLine _ c) = c
+claimsLine (ElidedLine _ _ c) = c
+claimsLine TombstoneLine = False
 
 -- | D and each of its descendants, by the path to it, with its members:
 -- the children (descendants 1) a save reads back.

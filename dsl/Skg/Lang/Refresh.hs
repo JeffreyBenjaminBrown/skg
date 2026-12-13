@@ -8,9 +8,14 @@
 -- that each reads the requests standing on its match; a headline the
 -- buffer had keeps its vnid, its fold and its requests, and a new one
 -- gets a new vnid ('refresh'). So a member the graph gives that the
--- buffer lacks comes back (it is drawn afresh), and one the graph no
--- longer gives goes (it is not). A save is followed by a refresh of
--- every view it changed, the saved one first.
+-- buffer lacks comes back (it is drawn afresh), and one that claimed
+-- membership, which the graph no longer gives, goes (it is not). What
+-- the buffer showed that no save reads stays, unwarranted, and what
+-- may no longer stand where it is becomes a tombstone
+-- ('Skg.Lang.Draw.redraw'). A view's own words read the old buffer
+-- through 'Skg.Lang.Language.formerly', so that a set folder keeps the
+-- user's order ('Skg.Lang.Language.fillingIn'). A save is followed by
+-- a refresh of every view it changed, the saved one first.
 --
 -- Nothing here is per part: no sentence says how it is refreshed.
 -- Where the server's refresh treats one kind of headline differently
@@ -26,9 +31,12 @@
 -- What it shows them but does not let them change: what a refresh
 -- keeps ('Kept'), and what goes ('Gone').
 --
--- Not yet said: the user's order where a relation has none of its own
--- ('TheUsersOrder'), what no part reads ('WhatNoPartReads'), how far a
--- write-protected note was drawn ('HowFarItWasDrawn'), and tombstones.
+-- Not yet said: three places where the server lets a member claiming
+-- nothing vanish, which the redraw keeps, unwarranted: a member of the
+-- mirrored-content folder (derived, so it stands for nothing the graph
+-- says), a member of the flock folder that the flock's note hides, and
+-- a member of the hides folder that its note no longer hides
+-- ('mark_claims' in server/refresh/claims.rs).
 module Skg.Lang.Refresh
   ( Kept (..)
   , keeps
@@ -60,9 +68,9 @@ data Kept
     -- followers, hiders, mentioners) stay in the order the user left
     -- them. Members of a list the note stores take the list's order.
   | WhatNoPartReads
-    -- ^ A headline the user typed where no part reads it (under a
-    -- write-protected note, say) stays, marked as a member of
-    -- nothing, until the user moves or deletes it.
+    -- ^ A headline claiming nothing (one the user typed under a
+    -- write-protected note, say, or one drawn in a set folder) stays,
+    -- marked unwarranted (⊥), until the user moves or deletes it.
   | HowFarItWasDrawn
     -- ^ Under a write-protected note, what the buffer showed, and no
     -- more: a refresh does not grow what the node limit cut short.
@@ -74,7 +82,9 @@ keeps = [minBound .. maxBound]
 -- | What a refresh drops.
 data Gone
   = Unwarranted
-    -- ^ A member the graph no longer gives where it stands.
+    -- ^ A member that claimed membership, which the graph no longer
+    -- gives where it stands: a save read it, so the graph gives it
+    -- where it belongs now.
   | EmptyReadOnlyFolders
     -- ^ A folder left empty, if no part of it reads members. A folder
     -- the user can write in stays, to be written in.

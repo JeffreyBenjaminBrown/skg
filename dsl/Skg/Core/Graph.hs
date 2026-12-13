@@ -197,7 +197,9 @@ matching :: [String] -> Bool -> Q [Hit]
 matching ws bodies = ask (Matching ws bodies)
 
 -- | The notes N relates to (Out) or that relate to N (In), in the
--- recorder's order where it has one.
+-- recorder's order where it has one. Out gives every ID N's list
+-- names, even one no note answers to ('resolve' says which): the list
+-- holds it still, and a view draws it as a placeholder.
 related :: Relation -> Direction -> Gnode -> Q [Gnode]
 related r d n = ask (Related r d n)
 

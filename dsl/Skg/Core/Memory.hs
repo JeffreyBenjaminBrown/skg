@@ -64,7 +64,7 @@ sameEverywhere w _ = w
 -- | Answer one question in one world.
 answerIn :: World -> Question a -> a
 answerIn w q = case q of
-  Related r Out n -> map Gnode (filter known (outOf r (recordOf n)))
+  Related r Out n -> map Gnode (outOf r (recordOf n))
   Related r In n -> [ Gnode g | (g, rec) <- Map.toList (notes w), gnid n `elem` outOf r (Just rec) ]
   Memberships n ->
     [ Membership n r m (Skgrepo (maybe "" (\rec -> fromMaybe (recHome rec) (lookup m (recRelRepos rec))) (recordOf n)))

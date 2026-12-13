@@ -189,6 +189,8 @@ module Skg.Lang.Language
   , followees
   , followers
   , itself
+  , formerly
+  , fillingIn
   , upward
   , minus
   , within
@@ -292,6 +294,7 @@ data Vnode
   = GnodeVnode Gnode
   | FolderVnode Folder
   | ValueVnode String    -- ^ text that is no note, such as an alias
+  | TombstoneVnode       -- ^ a tombstone: something stood here
   deriving (Eq, Show)
 
 -- | A vnode where it stands: what it shows, and the sited vnode it
@@ -300,8 +303,11 @@ data Vnode
 -- (A vnode once drawn, with what stands under it, is a
 -- 'Skg.Lang.Draw.Drawn'.)
 data SitedVnode = SitedVnode
-  { vnode  :: Vnode
-  , parent :: Maybe SitedVnode
+  { vnode      :: Vnode
+  , parent     :: Maybe SitedVnode
+  , heldBefore :: [Gnode]
+    -- ^ in a redraw, the notes the buffer's old headline here held, in
+    -- its order ('formerly'); drawn afresh, none
   }
 
 -- | V's ancestor N levels up: V itself at 0, its parent at 1, and so
@@ -330,11 +336,11 @@ nearestAncestorGnode = listToMaybe . mapMaybe (gnodeOf . vnode) . ancestors
 
 -- | A root vnode showing G.
 rootShowing :: Gnode -> SitedVnode
-rootShowing g = SitedVnode (GnodeVnode g) Nothing
+rootShowing g = SitedVnode (GnodeVnode g) Nothing []
 
 -- | A vnode showing G, under V.
 showingUnder :: Gnode -> SitedVnode -> SitedVnode
-showingUnder g v = SitedVnode (GnodeVnode g) (Just v)
+showingUnder g v = SitedVnode (GnodeVnode g) (Just v) []
 
 -- | A way from a vnode to a list of gnodes: 'content' leads from a
 -- note to what it contains. ('Relation', below, makes one usable in a
@@ -572,6 +578,26 @@ followers :: Relation
 followers  = relation G.followers
 
 -- | The gnode at the vnode ('nearestAncestorGnode').
+-- | What the old view held at the vnode: in a redraw, the notes the
+-- buffer's headline there held, in the order the buffer had them; on
+-- a fresh drawing, nothing. This is how a view's own words read the old
+-- view ('Skg.Lang.Draw.redraw').
+formerly :: Relation
+formerly = fromRel (pure . heldBefore)
+
+-- | R, filled in: of what the old view held here ('formerly'), what R
+-- still reaches, in the order the user left it; then what R newly
+-- reaches, in R's order. "Ensure this collection has what it needs,
+-- filling in what is missing, preserving its extant order." For a
+-- relation whose members no file orders (containers, mentioners,
+-- hiders), so that a refresh keeps the user's order. Drawn afresh, R.
+-- An ordinary function: to keep order otherwise, write another.
+fillingIn :: Relation -> Relation
+fillingIn r = fromRel $ \v -> do
+  now <- relate r v
+  before <- relate formerly v
+  pure ([ m | m <- before, m `elem` now ] ++ [ m | m <- now, m `notElem` before ])
+
 itself :: Relation
 itself = fromRel (pure . maybeToList . nearestAncestorGnode)
 
