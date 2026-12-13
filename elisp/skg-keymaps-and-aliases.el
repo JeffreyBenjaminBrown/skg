@@ -9,10 +9,11 @@
 ;;; minibuffer and shell buffers, and the maps of the skg modes:
 ;;; 'skg-content-view-mode-map' (a view), 'skg-file-minor-mode-map' (a
 ;;; .skg file), 'skg-report-mode-map' (a report buffer),
-;;; 'skg-linkstack-mode-map' and 'skg-sexp-edit-mode-map'. The modes
-;;; themselves are defined elsewhere ('skg-buffer.el',
-;;; 'skg-file-minor-mode.el', 'skg-messages.el', 'skg-linkstack.el',
-;;; 'skg-sexpr-edit.el').
+;;; 'skg-linkstack-mode-map', 'skg-sexp-edit-mode-map' and
+;;; 'skg-link-edit-mode-map'. The modes themselves are defined
+;;; elsewhere ('skg-buffer.el', 'skg-file-minor-mode.el',
+;;; 'skg-messages.el', 'skg-linkstack.el', 'skg-sexpr-edit.el',
+;;; 'skg-link-edit.el').
 ;;; 'skg-alias' gives an internal command a user-facing name ('skg-save'
 ;;; for 'skg-request-save-buffer', say) and hides the internal one from
 ;;; M-x.
@@ -138,6 +139,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c f a")   #'skg-find-advanced)
     (define-key map (kbd "C-c e RET") #'skg-mention-fast)
     (define-key map (kbd "C-c e l")   #'skg-mention-menu)
+    (define-key map (kbd "C-c e e")   #'skg-edit-link) ;; the link editor
     (define-key map (kbd "C-c h d")   #'skg-define)
     (define-key map (kbd "C-c g i")   #'skg-goto-by-id)
     (define-key map (kbd "C-c g I")   #'skg-goto-by-id-as-root)
@@ -161,6 +163,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c f a")   #'skg-find-advanced)
     (define-key map (kbd "C-c e RET") #'skg-mention-fast)
     (define-key map (kbd "C-c e l")   #'skg-mention-menu)
+    (define-key map (kbd "C-c e e")   #'skg-edit-link) ;; the link editor
     (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
@@ -290,7 +293,7 @@ and hide INTERNAL from M-x completion."
   (progn;; text search
     (define-key map (kbd "C-c f RET") #'skg-find-fast)
     (define-key map (kbd "C-c f m")   #'skg-find-menu)
-    (define-key map (kbd "C-c f a")   #'skg-find-advanced) ;; not C-c e: a report takes no link
+    (define-key map (kbd "C-c f a")   #'skg-find-advanced) ;; no C-c e RET or C-c e l: a report takes no new link
     (define-key map (kbd "C-c h d")   #'skg-define)) ;; global too; here so that zippy mode reaches it
   (progn;; goto. Capital-G variants kill the buffer they were called from.
     (define-key map (kbd "C-c C-o")   #'skg-goto-most-focused) ;; Shadows org-open-at-point, which cannot follow skg links.
@@ -310,6 +313,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v e") #'skg-view-new-empty)
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)
     (define-key map (kbd "C-c v s") #'skg-view-linkstack))
+  (define-key map (kbd "C-c e e") #'skg-edit-link) ;; the link editor
   (progn;; id navigation
     (define-key map (kbd "C-c n i") #'skg-next-id)
     (define-key map (kbd "C-c p i") #'skg-prev-id))
@@ -332,5 +336,13 @@ and hide INTERNAL from M-x completion."
   (define-key map (kbd "C-c C-c")   #'skg-sexp-edit--apply)
   (define-key map (kbd "S-<left>")  #'skg-sexp-edit-cycle-left)
   (define-key map (kbd "S-<right>") #'skg-sexp-edit-cycle-right))
+
+(defvar skg-link-edit-mode-map (make-sparse-keymap)
+  "Keymap for `skg-link-edit-mode'.")
+
+(let ((map skg-link-edit-mode-map))
+  (setcdr map nil)
+  (define-key map (kbd "C-c C-c") #'skg-link-edit--apply)
+  (define-key map (kbd "C-c C-k") #'skg-link-edit--cancel))
 
 (provide 'skg-keymaps-and-aliases)

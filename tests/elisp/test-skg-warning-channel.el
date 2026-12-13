@@ -203,7 +203,7 @@ unsaved edit removed it), the view is shown and the message says so."
 
 (defconst test-skg-message-naming-a-headline-warning
   (concat "A processed request names no current change; it was dropped.\n"
-          "*** b\n- graphnode ID: b\n"
+          "*** b\n- graphnode ID: [[id:b][b]]\n"
           "- viewnode ID: 0z. To find it: C-c g v 0z\n")
   "A warning as the server writes it, naming one headline.")
 

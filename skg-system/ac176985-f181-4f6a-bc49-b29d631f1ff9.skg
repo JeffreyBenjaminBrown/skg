@@ -1,0 +1,11 @@
+title: 'C-c e e   : skg-edit-link'
+pid: ac176985-f181-4f6a-bc49-b29d631f1ff9
+body: |2-
+  The link editor: edit the link at point, =[[id:X][LABEL]]=, in a
+  buffer of its own, the ID on one line and the label on the next.
+  =C-c C-c= writes the link back in place of the old one, asking first
+  if you changed the ID, since a link to another node is another
+  link; =C-c C-k= cancels. An emptied label leaves =[[id:X]]=. It works
+  in a content view, the diff view, the report buffer (=*skg report*=,
+  read-only, which it writes to anyway) and a .skg file. Like any
+  edit, it is not saved until you save the buffer.

@@ -24,6 +24,7 @@
 
 (require 'heralds-minor-mode)
 (require 'skg-link-annotations)
+(require 'skg-link-edit)
 (require 'skg-config)
 (require 'skg-length-prefix)
 (require 'skg-lock-buffers)

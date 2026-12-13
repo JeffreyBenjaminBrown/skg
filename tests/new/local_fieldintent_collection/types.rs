@@ -167,6 +167,6 @@ fn a_conflict_names_the_occurrences_emitting_as_subheadlines () {
              "Conflicting title/body intents for ID a (should have been precluded" ),
            "{}", error );
   assert!( error . ends_with ( concat! (
-             "\n*** t\n- graphnode ID: a\n- viewnode ID: 0a. To find it: C-c g v 0a\n",
-             "*** different\n- graphnode ID: a\n- viewnode ID: 0c. To find it: C-c g v 0c\n" )),
+             "\n*** t\n- graphnode ID: [[id:a][a]]\n- viewnode ID: 0a. To find it: C-c g v 0a\n",
+             "*** different\n- graphnode ID: [[id:a][a]]\n- viewnode ID: 0c. To find it: C-c g v 0c\n" )),
            "each occurrence emitting is a subheadline: {}", error ); }

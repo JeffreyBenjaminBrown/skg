@@ -99,7 +99,7 @@ A message from the server -- an error, a warning, a refused save --
 names each headline it concerns as an org subheadline of its own,
 below the message's own lines: the headline's title, or
 '(untitled)' (a folder, say); then '- graphnode ID: X' when the
-headline carries one; then '- viewnode ID: X. To find it: C-c g v X'
+headline carries one, X a link to the node; then '- viewnode ID: X. To find it: C-c g v X'
 (in Neovim, '<localleader>gv X'), or '- not yet saved' for a
 headline typed or copied since the last render, which has none.
 =C-c g v= ('skg-goto-viewnode-id') puts point on the headline with

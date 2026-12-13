@@ -55,7 +55,7 @@ fn a_headline_typed_where_no_list_is_read_is_warned_of_as_an_orphan
       let orphans : Vec<&String> = orphan_warnings (&response);
       assert_eq! ( orphans . len (), 1, "{:?}", response . warnings );
       assert! ( orphans [0] . starts_with (
-                  &format! ("{}*** typed under two\n- graphnode ID: ", ORPHAN_WARNING) )
+                  &format! ("{}*** typed under two\n- graphnode ID: [[id:", ORPHAN_WARNING) )
                 && orphans [0] . lines () . count () == 3,
                 "the warning names the headline by its title and gnid alone: {}",
                 orphans [0] );

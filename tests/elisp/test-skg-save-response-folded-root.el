@@ -235,14 +235,14 @@ save warnings, the headline it names a subheadline of it."
                              "Created an orphan graphnode, a node that no list "
                              "contains, from a headline whose parent reads no "
                              "claims:\n"
-                             "*** typed under two\n- graphnode ID: n1\n"))))))
+                             "*** typed under two\n- graphnode ID: [[id:n1][n1]]\n"))))))
             (should (equal (car shown) "Save"))
             (should (equal (plist-get (cdr shown) :warnings)
                            (list (concat
                                   "Created an orphan graphnode, a node that no list "
                                   "contains, from a headline whose parent reads no "
                                   "claims:\n"
-                                  "*** typed under two\n- graphnode ID: n1\n"))))))
+                                  "*** typed under two\n- graphnode ID: [[id:n1][n1]]\n"))))))
       (kill-buffer buf))))
 
 (ert-deftest test-save-response-failure-with-errors-and-warnings-shows_both ()

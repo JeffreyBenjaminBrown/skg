@@ -45,8 +45,8 @@ fn subheadline (
   gnid       : &str,
   viewnode_id : &str,
 ) -> String {
-  format! ( "*** {}\n- graphnode ID: {}\n- viewnode ID: {}. To find it: C-c g v {}\n",
-            title, gnid, viewnode_id, viewnode_id ) }
+  format! ( "*** {}\n- graphnode ID: [[id:{}][{}]]\n- viewnode ID: {}. To find it: C-c g v {}\n",
+            title, gnid, gnid, viewnode_id, viewnode_id ) }
 
 /// The org form a save refusal of 'errors' shows the client.
 fn org_form_of (
@@ -166,7 +166,7 @@ fn a_metadata_parse_error_ends_with_its_headline () {
     headline_to_triple ( "* (skg node (gnid a) (skgRepos (nodeRepo main)) (bogus 1)) a typed" )
     . unwrap_err ();
   assert! ( without_viewnode_id . ends_with (
-              "\n*** a typed\n- graphnode ID: a\n- not yet saved\n" ),
+              "\n*** a typed\n- graphnode ID: [[id:a][a]]\n- not yet saved\n" ),
             "{}", without_viewnode_id ); }
 
 #[test]
@@ -190,6 +190,6 @@ fn a_headline_without_a_viewnode_id_is_not_yet_saved () {
     BufferValidationError::Multiple_Defining_Viewnodes (
       ID::from ("a"), names ) ] );
   assert! ( org_form . contains ( &format! (
-              "{}*** a copied\n- graphnode ID: a\n- not yet saved\n*** a typed\n- graphnode ID: a\n- not yet saved\n",
+              "{}*** a copied\n- graphnode ID: [[id:a][a]]\n- not yet saved\n*** a typed\n- graphnode ID: [[id:a][a]]\n- not yet saved\n",
               subheadline ("a", "a", "0a") )),
             "{}", org_form ); }

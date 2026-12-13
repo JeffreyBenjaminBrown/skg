@@ -13,6 +13,7 @@ use crate::diff_view::named_leaf_set::NamedLeafSet;
 use crate::heralds::rule_texts_at_path;
 use super::viewnode::folder::Folder;
 use super::viewnode::ViewnodeId;
+use super::links::node_link;
 use std::error::Error;
 use std::fmt;
 use std::io;
@@ -341,7 +342,7 @@ impl HeadlineName {
   /// headline, which the clients put at level 2 (see
   /// 'docs/api-and-formats.org', "How a message names a headline"):
   /// the title (or '(untitled)'), then 'graphnode ID: X' when it
-  /// carries one, then 'viewnode ID: X' with the command that finds
+  /// carries one, X a link to the node labeled by its ID, then 'viewnode ID: X' with the command that finds
   /// it, or 'not yet saved'.
   pub fn org_subheadline (
     &self
@@ -356,7 +357,7 @@ impl HeadlineName {
 
   /// The org subheadline naming a headline from which the save that
   /// sends the message created a node: the title (or '(untitled)')
-  /// and 'graphnode ID: X', with no viewnode line, since the headline
+  /// and 'graphnode ID: X' (a link, labeled X), with no viewnode line, since the headline
   /// is saved and its viewnode ID is the rerender's to give.
   pub fn org_subheadline_of_a_node_this_save_created (
     &self
@@ -366,7 +367,8 @@ impl HeadlineName {
       else { &self . title };
     let graphnode_line : String =
       self . graphnode_id . as_ref ()
-      . map ( |gnid| format! ("- graphnode ID: {}\n", gnid . 0) )
+      . map ( |gnid| format! ("- graphnode ID: {}\n",
+                              node_link (gnid, &gnid . 0) ))
       . unwrap_or_default ();
     format! ( "*** {}\n{}", heading, graphnode_line ) }
 }
