@@ -146,9 +146,11 @@ foldersNamed name =
 
 -- | The note's follow partners: what it follows, its other followers,
 -- and its indirect partners.
--- A member claiming nothing that the note now hides is forgotten.
+-- A member claiming nothing that the note or a note above it now hides
+-- ('hiddenAbove', as the followers and indirect partners are drawn) is
+-- forgotten.
 flock :: Part
-flock               = folder Flock `forgetting` \v m -> (m `elem`) <$> relate (hidden :: Relation) v
+flock               = folder Flock `forgetting` \v m -> (m `elem`) <$> relate hiddenAbove v
 -- | What the note hides besides what its partners contain.
 hiddenOutside :: Part
 hiddenOutside       = folder HiddenOutside
@@ -159,9 +161,11 @@ hiddenOutside       = folder HiddenOutside
 keptElsewhereFolder :: Part
 keptElsewhereFolder = forgettingAll (folder KeptElsewhere)
 -- | Under a member of the flock: what it contains that the note hides.
--- Moving a child out of here, to under the member, unhides it.
+-- Moving a child out of here, to under the member, unhides it. Derived,
+-- so it forgets every member claiming nothing that the graph no longer
+-- puts there; so do the two folders of what is hidden above.
 hiddenInIt :: Part
-hiddenInIt          = folder HiddenInIt
+hiddenInIt          = forgettingAll (folder HiddenInIt)
 -- | Under a member of the flock: what it hides of the note's content.
 -- (The server draws this under followers only; here, under every
 -- member: see "simplifications" in dsl/README.org.)
@@ -183,12 +187,12 @@ mirroredKeptElsewhere = forgettingAll (folder MirroredKeptElsewhere)
 -- the note hides, though the note does not. Each stands with the notes
 -- above that hide it: to show it, the user unhides it there.
 hiddenAboveInIt :: Part
-hiddenAboveInIt = folder HiddenAboveInIt
+hiddenAboveInIt = forgettingAll (folder HiddenAboveInIt)
 -- | Under the mirrored-content folder: what the note's partners
 -- contain that a note above it hides, though the note does not; each,
 -- as above, with the notes that hide it.
 hiddenAboveMirrored :: Part
-hiddenAboveMirrored = folder HiddenAboveMirrored
+hiddenAboveMirrored = forgettingAll (folder HiddenAboveMirrored)
 -- | The note's aliases.
 aliasFolder :: Part
 aliasFolder         = folder AliasFolder
@@ -208,8 +212,8 @@ flagsFolder         = keptEmpty (folder FlagsFolder)
 -- drawn there, and so forgets a member claiming nothing that the view
 -- now shows above it.
 containersFolder :: Part
-containersFolder = folderOf ContainersFolder (fillingIn containers `minus` shownAbove)
-  `forgetting` \v m -> (m `elem`) <$> relate shownAbove v
+containersFolder = folderOf ContainersFolder (fillingIn containers `minus` shownByAncestors)
+  `forgetting` \v m -> (m `elem`) <$> relate shownByAncestors v
 mentionersFolder :: Part
 mentionersFolder = folderOf MentionersFolder (fillingIn mentioners)
 hidersFolder :: Part

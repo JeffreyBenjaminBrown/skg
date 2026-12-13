@@ -192,7 +192,7 @@ module Skg.Lang.Language
   , followees
   , followers
   , itself
-  , shownAbove
+  , shownByAncestors
   , formerly
   , fillingIn
   , upward
@@ -608,11 +608,10 @@ followees  = listed Followees (relation G.follows)
 followers :: Relation
 followers  = relation G.followers
 
--- | The gnode at the vnode ('nearestAncestorGnode').
--- | The notes the view shows at and above the vnode: those it shows
--- and its ancestors show.
-shownAbove :: Relation
-shownAbove = fromRel (pure . mapMaybe (gnodeOf . vnode) . ancestors)
+-- | The notes the view shows at the vnode and at its ancestors. (Not
+-- everything drawn above it in the buffer: only its ancestors.)
+shownByAncestors :: Relation
+shownByAncestors = fromRel (pure . mapMaybe (gnodeOf . vnode) . ancestors)
 
 -- | What the old view held at the vnode: in a redraw, the notes the
 -- buffer's headline there held, in the order the buffer had them; on
@@ -634,6 +633,7 @@ fillingIn r = fromRel $ \v -> do
   before <- relate formerly v
   pure ([ m | m <- before, m `elem` now ] ++ [ m | m <- now, m `notElem` before ])
 
+-- | The gnode at the vnode ('nearestAncestorGnode').
 itself :: Relation
 itself = fromRel (pure . maybeToList . nearestAncestorGnode)
 

@@ -664,6 +664,18 @@ checks =
                      , V.NoteLine _ _ _ _ tags <- [Rf.heldLine h], V.Unwarranted `elem` tags ]
       in strays HiddenFolder == [] && strays Flock == [L.GnodeVnode (Gnode "z")]
          && strays MirroredContent == [] )
+  , ( "the flock forgets a member claiming nothing that a note above hides, as it draws: hiding is inherited"
+    , let w = world [ ("top", (blankNote "top" "pub") { recContains = ["x"], recHides = ["g"] })
+                    , ("x", (blankNote "x" "pub") { recFollows = ["f"] })
+                    , ("f", blankNote "f" "pub"), ("g", blankNote "g" "pub"), ("z", blankNote "z" "pub") ]
+                    ["pub"] []
+          b0 = Rf.held (runIn (const w) (V.draw contentView 20 [Gnode "x"]))
+          flockAt = at ["x"] ++ [L.FolderVnode (L.Folder Flock)]
+          b = editedAt flockAt (++ [typed 900 "g", typed 901 "z"]) b0
+          after = runIn (const w) (Rf.refresh contentView 20 b [])
+      in [ g | (p, h) <- headlines [] after, init p == flockAt
+             , V.NoteLine (Gnode g) _ _ _ tags <- [Rf.heldLine h], V.Unwarranted `elem` tags ]
+           == ["z"] )
   , ( "in the diff view, a headline claiming nothing whose note HEAD still has becomes a ghost; one whose note HEAD lacks too, a tombstone, gone when it holds nothing"
     , let b0 = Rf.held (runIn straddling (V.draw Df.diffView 20 [Gnode "1"]))
           b = editedAt (at ["1", "2", "6"]) (++ [typed 900 "3", typed 901 "nowhere"]) b0
