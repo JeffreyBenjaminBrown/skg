@@ -50,6 +50,7 @@ module Skg.Core.Graph
   , title
   , body
   , aliases
+  , aliasRepos
   , extraIds
   , flags
   , home
@@ -164,6 +165,7 @@ data Question :: Type -> Type where
   Title :: Gnode -> Question String
   Body :: Gnode -> Question (Maybe String)
   Aliases :: Gnode -> Question [String]
+  AliasRepos :: Gnode -> Question [(String, Skgrepo)]
   ExtraIds :: Gnode -> Question [Gnid]
   Flags :: Gnode -> Question [String]
   Home :: Gnode -> Question Skgrepo
@@ -239,6 +241,10 @@ body = ask . Body
 
 aliases :: Gnode -> Q [String]
 aliases = ask . Aliases
+
+-- | Each of N's aliases, with the skgrepo that records it.
+aliasRepos :: Gnode -> Q [(String, Skgrepo)]
+aliasRepos = ask . AliasRepos
 
 -- | N's IDs other than its pid: those it acquired in merges.
 extraIds :: Gnode -> Q [Gnid]

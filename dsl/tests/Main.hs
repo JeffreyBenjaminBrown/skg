@@ -165,6 +165,12 @@ allMovesDrawn =
   , "  d (wp) (claims)"
   , "  c (wp) (claims)" ]
 
+-- | Whether a leaf is a member gained or lost.
+isMember :: Df.Leaf -> Bool
+isMember l = case l of
+  Df.Member {} -> True
+  _ -> False
+
 -- | The notes a drawing makes editable: the note lines without "(wp)".
 editableIn :: [String] -> [String]
 editableIn o = [ takeWhile (/= ' ') (dropWhile (== ' ') l) | l <- o
@@ -682,8 +688,7 @@ checks =
       in V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b0 []))) == diffDrawn
          && V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b [])))
               == take 5 diffDrawn
-                 ++ [ "      3 ∃- ⊥ (wp)", "        [its other containers changed (other files)]"
-                    , "          1 ~- (wp)", "        4 ~- (wp)" ]
+                 ++ [ "      3 ∃- ⊥ (wp)", "        4 ~- (wp)" ]
                  ++ drop 5 diffDrawn )
   , ( "at a refresh, a folder no save reads that would hold nothing goes, but the flags folder stays"
     , let noContainers = strayWorld { notes = Map.delete "a" (Map.delete "b" (notes strayWorld)) }
@@ -700,6 +705,37 @@ checks =
                               , Rq.MakeEditable ) ]
       in V.outline (Rf.heldDrawn b1) == languageEditableAsked
          && V.outline (Rf.heldDrawn (refreshed b1 [])) == languageEditableAsked )
+  , ( "the other changes: text moved to a more private section, an alias's skgrepo moved, a member named by another ID"
+    , let base = [ ("t", (blankNote "t" "pub") { recAliases = ["tee"], recContains = ["m"] })
+                 , ("m", blankNote "m" "pub"), ("m2", blankNote "m2" "pub") ]
+          headW = world (("u", (blankNote "u" "pub") { recContains = ["t"] }) : base) ["pub", "priv"] []
+          nowW = (world (("u", (blankNote "u" "pub") { recContains = ["t"] })
+                         : [ ("t", (blankNote "t" "pub") { recAliases = ["tee"], recAliasRepos = [("tee", "priv")]
+                                                         , recContains = ["m2"]
+                                                         , recSections = [Section (Skgrepo "priv") (Just "t") Nothing []] })
+                           , ("m", (blankNote "m" "pub") { recExtraIds = ["m2"] }) ])
+                  ["pub", "priv"] []) { changedFiles = ["t", "m"] }
+          straddle g = if g == AtHead then headW else nowW
+      in runIn straddle (Df.otherChanges (Gnode "t"))
+           == [ ("text section", ["its text moved from its home to priv"])
+              , ("alias skgrepo", ["its alias \"tee\" moved from pub to priv"])
+              , ("member ID", ["its content names m by another ID: m2, not m"]) ]
+         && Df.OtherChanges (Gnode "t") `elem` runIn straddle (Df.leavesOf (Gnode "t"))
+         && not (any isMember (runIn straddle (Df.leavesOf (Gnode "t"))))
+         && runIn straddle (Df.changedIn Df.OrderOnly) == [] )
+  , ( "the owning-side buffer: a note that changed only as a member roots nothing, and is drawn write-protected under the note that records it"
+    , let headW = world [ ("p", blankNote "p" "pub"), ("q", (blankNote "q" "pub") { recContains = ["k"] })
+                        , ("k", (blankNote "k" "pub") { recContains = ["kk"] }), ("kk", blankNote "kk" "pub") ]
+                        ["pub"] []
+          nowW = (world [ ("p", (blankNote "p" "pub") { recContains = ["k"] }), ("q", (blankNote "q" "pub") { recContains = ["k"] })
+                        , ("k", (blankNote "k" "pub") { recContains = ["kk"] }), ("kk", blankNote "kk" "pub") ]
+                        ["pub"] []) { changedFiles = ["p"] }
+          straddle g = if g == AtHead then headW else nowW
+      in runIn straddle (Df.changedIn Df.AllChanges) == map Gnode ["p", "k"]
+         && runIn straddle (Df.changedIn Df.OwningSide) == [Gnode "p"]
+         && runIn straddle (Df.rootsIn Df.OwningSide) == [Gnode "p"]
+         && V.outline (runIn straddle (V.draw (Df.diffViewOf Df.OwningSide) 20 [Gnode "p"]))
+              == [ "p", "  k ~+ (wp) (claims)" ] )
   , ( "the walk through mirrors roots the user's new follower under the user's note, and draws the way down"
     , runIn mirrorsStraddle Df.roots == [Gnode "x"]
         && sort (runIn mirrorsStraddle Df.extended) == map Gnode ["x", "xf", "y", "yf"]

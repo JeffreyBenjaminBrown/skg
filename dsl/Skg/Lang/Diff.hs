@@ -26,9 +26,10 @@
 -- * Its marks ('Leaf'): each change is a leaf the user can mark
 --   processed, and a buffer of what is unprocessed draws only the roots
 --   of notes with a leaf unmarked ('unprocessedRoots').
--- * Its four buffers ('Buffer'): all changes, merges, skgrepo moves,
---   and order-only changes, each over its own set of changed notes
---   ('changedIn'), drawn by its own view ('diffViewOf').
+-- * Its buffers ('Buffer'): all changes, all changes from the side
+--   whose file records them, merges, skgrepo moves, and order-only
+--   changes, each over its own set of changed notes ('changedIn'),
+--   drawn by its own view ('diffViewOf').
 --
 -- Restoring what a change removed is a request
 -- ('Skg.Lang.Request.RestoreNode', 'RestoreMembership'), which the
@@ -38,9 +39,7 @@
 -- (write-protected, with HEAD's title and body), and that the view
 -- shows raw graph facts (it does not substitute mirrors).
 --
--- Not yet said: the owning-side buffers; the other changes besides reorders
--- and attribution (overPrivateText, an alias's skgrepo, a list naming
--- a member by another ID); and stage and commit.
+-- Not yet said: stage and commit.
 module Skg.Lang.Diff
   ( -- * What changed
     changed
@@ -57,7 +56,7 @@ module Skg.Lang.Diff
   , deduplicated
   , rootsKeeping
   , followStepsIn
-    -- * The four buffers
+    -- * The buffers
   , Buffer (..)
   , changedIn
   , rootsIn
@@ -86,6 +85,8 @@ module Skg.Lang.Diff
   , ghostly
   , lineDiff
   , reorders
+  , otherChanges
+  , otherChangeKinds
   , membershipMove
     -- * The views
   , diffView
@@ -98,7 +99,7 @@ module Skg.Lang.Diff
 
 import Data.List (nub, sort)
 import qualified Data.Map as Map
-import Data.Maybe (catMaybes, maybeToList)
+import Data.Maybe (catMaybes, fromMaybe, isJust, listToMaybe, maybeToList)
 import Skg.Core.Graph (Gnode (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Core.Query (concatMapM, filterM)
@@ -118,9 +119,14 @@ changed = do
   ins <- concatMapM gainedOrLost out
   pure (nub (out ++ ins))
   where
-    gainedOrLost n = concat <$> traverse (\r -> symmetricDiff <$> r n <*> G.atHead (r n))
-                                         [G.content, G.follows, G.hides]
+    gainedOrLost n = concat <$> traverse (\r -> symmetricDiff <$> resolvedOut r n <*> G.atHead (resolvedOut r n))
+                                         [G.Contains, G.Follows, G.Hides]
     symmetricDiff a b = filter (`notElem` b) a ++ filter (`notElem` a) b
+
+-- | The members N's list R names, each as the note its ID names (a
+-- merge may name one by another of its IDs), or as itself if none.
+resolvedOut :: G.Relation -> Gnode -> Q [Gnode]
+resolvedOut r n = G.related r G.Out n >>= traverse (\m -> fromMaybe m <$> G.resolve (G.gnid m))
 
 -- | The climb from N: N, then its container, in either graph, while
 -- each has exactly one, ending at a note with none or several (or
@@ -149,13 +155,14 @@ extended :: Q [Gnode]
 extended = extendedIn AllChanges
 
 --
--- The four buffers
+-- The buffers
 --
 
 -- | The diff view's buffers. One command opens each that is not empty,
 -- in this order.
 data Buffer
   = AllChanges      -- ^ every change
+  | OwningSide      -- ^ every change, from the side whose file records it: a note that changed only as a member roots nothing
   | Merges          -- ^ each note acquired since HEAD, and its acquirer
   | SkgrepoChanges  -- ^ each note whose home moved, or that records a membership whose skgrepo moved
   | OrderOnly       -- ^ each note whose only change is the order of some list: a flat list
@@ -165,6 +172,7 @@ data Buffer
 changedIn :: Buffer -> Q [Gnode]
 changedIn b = case b of
   AllChanges -> changed
+  OwningSide -> G.changedSinceHead
   Merges -> do
     cs <- changed
     pairs <- traverse (\n -> (\as -> if null as then [] else n : as) <$> acquiredOf n) cs
@@ -179,7 +187,8 @@ changedIn b = case b of
     orderOnly n = do
       ls <- leavesOf n
       kinds <- otherChangeKinds n
-      pure (ls == [OtherChanges n] && all (/= attributionChange) kinds)
+      rs <- reorders n
+      pure (ls == [OtherChanges n] && kinds == map fst rs)
 
 -- | A buffer's roots (D); the order-only buffer's, its C itself, a flat
 -- list.
@@ -438,11 +447,12 @@ aliasesChanged = folder AliasesChanged
 flagsChanged = folder FlagsChanged
 
 -- | The partner folders, drawn where their lists changed. The
--- containers folder leaves out the note's parent in the view, whose
--- headline already shows that containment's change. (From the folder,
--- the note's parent is ancestor 2.)
+-- containers folder leaves out the note's ancestors in the view, as
+-- the server's does: each is drawn above it already, and where one
+-- contains the note, the note's headline under it shows that
+-- containment's change.
 containersChanged, mentionersChanged, followsChanged, hidersChanged, hiddenChanged :: Part
-containersChanged = folderOf ContainersChanged (containers `minus` fromAncestor 2 itself)
+containersChanged = folderOf ContainersChanged (containers `minus` shownByAncestors)
 mentionersChanged = folderOf MentionersChanged mentioners
 followsChanged    = folderOf FollowsChanged (followees <> followers)
 hidersChanged     = folderOf HidersChanged hiders
@@ -528,9 +538,9 @@ lineDiff a b = go 0 0
 -- against the new, a note by its title.
 reorders :: Gnode -> Q [(String, [String])]
 reorders g = catMaybes <$> sequenceA
-  [ ofNotes "content" (G.related G.Contains G.Out)
-  , ofNotes "follows" (G.related G.Follows G.Out)
-  , ofNotes "hidden" (G.related G.Hides G.Out)
+  [ ofNotes "content" (resolvedOut G.Contains)
+  , ofNotes "follows" (resolvedOut G.Follows)
+  , ofNotes "hidden" (resolvedOut G.Hides)
   , ofText "aliases" G.aliases
   , ofText "IDs" G.extraIds
   , ofText "flags" G.flags ]
@@ -551,17 +561,62 @@ orderChange g name shown f = do
     (n', w') <- (,) <$> shown now' <*> G.atHead (shown was')
     pure (Just (name, lineDiff w' n'))
 
--- | What else G's file changed, besides what a leaf of its own records:
--- the lists it reordered, and its attribution.
-otherChangeKinds :: Gnode -> Q [String]
-otherChangeKinds g = do
+-- | What else G's file changed, besides what a leaf of its own records,
+-- each kind with the lines its folder draws: the lists it reordered,
+-- its attribution, its text moved between its home and a more private
+-- section, an alias moved to another skgrepo, and a list naming a
+-- member by another of its IDs.
+otherChanges :: Gnode -> Q [(String, [String])]
+otherChanges g = do
   rs <- reorders g
   att <- differsAtHead G.attribution g
-  pure (map fst rs ++ [ attributionChange | att ])
+  (privNow, privWas) <- (,) <$> overPrivateText g <*> G.atHead (overPrivateText g)
+  (aliasesNow, aliasesWas) <- (,) <$> G.aliasRepos g <*> G.atHead (G.aliasRepos g)
+  renamed <- renamedMembers g
+  renamedLines <- traverse (\(list, m, was, now) -> (\t ->
+                    "its " ++ list ++ " names " ++ t ++ " by another ID: " ++ now ++ ", not " ++ was) <$> G.title m)
+                  renamed
+  let movedAliases = [ "its alias \"" ++ a ++ "\" moved from " ++ G.skgrepoName w ++ " to " ++ G.skgrepoName n
+                     | (a, n) <- aliasesNow, Just w <- [lookup a aliasesWas], w /= n ]
+  pure (concat
+    [ [ (name, ("its " ++ name ++ " was reordered:") : d) | (name, d) <- rs ]
+    , [ ("attribution", ["its attribution changed"]) | att ]
+    , [ ("text section", [textMove privWas privNow]) | privNow /= privWas ]
+    , [ ("alias skgrepo", movedAliases) | not (null movedAliases) ]
+    , [ ("member ID", renamedLines) | not (null renamed) ] ])
+  where
+    textMove was now = case (was, now) of
+      (Nothing, Just r) -> "its text moved from its home to " ++ G.skgrepoName r
+      (Just r, Nothing) -> "its text moved from " ++ G.skgrepoName r ++ " back to its home"
+      (Just a, Just b) -> "its text moved from " ++ G.skgrepoName a ++ " to " ++ G.skgrepoName b
+      (Nothing, Nothing) -> ""
 
--- | The other change that is no reorder.
-attributionChange :: String
-attributionChange = "attribution"
+-- | The kinds of G's other changes ('otherChanges').
+otherChangeKinds :: Gnode -> Q [String]
+otherChangeKinds g = map fst <$> otherChanges g
+
+-- | The skgrepo, other than its home, whose section of G holds its
+-- title or body, if one does: text kept more private than its home
+-- (overPrivateText, 'docs/telescopes.org').
+overPrivateText :: Gnode -> Q (Maybe G.Skgrepo)
+overPrivateText g = do
+  h <- G.home g
+  ss <- G.sections g
+  owners <- filterM (G.owned . G.sectionRepo) ss
+  pure (listToMaybe [ G.sectionRepo s | s <- owners, G.sectionRepo s /= h
+                                      , isJust (G.sectionTitle s) || isJust (G.sectionBody s) ])
+
+-- | Each member of G's lists that both graphs give it, named now by
+-- another of its IDs than at HEAD: the list's name, the member, and
+-- the ID that named it at HEAD and now.
+renamedMembers :: Gnode -> Q [(String, Gnode, G.Gnid, G.Gnid)]
+renamedMembers g = concat <$> traverse one [("content", G.Contains), ("follows", G.Follows), ("hidden", G.Hides)]
+  where
+    one (name, r) = do
+      (now, was) <- (,) <$> named r <*> G.atHead (named r)
+      pure [ (name, m, w, n) | (n, m) <- now, (w, m') <- was, m == m', n /= w
+                             , n `notElem` map fst was ]
+    named r = G.related r G.Out g >>= traverse (\x -> (,) (G.gnid x) . fromMaybe x <$> G.resolve (G.gnid x))
 
 -- | Where the note at V stands as content under a note: the skgrepo
 -- its parent recorded that membership in at HEAD and now, if both
@@ -619,8 +674,7 @@ diffViewOf b = acrossHead $ (view
       , acquiredByFolder `whenever` has acquiredBy
       , aliasesChanged `whenever` valuesChanged G.aliases
       , flagsChanged `whenever` valuesChanged G.flags
-        -- From the note, its parent is ancestor 1.
-      , containersChanged `whenever` changedAcross (containers `minus` fromAncestor 1 itself)
+      , containersChanged `whenever` changedAcross (containers `minus` shownByAncestors)
       , mentionersChanged `whenever` changedAcross mentioners
       , followsChanged `whenever` changedAcross (followees <> followers)
       , hidersChanged `whenever` changedAcross hiders
@@ -634,11 +688,7 @@ diffViewOf b = acrossHead $ (view
   , bodyDiffFolder ==>
       [ values (\g -> lineDiff <$> G.atHead (bodyLines g) <*> bodyLines g) ]
   , otherChangesFolder ==>
-      [ values (\g -> do
-          rs <- reorders g
-          att <- differsAtHead G.attribution g
-          pure (concat [ ("its " ++ name ++ " was reordered:") : d | (name, d) <- rs ]
-                ++ [ "its attribution changed" | att ])) ]
+      [ values (fmap (concatMap snd) . otherChanges) ]
   , homeMovedFolder ==>
       [ values (\g -> (\now was -> ["-" ++ G.skgrepoName was ++ " +" ++ G.skgrepoName now])
                         <$> G.home g <*> G.atHead (G.home g)) ]
@@ -681,7 +731,7 @@ data Leaf
   | IdList Gnode                     -- ^ its extra IDs (a merge)
   | HomeMove Gnode
   | RelRepoMove Gnode Gnode          -- ^ the skgrepo it records this member's membership in
-  | OtherChanges Gnode               -- ^ its reorders and attribution, together
+  | OtherChanges Gnode               -- ^ its other changes ('otherChanges'), together
   deriving (Eq, Show)
 
 -- | The leaves N's own file records.
@@ -690,7 +740,7 @@ leavesOf n = do
   (now, was) <- (,) <$> namesIt n <*> G.atHead (namesIt n)
   if now /= was then pure [Existence n] else do
     let gainedOrLost r = (\a b -> [ Member n r m | m <- a ++ b, (m `elem` a) /= (m `elem` b) ])
-                      <$> G.related r G.Out n <*> G.atHead (G.related r G.Out n)
+                      <$> resolvedOut r n <*> G.atHead (resolvedOut r n)
     texts <- (||) <$> differsAtHead G.title n <*> differsAtHead G.body n
     lists <- (,,,) <$> differsAtHead (fmap sort . G.aliases) n <*> differsAtHead (fmap sort . G.flags) n
                    <*> differsAtHead (fmap sort . G.extraIds) n <*> differsAtHead G.home n

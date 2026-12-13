@@ -39,11 +39,14 @@ data NoteRecord = NoteRecord
   , recRelRepos :: [(Gnid, String)]
     -- ^ The members whose membership it records in a skgrepo other than
     -- its home, and that skgrepo.
+  , recAliasRepos :: [(String, String)]
+    -- ^ The aliases it records in a skgrepo other than its home, and
+    -- that skgrepo.
   }
 
 -- | A note titled T, homed in R, related to nothing.
 blankNote :: String -> String -> NoteRecord
-blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] [] [] []
+blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] [] [] [] []
 
 -- | One version of the graph, with the configuration.
 data World = World
@@ -74,6 +77,8 @@ answerIn w q = case q of
   Title n -> maybe "" recTitle (recordOf n)
   Body n -> recordOf n >>= recBody
   Aliases n -> maybe [] recAliases (recordOf n)
+  AliasRepos n -> maybe [] (\rec -> [ (a, Skgrepo (fromMaybe (recHome rec) (lookup a (recAliasRepos rec))))
+                                    | a <- recAliases rec ]) (recordOf n)
   ExtraIds n -> maybe [] recExtraIds (recordOf n)
   Flags n -> maybe [] recFlags (recordOf n)
   Home n -> Skgrepo (maybe "" recHome (recordOf n))
