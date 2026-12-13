@@ -341,8 +341,8 @@ impl HeadlineName {
   /// The org subheadline naming this headline under a message's
   /// headline, which the clients put at level 2 (see
   /// 'docs/api-and-formats.org', "How a message names a headline"):
-  /// the title (or '(untitled)'), then 'graphnode ID: X' when it
-  /// carries one, X a link to the node labeled by its ID, then 'viewnode ID: X' with the command that finds
+  /// the title (or '(untitled)'), then 'graphnode: X' when it
+  /// carries a graphnode ID, X a link to the node labeled by its ID, then 'viewnode ID: X' with the command that finds
   /// it, or 'not yet saved'.
   pub fn org_subheadline (
     &self
@@ -357,7 +357,7 @@ impl HeadlineName {
 
   /// The org subheadline naming a headline from which the save that
   /// sends the message created a node: the title (or '(untitled)')
-  /// and 'graphnode ID: X' (a link, labeled X), with no viewnode line, since the headline
+  /// and 'graphnode: X' (a link to the node, labeled by its ID), with no viewnode line, since the headline
   /// is saved and its viewnode ID is the rerender's to give.
   pub fn org_subheadline_of_a_node_this_save_created (
     &self
@@ -367,7 +367,7 @@ impl HeadlineName {
       else { &self . title };
     let graphnode_line : String =
       self . graphnode_id . as_ref ()
-      . map ( |gnid| format! ("- graphnode ID: {}\n",
+      . map ( |gnid| format! ("- graphnode: {}\n",
                               node_link (gnid, &gnid . 0) ))
       . unwrap_or_default ();
     format! ( "*** {}\n{}", heading, graphnode_line ) }

@@ -216,7 +216,7 @@ fn a_membership_in_a_deleted_node_is_dropped_with_a_warning (
     assert! ( response . warnings [0] . starts_with ("A restoreRel request was dropped")
               && response . warnings [0] . contains ("deleted node at one end")
               && response . warnings [0] . contains (
-                "\n*** gc\n- graphnode ID: [[id:gc][gc]]\n- viewnode ID: "),
+                "\n*** gc\n- graphnode: [[id:gc][gc]]\n- viewnode ID: "),
               "{:?}", response . warnings );
     Ok (( )) }) }
 

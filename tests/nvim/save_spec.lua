@@ -829,7 +829,7 @@ describe('skg.save pipeline', function ()
      function ()
     local orphan = 'Created an orphan graphnode, a node that no list'
       .. ' contains, from a headline whose parent reads no claims:\n'
-      .. '*** typed under two\n- graphnode ID: [[id:n1][n1]]\n'
+      .. '*** typed under two\n- graphnode: [[id:n1][n1]]\n'
     server = helpers.connect_to_fake_server(function (line, respond)
       if line:find('save buffer', 1, true) then
         respond(helpers.framed(
@@ -856,7 +856,7 @@ describe('skg.save pipeline', function ()
       '** Created an orphan graphnode, a node that no list contains,'
       .. ' from a headline whose parent reads no claims:', 1, true))
     assert.is_truthy(text:find(
-      '\n*** typed under two\n- graphnode ID: [[id:n1][n1]]', 1, true))
+      '\n*** typed under two\n- graphnode: [[id:n1][n1]]', 1, true))
     vim.api.nvim_buf_delete(found, { force = true })
   end)
 

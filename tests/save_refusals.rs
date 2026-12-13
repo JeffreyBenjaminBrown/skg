@@ -125,7 +125,7 @@ fn a_write_of_a_node_changed_since_the_buffer_was_rendered_refuses_the_save (
 - Changed since this buffer was rendered: the title (then \"b as first written\", now \"b retitled\").
 - Saving would undo that change. Archive your edits if you need them (M-x skg-show-unsaved-changes in Emacs, :SkgShowUnsavedChanges in Neovim), reopen a fresh view, and reapply them there.
 *** b as first written
-- graphnode ID: [[id:b][b]]
+- graphnode: [[id:b][b]]
 - viewnode ID: 0a. To find it: C-c g v 0a
 "# ),
               FOLDER_WARNINGS ));

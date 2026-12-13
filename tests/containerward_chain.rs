@@ -293,7 +293,7 @@ async fn a_request_that_draws_no_folder_says_there_are_no_other_containers (
   assert_eq! ( response . warnings . len (), 1, "{:?}", response . warnings );
   let warning : &str = &response . warnings [0];
   assert! ( warning . starts_with (NO_OTHER_CONTAINERS)
-            && warning . contains ("graphnode ID: [[id:b][b]]")
-            && ! warning . contains ("graphnode ID: [[id:m][m]]"),
+            && warning . contains ("graphnode: [[id:b][b]]")
+            && ! warning . contains ("graphnode: [[id:m][m]]"),
             "{}", warning );
   Ok (( )) }

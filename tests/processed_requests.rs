@@ -105,7 +105,7 @@ fn a_save_marks_and_unmarks_the_leaves_its_requests_name (
                 . any ( |w| w . starts_with (
                   "A processed request names no current change" )
                   && w . ends_with (
-                  "\n*** b\n- graphnode ID: [[id:b][b]]\n- viewnode ID: 0z. To find it: C-c g v 0z\n" )),
+                  "\n*** b\n- graphnode: [[id:b][b]]\n- viewnode ID: 0z. To find it: C-c g v 0z\n" )),
                 "the warning names the headline as a subheadline: {:?}",
                 response . warnings ); }
     Ok (( )) }) }

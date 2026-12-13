@@ -2,7 +2,7 @@
 ;;;
 ;;; Commentary:
 ;;;
-;;; The link editor. 'skg-edit-link' (C-c e e) opens the skg link at
+;;; The link editor. 'skg-edit-link' opens the skg link at
 ;;; point, [[id:ID][LABEL]], in a buffer of its own
 ;;; ('skg-link-edit-mode'), the ID on one line and the label on the
 ;;; next, each editable. C-c C-c ('skg-link-edit--apply') writes the
@@ -14,6 +14,10 @@
 ;;; the link by its text, not through Org, so a .skg file, which is
 ;;; not in org-mode, serves too. A link with no label gets one if the
 ;;; label line is filled in; an emptied label line leaves [[id:ID]].
+;;; It is on C-c v m: in a view, 'skg-view-metadata-or-link' opens the
+;;; link editor on a link and the metadata editor anywhere else; in the
+;;; report buffer and a .skg file, which have no metadata editor, C-c v m
+;;; runs 'skg-edit-link' itself.
 ;;;
 ;;; Code:
 
@@ -99,6 +103,16 @@ cancels."
         (goto-char (point-min))
         (search-forward "Label: " nil t))
       (pop-to-buffer editor))))
+
+(declare-function skg-view-metadata "skg-sexpr-edit" ())
+
+(defun skg-view-metadata-or-link ()
+  "On a skg link, edit the link (`skg-edit-link'); anywhere else on a
+headline, edit the headline's metadata (`skg-view-metadata')."
+  (interactive)
+  (if (skg-link-edit--link-at-point)
+      (skg-edit-link)
+    (skg-view-metadata)))
 
 (defun skg-link-edit--field (name)
   "The text after NAME's prefix in the editor, trimmed; nil if the

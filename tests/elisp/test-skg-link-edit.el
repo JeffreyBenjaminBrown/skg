@@ -96,10 +96,31 @@ none; the label never asks."
       (test-skg-link-edit--set "ID" "two words")
       (should-error (skg-link-edit--apply) :type 'user-error))))
 
-(ert-deftest test-skg-link-edit-is-on-C-c-e-e-wherever-links-are ()
-  "C-c e e in a view, a report buffer and a .skg file."
+(ert-deftest test-skg-link-edit-is-on-C-c-v-m-wherever-links-are ()
+  "C-c v m: in a view it edits a link on one and metadata elsewhere;
+in a report buffer and a .skg file, which have no metadata editor, it
+edits the link. C-c e e is gone."
+  (should (eq (lookup-key skg-content-view-mode-map (kbd "C-c v m"))
+              #'skg-view-metadata-or-link))
+  (dolist (map (list skg-report-mode-map skg-file-minor-mode-map))
+    (should (eq (lookup-key map (kbd "C-c v m")) #'skg-edit-link)))
   (dolist (map (list skg-content-view-mode-map skg-report-mode-map
                      skg-file-minor-mode-map))
-    (should (eq (lookup-key map (kbd "C-c e e")) #'skg-edit-link))))
+    (should-not (eq (lookup-key map (kbd "C-c e e")) #'skg-edit-link))))
+
+(ert-deftest test-skg-view-metadata-or-link-dispatches-on-point ()
+  "On a link it opens the link editor; off one, the metadata editor."
+  (let (( called nil ))
+    (cl-letf (((symbol-function 'skg-edit-link) (lambda () (setq called 'link)))
+              ((symbol-function 'skg-view-metadata) (lambda () (setq called 'metadata))))
+      (with-temp-buffer
+        (insert "** a title [[id:abc][x]]")
+        (goto-char (point-min))
+        (search-forward "a ti")
+        (skg-view-metadata-or-link)
+        (should (eq called 'metadata))
+        (search-forward "[[id")
+        (skg-view-metadata-or-link)
+        (should (eq called 'link))))))
 
 ;;; test-skg-link-edit.el ends here

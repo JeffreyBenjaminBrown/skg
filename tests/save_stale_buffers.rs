@@ -96,7 +96,7 @@ fn a_buffer_whose_copy_of_a_node_changed_cannot_write_it
             && errors . contains (
               "- Changed since this buffer was rendered: the title (then \\\"b as first written\\\", now \\\"b retitled\\\").")
             && ! errors . contains ("the body")
-            && errors . contains ("- graphnode ID: [[id:b][b]]"),
+            && errors . contains ("- graphnode: [[id:b][b]]"),
             "{}", result );
   assert! ( file_text (&f, "b") . contains ("b retitled")
             && ! file_text (&f, "b") . contains ("edited") );
