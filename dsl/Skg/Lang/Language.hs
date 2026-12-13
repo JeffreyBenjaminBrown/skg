@@ -226,6 +226,7 @@ module Skg.Lang.Language
     -- * Views
   , Editing (..)
   , oneOccurrencePerNote
+  , oneOccurrenceEachOf
   , MirrorRule
   , View (..)
   , view
@@ -819,10 +820,18 @@ data Editing
     -- ^ Each note at the first place it is drawn (nearest the root
     -- first), while the view's node limit lasts. Elsewhere it is
     -- write-protected.
+  | OneOccurrenceEachOf (Q [Gnode])
+    -- ^ Each of these notes at the first place it is drawn, however
+    -- many there are; every other note is write-protected, unless the
+    -- user asks for it. (The diff view's: 'Skg.Lang.Diff.extended'.)
 
 -- | The content view's rule: see 'OneOccurrencePerNote'.
 oneOccurrencePerNote :: Editing
 oneOccurrencePerNote = OneOccurrencePerNote
+
+-- | The rule that edits these notes only: see 'OneOccurrenceEachOf'.
+oneOccurrenceEachOf :: Q [Gnode] -> Editing
+oneOccurrenceEachOf = OneOccurrenceEachOf
 
 -- | Which of a note's mirrors stands in its place, seen from a
 -- perspective (a skgrepo): 'Skg.Lang.Content.mirrorShown'.

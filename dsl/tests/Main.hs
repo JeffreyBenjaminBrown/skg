@@ -48,36 +48,45 @@ outlineIn :: World -> Gnid -> Rq.Requests -> [String]
 outlineIn w r requests =
   V.outline (runIn (const w) (V.draw contentView requests 20 [Gnode r]))
 
--- | At HEAD: 1 contains 2 and 3; 2 is titled "two"; 3 contains 4.
+-- | At HEAD: 1 contains 2 and 3; 2 is titled "two"; 3 contains 4. 2
+-- contains 6, which contains 7, both unchanged.
 headWorld :: World
-headWorld = world
+headWorld = world (
   [ ("1", (blankNote "one" "pub") { recContains = ["2", "3"] })
-  , ("2", blankNote "two" "pub")
+  , ("2", (blankNote "two" "pub") { recContains = ["6"] })
   , ("3", (blankNote "three" "pub") { recContains = ["4"] })
-  , ("4", blankNote "four" "pub") ]
+  , ("4", blankNote "four" "pub") ] ++ unchangedBelow2)
   ["pub"] []
 
 -- | Now: 2 is retitled "TWO", 3 is deleted, and 1 contains a new 5.
 nowWorld :: World
-nowWorld = (world
+nowWorld = (world (
   [ ("1", (blankNote "one" "pub") { recContains = ["2", "5"] })
-  , ("2", blankNote "TWO" "pub")
+  , ("2", (blankNote "TWO" "pub") { recContains = ["6"] })
   , ("4", blankNote "four" "pub")
-  , ("5", blankNote "five" "pub") ]
+  , ("5", blankNote "five" "pub") ] ++ unchangedBelow2)
   ["pub"] []) { changedFiles = ["1", "2", "3", "5"] }
+
+-- | 6, under 2, contains 7, in both graphs.
+unchangedBelow2 :: [(Gnid, NoteRecord)]
+unchangedBelow2 =
+  [ ("6", (blankNote "six" "pub") { recContains = ["7"] })
+  , ("7", blankNote "seven" "pub") ]
 
 -- | The world at HEAD for the HEAD graph, and now for every other.
 straddling :: Graph -> World
 straddling g = if g == AtHead then headWorld else nowWorld
 
--- | What the diff view draws from 1: 2 retitled, with its old title; 3
--- a ghost, claiming nothing, holding its old content; 5 new.
+-- | What the diff view draws from 1: 2 retitled, with its old title,
+-- and 6, outside U, write-protected, its content not drawn; 3 a ghost,
+-- claiming nothing, holding its old content; 5 new.
 diffDrawn :: [String]
 diffDrawn =
   [ "1"
   , "  2 Δ (claims)"
   , "    [old title and body]"
   , "      \"two\""
+  , "    6 (wp) (claims)"
   , "  3 ∃- ~- (wp)"
   , "    4 ~- (wp)"
   , "  5 ∃+ ~+ (claims)" ]

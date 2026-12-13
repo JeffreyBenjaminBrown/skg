@@ -259,6 +259,9 @@ data State = State
   { nextId        :: Int                      -- ^ the next headline's number
   , budget        :: Int                      -- ^ how many more notes may be made editable (the node limit)
   , editableNotes :: Set.Set Gnode            -- ^ the notes already editable somewhere
+  , editableOnly  :: Maybe (Set.Set Gnode)
+    -- ^ the only notes the rule makes editable, not counted against
+    -- the budget ('OneOccurrenceEachOf'); Nothing, any
   , lines'        :: Map.Map Int (Line, [Int])  -- ^ each grown headline: its line, its children's numbers
   , prebuilt      :: Map.Map Int Drawn        -- ^ what users' folders drew whole
   }
@@ -308,8 +311,11 @@ placeChild rule requests (s, placed, next) c = case drawnWhole c of
     in (s' { nextId = i + 1 }, i : placed, Seed i line ctx : next)
   where
     i = nextId s
-    asked = case (rule, childLine c) of
-      (OneOccurrencePerNote, NoteLine {}) -> askedEditable requests (sited (childContext c))
+    editsAny = case rule of
+      NothingEditable -> False
+      _ -> True
+    asked = case childLine c of
+      NoteLine {} -> editsAny && askedEditable requests (sited (childContext c))
       _ -> False
     decide (NoteLine n _ claimsIt ip tags)
       | writeProtectedAt requests (sited (childContext c)) =
@@ -317,11 +323,12 @@ placeChild rule requests (s, placed, next) c = case drawnWhole c of
       | asked, NoteRemoved `notElem` tags =
           ( NoteLine n True claimsIt ip tags, True
           , s { editableNotes = Set.insert n (editableNotes s) } )
-      | wantsEditable c, OneOccurrencePerNote <- rule
-      , budget s > 0, not (Set.member n (editableNotes s))
-      , not (Set.member n (pinned requests)) =
+      | wantsEditable c, editsAny
+      , not (Set.member n (editableNotes s)), not (Set.member n (pinned requests))
+      , maybe (budget s > 0) (Set.member n) (editableOnly s) =
           ( NoteLine n True claimsIt ip tags, True
-          , s { budget = budget s - 1, editableNotes = Set.insert n (editableNotes s) } )
+          , s { budget = budget s - maybe 1 (const 0) (editableOnly s)
+              , editableNotes = Set.insert n (editableNotes s) } )
     decide line = (line, False, s)
 
 -- | The headline numbered I, with everything that grew under it.
@@ -461,6 +468,9 @@ grow v requests seeds st = do
 draw :: View -> Requests -> Int -> [Gnode] -> Q [Drawn]
 draw v requests limit roots = do
   standings <- traverse (rootStanding v requests) roots
+  only <- case editingRule v of
+    OneOccurrenceEachOf ns -> Just . Set.fromList <$> ns
+    _ -> pure Nothing
   tagss <- if overHead v then traverse noteTags roots else pure (map (const []) roots)
   let editableRoot st ts = rootEditable (standsAs st) && NoteRemoved `notElem` ts
                            && not (writeProtectedAt requests (rootShowing (standsAs st)))
@@ -471,12 +481,12 @@ draw v requests limit roots = do
       start = State { nextId = length roots, budget = limit
                     , editableNotes = Set.fromList [ standsAs st | (st, ts) <- zip standings tagss
                                                                  , editableRoot st ts ]
-                    , lines' = Map.empty, prebuilt = Map.empty }
+                    , editableOnly = only, lines' = Map.empty, prebuilt = Map.empty }
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]
   where
     editing' = case editingRule v of
       NothingEditable -> False
-      OneOccurrencePerNote -> True
+      _ -> True
     rootEditable r = editing'
       && (not (Set.member r (pinned requests)) || askedEditable requests (rootShowing r))

@@ -10,6 +10,11 @@
 -- * Its roots ('roots'): from each changed note ('changed'), up its
 --   one container while it has exactly one, to where its content
 --   hangs from.
+-- * What it extends ('extended', U): the changed notes, the roots, and
+--   every note on the climbs between them. Each of those is editable
+--   where first drawn, its whole content drawn; every other note is
+--   write-protected, its content not drawn. So the buffer is the
+--   minimal spanning forest of what changed.
 -- * Its sentences ('diffView'): no folder is drawn by default; a
 --   folder appears where its list changed. A note whose text changed
 --   holds its old text. A deleted note is its ghost, holding its old
@@ -31,8 +36,10 @@
 module Skg.Lang.Diff
   ( -- * What changed
     changed
+  , climb
   , contentOrigin
   , roots
+  , extended
     -- * Its folders
   , DiffFolder (..)
   , oldTextFolder
@@ -84,21 +91,31 @@ changed = do
                                          [G.content, G.follows, G.hides]
     symmetricDiff a b = filter (`notElem` b) a ++ filter (`notElem` a) b
 
--- | Where N's content hangs from: up its one container, in either
--- graph, while it has exactly one, to a note with none or several.
-contentOrigin :: Gnode -> Q Gnode
-contentOrigin = go []
+-- | The climb from N: N, then its container, in either graph, while
+-- each has exactly one, ending at a note with none or several (or
+-- where a cycle comes back).
+climb :: Gnode -> Q [Gnode]
+climb = go []
   where
     go seen n = do
       cs <- (\a b -> nub (a ++ b)) <$> G.containers n <*> G.atHead (G.containers n)
       case cs of
         [c] | c `notElem` seen -> go (n : seen) c
-        _ -> pure n
+        _ -> pure (reverse (n : seen))
+
+-- | Where N's content hangs from: where its climb ends.
+contentOrigin :: Gnode -> Q Gnode
+contentOrigin n = last <$> climb n
 
 -- | The diff view's roots: the content origins of what changed, each
 -- once, by ID.
 roots :: Q [Gnode]
 roots = changed >>= fmap (sort . nub) . traverse contentOrigin
+
+-- | U, the notes the diff view extends contentward: the changed notes,
+-- and every note on their climbs, the roots included.
+extended :: Q [Gnode]
+extended = changed >>= fmap (nub . concat) . traverse climb
 
 --
 -- Its folders
@@ -218,7 +235,8 @@ acrossHeadValues f g = do
 --
 
 -- | The diff view: every folder drawn where its list changed, and none
--- otherwise; content edited in place, a ghost's old content under it.
+-- otherwise; content edited in place, a ghost's old content under it;
+-- only the notes of U editable, so only theirs drawn.
 diffView :: View
 diffView = acrossHead $ (view
   [ note ==>
@@ -245,7 +263,7 @@ diffView = acrossHead $ (view
              , hidersChanged, hiddenChanged ] ==>
       [ chainOf containers ] ]
 
-  `editing` oneOccurrencePerNote)
+  `editing` oneOccurrenceEachOf extended)
 
 --
 -- Marks
