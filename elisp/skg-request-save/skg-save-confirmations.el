@@ -37,8 +37,9 @@
                   (&optional approved-follows follow-skgrepos approved-hoist-pids
                              strandeds-review delete-from))
 (declare-function skg--end-save-without-save-result "skg-request-save" ())
-(declare-function skg-big-nonfatal-message "skg-messages"
-                  (buffer-name message-text content))
+(declare-function skg-report "skg-messages"
+                  (event &rest keys))
+(defvar skg-report-buffer-name)
 (declare-function skg--message-list-nonempty-p "skg-messages"
                   (message-list))
 (declare-function skg--save-hides-message "skg-request-save"
@@ -118,21 +119,23 @@ that cannot be read gets a buffer of its own."
                      (warnings (cadr (assoc 'warnings response)))
                      (hides (cadr (assq 'hides response))))
                 (if (skg--message-list-nonempty-p errors)
-                    (message "Following %s failed; the errors are shown in their own buffer."
-                             follows)
+                    (message "Following %s failed; the errors are in %s."
+                             follows skg-report-buffer-name)
                   (message "%s"
                            (skg--save-hides-message
                             hides
                             (format "Followed %s%s." follows
                                     (if (skg--message-list-nonempty-p warnings)
-                                        ", with warnings (shown in their own buffer)"
+                                        (format ", with warnings (in %s)"
+                                                skg-report-buffer-name)
                                       ""))))))
             (error
-             (skg-big-nonfatal-message
-              "*SKG Follow Result*"
-              (format "Following %s: could not read the save result." follows)
-              (format "* Following %s: could not read the save result.\n%S\n"
-                      follows err)))))))))
+             (skg-report
+              "Follow"
+              :errors (list (format "Following %s: could not read the save result.\n%S"
+                                    follows err))
+              :restatement
+              (format "Following %s: could not read the save result." follows)))))))))
 
 (defun skg--follow-confirmation-handler (save-buffer payload &optional strandeds-review
                                                      delete-from)

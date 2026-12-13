@@ -160,12 +160,11 @@ summary, as a save does, and any errors and warnings. Returns
               (message "%s" (skg--processed-summary-message summary)))))
         (when (or (skg--message-list-nonempty-p errors-list)
                   (skg--message-list-nonempty-p warnings-list))
-          (skg-big-nonfatal-message
-           "*SKG Diff View Messages*"
+          (skg-report
+           "Diff view" :errors errors-list :warnings warnings-list
+           :restatement
            (format "The diff view's \"%s\" buffer reported problems"
-                   buffer)
-           (skg-errors-and-warnings-to-org-string
-            errors-list warnings-list)))
+                   buffer)))
         (cond (opened 'opened)
               (empty 'empty)
               ((skg--message-list-nonempty-p errors-list) 'failed)

@@ -34,6 +34,7 @@
 (require 'skg-buffer)
 (require 'skg-processed) ; for skg--processed-summary-message
 (require 'skg-request-rerender-all-views)
+(require 'skg-messages) ; for skg-report
 
 (defconst skg--commit-message-buffer-name "*skg commit message*"
   "The buffer in which `skg-stage-and-commit' takes the commit message.")
@@ -191,11 +192,18 @@ line says so."
     (when message-moot
       (let ((buffer (get-buffer skg--commit-message-buffer-name)))
         (when buffer (kill-buffer buffer))))
-    (message "%s" (string-trim-right
-                   (concat (skg--stage-and-commit-result-message response)
-                           " "
-                           (if message-moot ""
-                             (skg--commit-message-kept-sentence "Your")))))))
+    (let ((line (skg--stage-and-commit-result-message response)))
+      ;; What was committed is a success; that nothing was, a notice.
+      (skg-report
+       "Commit"
+       :errors (cadr (assq 'errors response))
+       :successes (when (cadr (assq 'commits response)) (list line))
+       :notices (unless (cadr (assq 'commits response)) (list line))
+       :restatement
+       (string-trim-right
+        (concat line " "
+                (if message-moot ""
+                  (skg--commit-message-kept-sentence "Your"))))))))
 
 (defun skg--commit-message-kept-sentence (first-word)
   "Where the commit message is kept, as a sentence opening with

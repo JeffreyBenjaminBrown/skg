@@ -28,7 +28,7 @@ name to payload. Returns (REQUESTED-BUFFERS OPENED-BUFFER-NAMES)."
               ((symbol-function 'skg-open-org-buffer-from-text)
                (lambda (_proc _text buffer-name _view-id)
                  (push buffer-name opened)))
-              ((symbol-function 'skg-big-nonfatal-message)
+              ((symbol-function 'skg-report)
                (lambda (&rest _) nil))
               ((symbol-function 'process-send-string)
                (lambda (_proc string)

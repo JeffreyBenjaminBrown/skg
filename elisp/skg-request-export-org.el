@@ -20,9 +20,7 @@
 (require 'skg-config)
 (require 'skg-picker)         ; skg--prompt-for-repo-set
 (require 'skg-length-prefix)
-(require 'skg-messages)       ; skg-big-nonfatal-message,
-                              ; skg--message-list-nonempty-p,
-                              ; skg-errors-and-warnings-to-org-string
+(require 'skg-messages)       ; skg-report, skg--message-list-nonempty-p
 (require 'skg-state)
 
 (defun skg-export-some-to-org (repo-set output-dir &optional approved-pids)
@@ -87,19 +85,20 @@ untouched."
              (warnings-list (cadr (assoc 'warnings response)))
              (has-errors (skg--message-list-nonempty-p errors-list))
              (has-warnings (skg--message-list-nonempty-p warnings-list)))
-        (skg-big-nonfatal-message
-         "*skg export to org*"
-         (cond
-          (has-errors "Export to org completed with errors")
-          (has-warnings "Export to org completed with warnings")
-          (t "Export to org complete"))
-         (or content "Export produced no output."))
-        (when (or has-errors has-warnings)
-          (skg-big-nonfatal-message
-           "*skg export to org messages*"
-           "Export to org messages"
-           (skg-errors-and-warnings-to-org-string
-            errors-list warnings-list))))
+        ;; What the export wrote is its success, or, where it also
+        ;; failed somewhere, a notice beside the errors.
+        (let ((wrote (list (skg-report-document
+                            "What the export wrote"
+                            (or content "Export produced no output.")))))
+          (skg-report
+           "Export" :errors errors-list :warnings warnings-list
+           :notices (when has-errors wrote)
+           :successes (unless has-errors wrote)
+           :restatement
+           (cond
+            (has-errors "Export to org completed with errors")
+            (has-warnings "Export to org completed with warnings")
+            (t "Export to org complete")))))
     (error
      (message "skg: export-to-org handler error: %S" err))))
 

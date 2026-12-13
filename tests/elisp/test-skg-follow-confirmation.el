@@ -226,7 +226,7 @@ the echo area, naming the skgrepo the follower went into."
 
 (ert-deftest test-finish-pending-follow-result-reports-failure-and-warnings ()
   "A failed follow save says so in the echo area (its errors are in the
-save-errors buffer); a successful one with warnings or hides says so
+report buffer); a successful one with warnings or hides says so
 too, naming every skgrepo once.  The pending follower is cleared."
   (let ((source (generate-new-buffer "*follow-result-failure*"))
         (follows '(("A" . "owned") ("B" . "owned2") ("C" . "owned")))
@@ -240,14 +240,14 @@ too, naming every skgrepo once.  The pending follower is cleared."
           (skg--finish-pending-follow-result
            source "((content nil) (errors (\"bad\")) (warnings ()))")
           (should (equal (car messages)
-                         "Following 3 nodes into skgrepos owned, owned2 failed; the errors are shown in their own buffer."))
+                         "Following 3 nodes into skgrepos owned, owned2 failed; the errors are in *skg report*."))
           (with-current-buffer source
             (should-not skg--pending-follow-result)
             (setq skg--pending-follow-result follows))
           (skg--finish-pending-follow-result
            source "((content \"saved\") (errors ()) (warnings (\"w\")) (hides (\"Hid X.\")))")
           (should (equal (car messages)
-                         "Followed 3 nodes into skgrepos owned, owned2, with warnings (shown in their own buffer).\nHid X."))
+                         "Followed 3 nodes into skgrepos owned, owned2, with warnings (in *skg report*).\nHid X."))
           ;; With nothing pending, a save result reports nothing.
           (setq messages nil)
           (skg--finish-pending-follow-result

@@ -23,7 +23,7 @@
 
 (require 'skg-length-prefix)
 (require 'skg-redraw-whole-view) ; for skg--apply-streamed-view-update
-(require 'skg-messages)     ; for skg-big-nonfatal-message
+(require 'skg-messages)     ; for skg-report
 (require 'skg-buffer)       ; for skg-find-buffer-by-view-id, skg--unsaved-view-buffers
 (require 'skg-lock-buffers)
 
@@ -222,8 +222,9 @@ retry."
              (warnings-list (cadr (assoc 'warnings response))))
         (when (or (skg--message-list-nonempty-p errors-list)
                   (skg--message-list-nonempty-p warnings-list))
-          (skg-big-nonfatal-message
-           "*skg rerender messages*"
+          (skg-report
+           "Rerender" :errors errors-list :warnings warnings-list
+           :restatement
            (cond
             ((and (skg--message-list-nonempty-p errors-list)
                   (skg--message-list-nonempty-p warnings-list))
@@ -231,9 +232,7 @@ retry."
             ((skg--message-list-nonempty-p errors-list)
              "Rerender completed with errors")
             (t
-             "Rerender completed with warnings"))
-           (skg-errors-and-warnings-to-org-string
-            errors-list warnings-list))))
+             "Rerender completed with warnings")))))
     (error
      (message "skg: rerender-done handler error: %S" err)))
   (let ((retry (and skg--rerender-overPrivateText-challenged

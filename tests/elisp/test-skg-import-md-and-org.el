@@ -10,7 +10,7 @@
 (ert-deftest test-skg-import-md-and-org-host-preview-approval-result ()
   (let ((skg-response-handler-map nil)
         (skg-lp--pending-count 0)
-        (requests nil) (shown nil) (scheduled nil))
+        (requests nil) (shown nil) (reported nil) (scheduled nil))
     (cl-letf (((symbol-function 'skg-tcp-connect-to-rust)
                (lambda () 'fake-proc))
               ((symbol-function 'process-send-string)
@@ -19,6 +19,8 @@
                (lambda (&rest args)
                  (push args shown)
                  (get-buffer-create (car args))))
+              ((symbol-function 'skg-report)
+               (lambda (&rest args) (setq reported args)))
               ((symbol-function 'read-string)
                (lambda (&rest _) "/host/notes"))
               ((symbol-function 'yes-or-no-p)
@@ -46,9 +48,8 @@
                            skg-response-handler-map))
                'fake-proc
                "((content \"Imported\") (record-id \"record\"))")
-      (should (equal (car (last (car shown))) "Imported"))
-      (should (buffer-local-value 'skg-report-mode
-                                  (get-buffer "*skg import result*")))
+      (should (equal (plist-get (cdr reported) :successes)
+                     '("Import result\nImported")))
       (should (null skg-response-handler-map))
       (should (= skg-lp--pending-count 0))
       (should (eq (caar scheduled) #'skg--import-rerender-clean-views)))))
@@ -61,6 +62,7 @@
                (lambda (_proc text) (push text requests)))
               ((symbol-function 'skg-big-nonfatal-message)
                (lambda (name &rest _) (get-buffer-create name)))
+              ((symbol-function 'skg-report) #'ignore)
               ((symbol-function 'yes-or-no-p) (lambda (&rest _) nil)))
       (skg-import-md-and-org "/container/notes" "private")
       (funcall (cadr (assoc 'import-md-and-org-preview

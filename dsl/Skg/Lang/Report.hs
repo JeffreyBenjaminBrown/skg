@@ -12,7 +12,8 @@
 --   newest stand first under each kind ('accumulate'). The user clears
 --   the buffer.
 -- * The echo area only restates: of an event's messages, those raised
---   as worth restating that fit on one line ('restatedNow'). Nothing is
+--   as worth restating that fit on one line ('restatedNow'), or, where
+--   an event raised a problem, that the buffer holds it. Nothing is
 --   said only there.
 -- * A message names a note by a link the user can follow, never by its
 --   ID and title in prose ('Piece').
@@ -20,8 +21,12 @@
 --   ('fromProblem').
 --
 -- A buffer that waits for the user's answer (the follow confirmation,
--- the import preview, the cleanup of references to an absent note) is
--- no part of this: it is a confirmation, a kind of its own.
+-- the import preview, the warning before references to an absent note
+-- are removed) is no part of this: it is a confirmation, a kind of its
+-- own. Nor is the answer to a question the user asked, such as what
+-- git history says of an unknown note.
+--
+-- Emacs keeps this buffer ('skg-report', in elisp/skg-messages.el).
 --
 -- What this hides from whoever raises a message: how a message reaches
 -- the client, and what the buffer is called. What it shows them but
@@ -32,6 +37,7 @@ module Skg.Lang.Report
     Kind (..)
   , kindTitle
   , Event (..)
+  , eventTitle
   , Piece (..)
   , Message (..)
   , message
@@ -69,8 +75,15 @@ kindTitle k = case k of
 
 -- | What raised a message.
 data Event
-  = Startup | Reload | Save | Search | Import | Export | Rerender | Follow | Commit
+  = Startup | Reload | Save | View | DiffView | Search | Import | Export
+  | Rerender | Follow | Commit | Cleanup
   deriving (Eq, Show)
+
+-- | How a message's headline names its event.
+eventTitle :: Event -> String
+eventTitle e = case e of
+  DiffView -> "Diff view"
+  _ -> show e
 
 -- | A piece of what a message says: words, or a note, named by a link.
 data Piece = Words String | Note Gnode
@@ -115,7 +128,7 @@ render b = concat <$> traverse section [minBound .. maxBound]
     section k = case filter ((== k) . kind) b of
       [] -> pure []
       ms -> (("* " ++ kindTitle k) :) <$> traverse line ms
-    line m = (\t -> "** " ++ show (event m) ++ ": " ++ t) <$> spell link (says m)
+    line m = (\t -> "** " ++ eventTitle (event m) ++ ": " ++ t) <$> spell link (says m)
     link n t = "[[id:" ++ G.gnid n ++ "][" ++ t ++ "]]"
 
 -- | What the echo area restates of an event's messages NEW: each raised

@@ -82,14 +82,15 @@
                  ((symbol-function 'skg-register-response-handler)
                   (lambda (type handler _one-shot)
                     (puthash type handler handlers)))
-                 ((symbol-function 'skg-big-nonfatal-message)
+                 ((symbol-function 'skg-report)
                   (lambda (&rest args) (setq shown args)))
                  ((symbol-function 'message)
                   (lambda (&rest args) (setq reported args))))
          (skg-delete-references-to-absent-node)
          (funcall (gethash 'delete-references-result handlers) 'fake-proc
                   "((content \"* Finished\"))")
-         (should (equal (car (last shown)) "* Finished"))
+         (should (equal (plist-get (cdr shown) :successes)
+                        '("Absent-reference cleanup\n*** Finished")))
          (funcall (gethash 'error handlers) 'fake-proc
                   "((content \"stale preview\"))")
          (should (string-match-p "stale preview" (apply #'format reported))))))))

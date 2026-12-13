@@ -12,9 +12,9 @@
     (cl-letf (((symbol-function 'skg-open-org-buffer-from-text)
                (lambda (_tcp-proc content buffer-name view-id)
                  (setq opened (list content buffer-name view-id))))
-              ((symbol-function 'skg-big-nonfatal-message)
-               (lambda (buffer-name message-text content)
-                 (setq shown (list buffer-name message-text content)))))
+              ((symbol-function 'skg-report)
+               (lambda (event &rest keys)
+                 (setq shown (cons event keys)))))
       (skg-handle-content-view-sexp
        nil
        (prin1-to-string
@@ -24,9 +24,8 @@
        "view-1")
       (should (equal (car opened) "* root\n"))
       (should (equal (nth 2 opened) "view-1"))
-      (should (equal (car shown) "*SKG Content View Messages*"))
-      (should (string-match-p "^\\* warnings\n\\*\\* audit warning"
-                              (nth 2 shown))))))
+      (should (equal (car shown) "View"))
+      (should (equal (plist-get (cdr shown) :warnings) '("audit warning"))))))
 
 (ert-deftest test-content-view-failure-with-errors-shows-error_without_opening ()
   (let ((opened nil)
@@ -34,9 +33,9 @@
     (cl-letf (((symbol-function 'skg-open-org-buffer-from-text)
                (lambda (&rest _args)
                  (setq opened t)))
-              ((symbol-function 'skg-big-nonfatal-message)
-               (lambda (buffer-name message-text content)
-                 (setq shown (list buffer-name message-text content)))))
+              ((symbol-function 'skg-report)
+               (lambda (event &rest keys)
+                 (setq shown (cons event keys)))))
       (skg-handle-content-view-sexp
        nil
        (prin1-to-string
@@ -45,9 +44,8 @@
           (warnings ())))
        "view-1")
       (should-not opened)
-      (should (equal (car shown) "*SKG Content View Messages*"))
-      (should (string-match-p "^\\* errors\n\\*\\* restricted repo"
-                              (nth 2 shown))))))
+      (should (equal (car shown) "View"))
+      (should (equal (plist-get (cdr shown) :errors) '("restricted repo"))))))
 
 (ert-deftest test-switch-to-view-is-displayed-by-deferred-callback ()
   (let ((target (generate-new-buffer " *skg-switch-target*"))
@@ -178,9 +176,9 @@ unsaved edit removed it), the view is shown and the message says so."
                (lambda () (setq ended t)))
               ((symbol-function 'skg--unlock-all-save-locked)
                (lambda () (setq unlocked t)))
-              ((symbol-function 'skg-big-nonfatal-message)
-               (lambda (buffer-name message-text content)
-                 (setq shown (list buffer-name message-text content)))))
+              ((symbol-function 'skg-report)
+               (lambda (event &rest keys)
+                 (setq shown (cons event keys)))))
       (skg--register-rerender-stream-handlers)
       (let ((handler (cadr (assoc 'rerender-done skg-response-handler-map))))
         (funcall handler
@@ -191,11 +189,9 @@ unsaved edit removed it), the view is shown and the message says so."
       (should ended)
       (should unlocked)
       (should-not (assoc 'rerender-view skg-response-handler-map))
-      (should (equal (car shown) "*skg rerender messages*"))
-      (should (string-match-p "^\\* errors\n\\*\\* view failed"
-                              (nth 2 shown)))
-      (should (string-match-p "^\\* warnings\n\\*\\* audit warning"
-                              (nth 2 shown))))))
+      (should (equal (car shown) "Rerender"))
+      (should (equal (plist-get (cdr shown) :errors) '("view failed")))
+      (should (equal (plist-get (cdr shown) :warnings) '("audit warning"))))))
 
 (provide 'test-skg-warning-channel)
 
@@ -215,15 +211,16 @@ unsaved edit removed it), the view is shown and the message says so."
   "Each message is a level-2 headline of its section, and a headline
 it names is a subheadline of the message, or of its error
 \('docs/api-and-formats.org', \"How a message names a headline\")."
-  (with-temp-buffer
-    (insert (skg-errors-and-warnings-to-org-string
-             (list test-skg-message-naming-a-headline-error)
-             (list test-skg-message-naming-a-headline-warning)))
-    (org-mode)
+  (when (get-buffer skg-report-buffer-name) (kill-buffer skg-report-buffer-name))
+  (cl-letf (((symbol-function 'display-buffer) (lambda (&rest _) nil)))
+    (skg-report "Save"
+                :errors (list test-skg-message-naming-a-headline-error)
+                :warnings (list test-skg-message-naming-a-headline-warning)))
+  (with-current-buffer skg-report-buffer-name
     (dolist (case '(("*** a stray alias" . "** Error 1")
-                    ("*** b" . "** A processed request names no current change")
-                    ("** Error 1" . "* errors")
-                    ("** NOTHING WAS SAVED" . "* errors")))
+                    ("*** b" . "** Save: A processed request names no current change")
+                    ("** Error 1" . "* Errors")
+                    ("** Save: NOTHING WAS SAVED" . "* Errors")))
       (goto-char (point-min))
       (search-forward (concat "\n" (car case)))
       (should (org-up-heading-safe))

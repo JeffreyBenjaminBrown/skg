@@ -21,7 +21,7 @@
 (require 'skg-buffer)
 (require 'skg-metadata) ; for skg--unknown-node-id-at-point
 (require 'skg-request-rerender-all-views)
-(require 'skg-messages) ; for skg-big-nonfatal-message
+(require 'skg-messages) ; for skg-report
 
 (defun skg-delete-references-to-absent-node ()
   "Remove owned structured references to the unknown viewnode at point."
@@ -78,8 +78,9 @@ token once the empty rerender stream that follows is done."
   (let* ((response (read payload))
          (content (format "%s" (cadr (assoc 'content response)))))
     (skg--unregister-response-handlers '(error))
-    (skg-big-nonfatal-message "*skg absent-reference cleanup*"
-                              "Absent-reference cleanup complete" content)))
+    (skg-report "Cleanup"
+                :successes (list (skg-report-document "Absent-reference cleanup" content))
+                :restatement "Absent-reference cleanup complete")))
 
 (defun skg--delete-absent-error-handler (payload)
   "Report the server's refusal in PAYLOAD."

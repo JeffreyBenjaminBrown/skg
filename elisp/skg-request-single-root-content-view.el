@@ -10,7 +10,7 @@
 ;;; most or the least focused occurrence), switches to that buffer and
 ;;; moves point to that headline (once repairing the server's
 ;;; bookkeeping when that buffer is gone). Errors and warnings go to
-;;; *SKG Content View Messages*; a privacy challenge asks, then sends
+;;; the report buffer ('skg-report'); a privacy challenge asks, then sends
 ;;; again with the approval. The workhorse behind
 ;;; 'skg-goto-most-focused' (C-c g RET), 'skg-goto-as-root' (C-c g r)
 ;;; and 'skg-goto-by-id' (C-c g i), whose commands, finding the ID,
@@ -202,17 +202,16 @@ retry."
                 (skg-open-org-buffer-from-text
                  tcp-proc content-value buf-name view-id)))
             (when (or has-errors has-warnings)
-              (skg-big-nonfatal-message
-               "*SKG Content View Messages*"
+              (skg-report
+               "View" :errors errors-list :warnings warnings-list
+               :restatement
                (cond
                 ((and has-errors has-warnings)
                  "Content view reported errors and warnings")
                 (has-errors
                  "Content view failed")
                 (t
-                 "Content view completed with warnings"))
-               (skg-errors-and-warnings-to-org-string
-                errors-list warnings-list))))))
+                 "Content view completed with warnings")))))))
     (error
      (message "skg content view error: %S" err)
      (skg-log 'error 'view "parsing content view response: %S" err)

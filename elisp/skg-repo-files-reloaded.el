@@ -14,12 +14,11 @@
 ;;; 'skg--repo-files-reloaded-retry-seconds' while another streaming
 ;;; request is in flight.
 ;;;
-;;; A message with no warnings is an echo-area message of its counts
-;;; ("skg: reloaded 2 files from repo first"). One that carries a
-;;; warning (a file that could not be read, a batch that failed
-;;; validation, a leak) goes, counts and warnings, to
-;;; 'skg-server-warnings-buffer-name' under a headline "Repo changes",
-;;; as the startup warnings do, and shows that buffer. The views it
+;;; Its counts ("reloaded 2 files from repo first") are notices, and
+;;; its warnings (a file that could not be read, a batch that failed
+;;; validation, a leak) warnings, in the report buffer ('skg-report'),
+;;; each raised by the reload; the counts are restated in the echo
+;;; area. A warning shows the report buffer. The views it
 ;;; names show a changed node; each one whose buffer holds no unsaved
 ;;; edits is rerendered, through a "rerender all views" request that
 ;;; excludes every other view; the server also extends each buffer of
@@ -34,8 +33,7 @@
 
 (require 'cl-lib)
 (require 'skg-request-rerender-all-views)
-(require 'skg-messages)                ; for skg--message-list-nonempty-p
-(require 'skg-request-server-warnings) ; for skg--append-to-server-warnings
+(require 'skg-messages)                ; for skg-report, skg--message-list-nonempty-p
 (require 'skg-lock-buffers)            ; for skg--stream-in-progress
 (require 'skg-state)
 
@@ -64,18 +62,17 @@ rerender the views it names that have no unsaved edits."
      (message "skg: repo-files-reloaded handler error: %S" err))))
 
 (defun skg--show-repo-files-reloaded (count-clauses warnings)
-  "Echo COUNT-CLAUSES when there are no WARNINGS; otherwise append the
-clauses and the warnings to the warnings buffer and show it."
-  (cond
-   ((skg--message-list-nonempty-p warnings)
-    (skg--append-to-server-warnings
-     (concat "* Repo changes\n"
-             (mapconcat (lambda (line) (concat "** " line "\n"))
-                        (append count-clauses warnings) ""))
+  "Add COUNT-CLAUSES, as notices, and WARNINGS to the report buffer,
+restating the clauses, or, given warnings, where to read them."
+  (skg-report
+   "Reload" :warnings warnings :notices count-clauses
+   :restatement
+   (cond
+    ((skg--message-list-nonempty-p warnings)
      (format "skg: files changed on disk were reloaded - see %s"
-             skg-server-warnings-buffer-name)))
-   (count-clauses
-    (message "skg: %s" (mapconcat #'identity count-clauses "; ")))))
+             skg-report-buffer-name))
+    (count-clauses
+     (format "skg: %s" (mapconcat #'identity count-clauses "; "))))))
 
 (defun skg--repo-files-reloaded-count-clauses (reloaded)
   "\"reloaded N files from repo NAME\" for each (NAME N) of RELOADED."

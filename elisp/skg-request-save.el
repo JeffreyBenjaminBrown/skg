@@ -594,27 +594,23 @@ again to the same headlines (`skg--call-with-view-widened')."
 
 (defun skg-show-save-errors-and-warnings
     (errors warnings content-present)
-  "Show ERRORS and WARNINGS from a save response in one org buffer."
-  (let* ((has-errors (skg--message-list-nonempty-p errors))
-         (has-warnings (skg--message-list-nonempty-p warnings))
-         (buffer-name
-          (cond
-           ((and has-errors has-warnings) "*SKG Save Errors and Warnings*")
-           (has-errors "*SKG Save Errors - Inconsistencies Found*")
-           (t "*SKG Save Warnings*")))
-         (message-text
-          (cond
-           ((and has-errors has-warnings)
-            "Save reported errors and warnings")
-           (has-errors
-            "Save failed - errors shown in *SKG Save Errors - Inconsistencies Found*")
-           (content-present
-            "Save succeeded with warnings - see *SKG Save Warnings*")
-           (t
-            "Save reported warnings")))
-         (content
-          (skg-errors-and-warnings-to-org-string errors warnings)))
-    (skg-big-nonfatal-message
-     buffer-name message-text content)))
+  "Add ERRORS and WARNINGS from a save response to the report buffer.
+CONTENT-PRESENT says whether the save returned a buffer (succeeded)."
+  (let ((has-errors (skg--message-list-nonempty-p errors))
+        (has-warnings (skg--message-list-nonempty-p warnings)))
+    (skg-report
+     "Save" :errors errors :warnings warnings
+     :restatement
+     (cond
+      ((and has-errors has-warnings)
+       (format "Save reported errors and warnings - see %s"
+               skg-report-buffer-name))
+      (has-errors
+       (format "Save failed - see %s" skg-report-buffer-name))
+      (content-present
+       (format "Save succeeded with warnings - see %s"
+               skg-report-buffer-name))
+      (t
+       (format "Save reported warnings - see %s" skg-report-buffer-name))))))
 
 (provide 'skg-request-save)

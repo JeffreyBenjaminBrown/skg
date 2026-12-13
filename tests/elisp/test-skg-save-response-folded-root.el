@@ -199,19 +199,17 @@ headline and not back on the focused headline."
                      (lambda (_tcp-proc new-content &optional _position)
                        (erase-buffer)
                        (insert new-content)))
-                    ((symbol-function 'skg-big-nonfatal-message)
-                     (lambda (buffer-name message-text content)
-                       (setq shown
-                             (list buffer-name message-text content)))))
+                    ((symbol-function 'skg-report)
+                     (lambda (event &rest keys)
+                       (setq shown (cons event keys)))))
             (skg-handle-save-sexp
              (prin1-to-string
               '((content "* root\n")
                 (errors ())
                 (warnings ("audit warning")))))
             (should (string= (buffer-string) "* root\n"))
-            (should (equal (car shown) "*SKG Save Warnings*"))
-            (should (string-match-p "^\\* warnings\n\\*\\* audit warning"
-                                    (nth 2 shown)))))
+            (should (equal (car shown) "Save"))
+            (should (equal (plist-get (cdr shown) :warnings) '("audit warning")))))
       (kill-buffer buf))))
 
 (ert-deftest test-save-response-shows-the-orphan-warning-naming-its-headline ()
@@ -226,10 +224,9 @@ save warnings, the headline it names a subheadline of it."
                      (lambda (_tcp-proc new-content &optional _position)
                        (erase-buffer)
                        (insert new-content)))
-                    ((symbol-function 'skg-big-nonfatal-message)
-                     (lambda (buffer-name message-text content)
-                       (setq shown
-                             (list buffer-name message-text content)))))
+                    ((symbol-function 'skg-report)
+                     (lambda (event &rest keys)
+                       (setq shown (cons event keys)))))
             (skg-handle-save-sexp
              (prin1-to-string
               `((content "* root\n")
@@ -239,14 +236,13 @@ save warnings, the headline it names a subheadline of it."
                              "contains, from a headline whose parent reads no "
                              "claims:\n"
                              "*** typed under two\n- graphnode ID: n1\n"))))))
-            (should (equal (car shown) "*SKG Save Warnings*"))
-            (should (string-match-p
-                     (concat "^\\* warnings\n\\*\\* Created an orphan "
-                             "graphnode, a node that no list contains, from a "
-                             "headline whose parent reads no claims:\n"
-                             "\\*\\*\\* typed under two\n"
-                             "- graphnode ID: n1$")
-                     (nth 2 shown)))))
+            (should (equal (car shown) "Save"))
+            (should (equal (plist-get (cdr shown) :warnings)
+                           (list (concat
+                                  "Created an orphan graphnode, a node that no list "
+                                  "contains, from a headline whose parent reads no "
+                                  "claims:\n"
+                                  "*** typed under two\n- graphnode ID: n1\n"))))))
       (kill-buffer buf))))
 
 (ert-deftest test-save-response-failure-with-errors-and-warnings-shows_both ()
@@ -259,21 +255,18 @@ save warnings, the headline it names a subheadline of it."
           (cl-letf (((symbol-function 'skg-replace-buffer-with-new-content)
                      (lambda (&rest _args)
                        (setq replaced t)))
-                    ((symbol-function 'skg-big-nonfatal-message)
-                     (lambda (buffer-name message-text content)
-                       (setq shown
-                             (list buffer-name message-text content)))))
+                    ((symbol-function 'skg-report)
+                     (lambda (event &rest keys)
+                       (setq shown (cons event keys)))))
             (skg-handle-save-sexp
              (prin1-to-string
               '((content nil)
                 (errors ("fatal save error"))
                 (warnings ("audit warning")))))
             (should-not replaced)
-            (should (equal (car shown) "*SKG Save Errors and Warnings*"))
-            (should (string-match-p "^\\* errors\n\\*\\* fatal save error"
-                                    (nth 2 shown)))
-            (should (string-match-p "^\\* warnings\n\\*\\* audit warning"
-                                    (nth 2 shown)))))
+            (should (equal (car shown) "Save"))
+            (should (equal (plist-get (cdr shown) :errors) '("fatal save error")))
+            (should (equal (plist-get (cdr shown) :warnings) '("audit warning")))))
       (kill-buffer buf))))
 
 (provide 'test-skg-save-response-folded-root)

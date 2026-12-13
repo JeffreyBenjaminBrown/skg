@@ -11,8 +11,8 @@
                              test-skg-repo-files-reloaded--this-dir))
 
 (defun test-skg-repo-files-reloaded--kill-warnings-buffer ()
-  (when (get-buffer skg-server-warnings-buffer-name)
-    (kill-buffer skg-server-warnings-buffer-name)))
+  (when (get-buffer skg-report-buffer-name)
+    (kill-buffer skg-report-buffer-name)))
 
 (defmacro test-skg-repo-files-reloaded--with-views (views &rest body)
   "Run BODY with a buffer per (VIEW-ID . DIRTY) in VIEWS, DIRTY
@@ -59,7 +59,7 @@ though no request registered one."
 
 (ert-deftest test-skg-repo-files-reloaded-counts-alone-are-an-echo ()
   "A message with no warnings echoes its counts, one clause per
-skgrepo; the warnings buffer is neither made nor shown."
+skgrepo; they go to the report buffer as notices, which is not shown."
   (test-skg-repo-files-reloaded--kill-warnings-buffer)
   (let ((echoed nil))
     (cl-letf (((symbol-function 'display-buffer)
@@ -73,11 +73,15 @@ skgrepo; the warnings buffer is neither made nor shown."
         '((first 2) ("my main" 1)) '())))
     (should (equal echoed
                    "skg: reloaded 2 files from repo first; reloaded 1 file from repo my main"))
-    (should-not (get-buffer skg-server-warnings-buffer-name))))
+    (should (equal (with-current-buffer skg-report-buffer-name (buffer-string))
+                   (concat "* Notices\n"
+                           "** Reload: reloaded 2 files from repo first\n"
+                           "** Reload: reloaded 1 file from repo my main\n")))
+    (test-skg-repo-files-reloaded--kill-warnings-buffer)))
 
-(ert-deftest test-skg-repo-files-reloaded-real-warnings-go-to-the-warnings-buffer ()
-  "A message carrying a warning goes, counts and warnings, to the
-warnings buffer, which is shown."
+(ert-deftest test-skg-repo-files-reloaded-real-warnings-go-to-the-report-buffer ()
+  "A message carrying a warning goes, warnings and counts, to the
+report buffer, which is shown."
   (test-skg-repo-files-reloaded--kill-warnings-buffer)
   (unwind-protect
       (let ((shown nil))
@@ -88,12 +92,13 @@ warnings buffer, which is shown."
            (test-skg-repo-files-reloaded--payload
             '((first 2))
             '("Node bad-id changed on disk but could not be read."))))
-        (should (equal (buffer-name shown) skg-server-warnings-buffer-name))
-        (with-current-buffer skg-server-warnings-buffer-name
+        (should (equal (buffer-name shown) skg-report-buffer-name))
+        (with-current-buffer skg-report-buffer-name
           (should (equal (buffer-string)
-                         (concat "* Repo changes\n"
-                                 "** reloaded 2 files from repo first\n"
-                                 "** Node bad-id changed on disk but could not be read.\n")))))
+                         (concat "* Warnings\n"
+                                 "** Reload: Node bad-id changed on disk but could not be read.\n"
+                                 "* Notices\n"
+                                 "** Reload: reloaded 2 files from repo first\n")))))
     (test-skg-repo-files-reloaded--kill-warnings-buffer)))
 
 (ert-deftest test-skg-repo-files-reloaded-rerenders-the-clean-views-it-names ()

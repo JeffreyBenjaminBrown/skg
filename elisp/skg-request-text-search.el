@@ -266,11 +266,8 @@ the other."
              (when (stringp said) (push said hook-messages)))
            nil))
         (switch-to-buffer (current-buffer)) ))
-    (when warnings
-      (skg-big-nonfatal-message
-       "*SKG Search Warnings*"
-       "Search completed with warnings"
-       (skg-errors-and-warnings-to-org-string nil warnings)))
+    ;; Restated below, with what the setup hooks said.
+    (skg-report "Search" :warnings warnings :notices notices)
     (let ((shown (append (nreverse hook-messages)
                          (when notices
                            (list (mapconcat #'identity notices " "))))))
