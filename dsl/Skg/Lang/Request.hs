@@ -7,9 +7,9 @@
 -- occurrence and not the other, or to show its aliases at one and not
 -- the other. The user makes it at a headline of a buffer already
 -- drawn, so it names that headline by its vnid ('Vnid', 'Asked'), and
--- the refresh that answers it keeps the vnid ('Skg.Lang.Refresh').
--- Inside the engine, a headline is found by the path to it from its
--- root ('Path'), since a drawing in progress has no vnids yet.
+-- the refresh that answers it keeps the vnid ('Skg.Lang.Refresh'). The
+-- engine reads a headline's requests off the old headline it matched
+-- as it redraws ('Skg.Lang.Draw.redraw'), so it never names one.
 --
 -- Requests come in two kinds, by whom they ask ('asks'):
 --
@@ -17,8 +17,7 @@
 --   make this occurrence editable ('MakeEditable') or write-protected
 --   ('MakeWriteProtected', 'WriteProtectSubtree'), see the subtree from
 --   another skgrepo ('SeeFrom'). The save changes nothing for these;
---   the next drawing reads them ('Skg.Lang.Draw.draw',
---   'Skg.Lang.Refresh.asked').
+--   the next drawing reads them ('Skg.Lang.Draw.redraw').
 -- * The save: delete the note, merge another into it, set a flag,
 --   strip its attribution, record its membership in a skgrepo, restore
 --   what the diff view shows removed. Each is a change to the graph
@@ -26,21 +25,17 @@
 --
 -- What this hides from whoever writes a view: how a client marks a
 -- request on a headline. What it shows them but does not let them
--- change: the requests there are, and that a path names a headline.
+-- change: the requests there are.
 module Skg.Lang.Request
   ( Request (..)
   , Asks (..)
   , asks
   , Vnid (..)
   , Asked
-  , Path
-  , pathOf
-  , Requests
-  , askedAt
   ) where
 
 import Skg.Core.Graph (Gnode, Skgrepo)
-import Skg.Lang.Language (Folder, SitedVnode (..), Vnode, ancestors)
+import Skg.Lang.Language (Folder)
 
 -- | What the user can ask of a headline.
 data Request
@@ -82,18 +77,3 @@ newtype Vnid = Vnid Int
 -- headline's vnid.
 type Asked = [(Vnid, Request)]
 
--- | A headline, named by what each headline on the way to it shows,
--- from its root down to it: how the engine finds a headline it is
--- drawing.
-type Path = [Vnode]
-
--- | The path to V.
-pathOf :: SitedVnode -> Path
-pathOf = reverse . map vnode . ancestors
-
--- | Requests located for the engine, each by its headline's path.
-type Requests = [(Path, Request)]
-
--- | The requests made at V.
-askedAt :: Requests -> SitedVnode -> [Request]
-askedAt rs v = [ r | (p, r) <- rs, p == pathOf v ]

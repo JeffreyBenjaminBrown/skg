@@ -3,7 +3,7 @@
 module Main (main) where
 
 import Control.Monad (unless)
-import Data.List (isInfixOf, isPrefixOf, sort)
+import Data.List (isInfixOf, isPrefixOf, nub, sort)
 import Data.Maybe (fromMaybe)
 import qualified Data.Map as Map
 import System.Exit (exitFailure)
@@ -46,10 +46,32 @@ forkWorld :: World
 forkWorld = hideWorld
   { notes = Map.insert "z" ((blankNote "z" "pub") { recContains = ["b"] }) (notes hideWorld) }
 
--- | The content view of W, drawn from ROOT, asking for REQUESTS.
-outlineIn :: World -> Gnid -> Rq.Requests -> [String]
-outlineIn w r requests =
-  V.outline (runIn (const w) (V.draw contentView requests 20 [Gnode r]))
+-- | The content view of W, drawn from ROOT, asking for REQUESTS
+-- ('askedOutline').
+outlineIn :: World -> Gnid -> [(Path, Rq.Request)] -> [String]
+outlineIn = askedOutline contentView
+
+-- | A headline, as a test names it: by what each headline on the way
+-- to it from its root shows.
+type Path = [L.Vnode]
+
+-- | View V of W drawn from ROOT, then refreshed answering REQUESTS,
+-- each made at the headline its path finds, as a user makes one at a
+-- headline they see. A request whose headline is not drawn yet waits
+-- for a refresh that draws it.
+askedOutline :: L.View -> World -> Gnid -> [(Path, Rq.Request)] -> [String]
+askedOutline v w root requests =
+  V.outline (Rf.heldDrawn (go (Rf.held (run (V.draw v 20 [Gnode root]))) requests (length requests)))
+  where
+    run :: Q a -> a
+    run = runIn (const w)
+    go b [] _ = b
+    go b _ 0 = b
+    go b rs n =
+      let found p = take 1 [ Rf.vnid h | (p', h) <- headlines [] b, p' == p ]
+          now = [ (i, q) | (p, q) <- rs, i <- found p ]
+          later = [ (p, q) | (p, q) <- rs, null (found p) ]
+      in go (run (Rf.refresh v 20 b now)) later (n - 1)
 
 -- | At HEAD: 1 contains 2 and 3; 2 is titled "two"; 3 contains 4. 2
 -- contains 6, which contains 7, both unchanged.
@@ -105,7 +127,7 @@ movesStraddle g = if g == AtHead then movesHead else movesNow
 bufferOf :: Df.Buffer -> ([Gnode], [String])
 bufferOf b = runIn movesStraddle $ do
   rs <- Df.rootsIn b
-  drawn <- V.draw (Df.diffViewOf b) [] 20 rs
+  drawn <- V.draw (Df.diffViewOf b) 20 rs
   pure (rs, V.outline drawn)
 
 -- | What the buffer of all changes draws in the moves worlds: a's body
@@ -257,7 +279,7 @@ loop = world
   ["pub"] []
 
 -- | The headline reached from the root through these notes.
-at :: [Gnid] -> Rq.Path
+at :: [Gnid] -> Path
 at = map (L.GnodeVnode . Gnode)
 
 -- | What a command makes of ANSWERS, given in order; nothing is so.
@@ -283,37 +305,33 @@ brokenGraphRules w =
 
 -- | The content view of the view language ('Skg.Lang.Content', with
 -- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
--- REQUESTS.
-viewOutline :: Rq.Requests -> [String]
-viewOutline requests =
-  V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Gnode "1"]))
+-- REQUESTS ('askedOutline').
+viewOutline :: [(Path, Rq.Request)] -> [String]
+viewOutline = askedOutline myView viewWorld "1"
 
 -- | The content view of 'viewWorld' from 1, as a buffer the user has.
 freshBuffer :: [Rf.Held]
-freshBuffer = Rf.held (runIn (const viewWorld) (V.draw myView [] 20 [Gnode "1"]))
+freshBuffer = Rf.held (runIn (const viewWorld) (V.draw myView 20 [Gnode "1"]))
 
 -- | B refreshed, answering ASKED.
 refreshed :: [Rf.Held] -> Rq.Asked -> [Rf.Held]
 refreshed b a = runIn (const viewWorld) (Rf.refresh myView 20 b a)
 
 -- | The vnid of the headline at PATH in B.
-vnidAt :: [Rf.Held] -> Rq.Path -> Rq.Vnid
+vnidAt :: [Rf.Held] -> Path -> Rq.Vnid
 vnidAt b path = head [ Rf.vnid h | (p, h) <- headlines [] b, p == path ]
 
 -- | Every headline of B, with its path.
-headlines :: Rq.Path -> [Rf.Held] -> [(Rq.Path, Rf.Held)]
+headlines :: Path -> [Rf.Held] -> [(Path, Rf.Held)]
 headlines above = concatMap $ \h ->
-  let p = above ++ case Rf.heldLine h of
-        V.NoteLine g _ _ _ _ -> [L.GnodeVnode g]
-        V.FolderLine f -> [L.FolderVnode f]
-        V.ValueLine t _ -> [L.ValueVnode t]
+  let p = above ++ [V.lineShows (Rf.heldLine h)]
   in (p, h) : headlines p (Rf.heldKids h)
 
 -- | The search view, for SEARCH asked at POINT.
 searchOutline :: S.Search -> Maybe Gnode -> [String]
 searchOutline s point = runIn (const viewWorld) $ do
-  (roots, parts) <- S.answer s point
-  V.outline <$> V.draw S.searchView parts 20 roots
+  roots <- S.answer s point
+  V.outline <$> V.drawAsking S.searchView 20 roots
 
 -- | What a search for "four" draws in 'viewWorld': 4, with its
 -- containers, each with its own, up to the root.
@@ -504,7 +522,7 @@ checks =
          && null (runIn (const viewWorld) (concat <$> traverse (D.problems . Gnode) (Map.keys (notes viewWorld)))) )
   , ( "the diff view: its roots, and what it draws across HEAD"
     , runIn straddling Df.roots == [Gnode "1"]
-        && V.outline (runIn straddling (V.draw Df.diffView [] 20 [Gnode "1"])) == diffDrawn )
+        && V.outline (runIn straddling (V.draw Df.diffView 20 [Gnode "1"])) == diffDrawn )
   , ( "the diff view: a buffer of what is unprocessed roots only what has an unmarked leaf"
     , let allOf = runIn straddling (concat <$> (Df.changed >>= traverse Df.leavesOf))
       in runIn straddling (Df.unprocessedRoots allOf) == []
@@ -541,7 +559,7 @@ checks =
                   , "* Successes"
                   , "** Save: saved 1 note" ]
          && echoed == ["saved 1 note"] )
-  , ( "a refresh answers view requests made at vnids, keeping every vnid and fold the buffer had"
+  , ( "a refresh answers view requests made at vnids, keeping every vnid and fold the buffer had, each vnid once"
     , let b0 = [ h { Rf.folded = True } | h <- freshBuffer ]
           b1 = refreshed b0 [ (vnidAt b0 (at ["1", "2"]), Rq.ShowFolder (L.Folder MirroredContent))
                             , (vnidAt b0 (at ["1", "2", "4"]), Rq.ShowFolder (L.Folder ContainersFolder))
@@ -554,6 +572,7 @@ checks =
          && and [ lookup p [ (q, Rf.vnid h') | (q, h') <- after ] == Just (Rf.vnid h) | (p, h) <- before ]
          && all (> maximum oldIds) newIds && length newIds == length after - length before
          && map Rf.folded b1 == [True]
+         && let ids = map (Rf.vnid . snd) after in length (nub ids) == length ids
          && refreshed b1 [] == b1 )
   , ( "an editable request made at a vnid stands on its headline at the next refresh"
     , let b0 = freshBuffer
@@ -565,7 +584,7 @@ checks =
   , ( "the walk through mirrors roots the user's new follower under the user's note, and draws the way down"
     , runIn mirrorsStraddle Df.roots == [Gnode "x"]
         && sort (runIn mirrorsStraddle Df.extended) == map Gnode ["x", "xf", "y", "yf"]
-        && V.outline (runIn mirrorsStraddle (Df.roots >>= V.draw Df.diffView [] 20))
+        && V.outline (runIn mirrorsStraddle (Df.roots >>= V.draw Df.diffView 20))
            == [ "x"
               , "  [the way to a change, through its mirrors]"
               , "    xf"
@@ -595,7 +614,7 @@ checks =
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"
-    , fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
+    , map fst (runIn (const viewWorld) (S.answer (S.search "e" `L.within` L.recursively L.content)
                                              (Just (Gnode "3"))))
         == map Gnode ["7", "8", "9"] )
   , ( "search: the interactive search asks for the threshold only after option n"
@@ -608,7 +627,7 @@ checks =
         && brokenGraphRules (withRecord "1" (\r -> r { recContains = "1" : recContains r }) viewWorld)
              == ["A note contains itself."] )
   , ( "a save is right when the view, redrawn, shows what the user left in it"
-    , let d = runIn (const viewWorld) (V.draw myView [] 20 [Gnode "1"])
+    , let d = runIn (const viewWorld) (V.draw myView 20 [Gnode "1"])
           withoutTwo = [ V.Drawn l (drop 1 kids) | V.Drawn l kids <- d ]
       in LS.savedAsShown d d && not (LS.savedAsShown withoutTwo d) )
   , ( "independent questions cost one round"
@@ -616,10 +635,10 @@ checks =
   , ( "dependent questions cost one round each"
     , snd (roundsIn (const viewWorld) (title (Gnode "1") >>= \_ -> title (Gnode "2"))) == 2 )
   , ( "a drawing asks no more rounds of a wide tree than of a narrow one (a level is one batch)"
-    , snd (roundsIn (const wide) (V.draw contentView [] 10 [Gnode "1"]))
-        == snd (roundsIn (const narrow) (V.draw contentView [] 10 [Gnode "1"])) )
+    , snd (roundsIn (const wide) (V.draw contentView 10 [Gnode "1"]))
+        == snd (roundsIn (const narrow) (V.draw contentView 10 [Gnode "1"])) )
   , ( "a drawing of a containment cycle ends, the note's second occurrence write-protected"
-    , V.outline (runIn (const loop) (V.draw contentView [] 10 [Gnode "1"]))
+    , V.outline (runIn (const loop) (V.draw contentView 10 [Gnode "1"]))
         == ["1", "  2 (claims)", "    1 (wp) (claims)"] ) ]
 
 main :: IO ()

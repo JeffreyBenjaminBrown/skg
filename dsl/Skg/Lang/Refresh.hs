@@ -2,14 +2,15 @@
 --
 -- A refresh redraws a buffer the user already has ('Held'): from its
 -- roots, asking for what its headlines stand asked for and what the
--- user newly asked ('Skg.Lang.Request.Asked', each by vnid). It draws
--- the view afresh ('Skg.Lang.Draw'), then matches the new drawing to
--- the buffer, headline by headline, so that a headline the buffer had
--- keeps its vnid, its fold and its requests, and a new one gets a new
--- vnid ('refresh'). So a member the graph gives that the buffer lacks
--- comes back (it is drawn afresh), and one the graph no longer gives
--- goes (it is not). A save is followed by a refresh of every view it
--- changed, the saved one first.
+-- user newly asked ('Skg.Lang.Request.Asked', each by vnid). The
+-- engine redraws alongside the buffer ('Skg.Lang.Draw.redraw'),
+-- matching each headline it draws to one the buffer had as it goes, so
+-- that each reads the requests standing on its match; a headline the
+-- buffer had keeps its vnid, its fold and its requests, and a new one
+-- gets a new vnid ('refresh'). So a member the graph gives that the
+-- buffer lacks comes back (it is drawn afresh), and one the graph no
+-- longer gives goes (it is not). A save is followed by a refresh of
+-- every view it changed, the saved one first.
 --
 -- Nothing here is per part: no sentence says how it is refreshed.
 -- Where the server's refresh treats one kind of headline differently
@@ -18,7 +19,7 @@
 --
 -- What this hides from whoever writes a view: how the redrawn view is
 -- matched against the buffer (a headline matches the first unmatched
--- one under the matched parent that shows the same note, folder or
+-- one under its parent's match that shows the same note, folder or
 -- text); which views a save refreshes (those that drew a note it
 -- changed); and that two subtrees showing one note are each refreshed.
 --
@@ -33,18 +34,18 @@ module Skg.Lang.Refresh
   , keeps
   , Gone (..)
   , goes
-  , asked
   , Held (..)
   , held
   , heldDrawn
   , refresh
   ) where
 
+import Data.List (nub)
 import qualified Data.Map as Map
 import Skg.Core.Graph (Q)
-import Skg.Lang.Draw (Drawn (..), Line (..), draw)
-import Skg.Lang.Language (View, Vnode (..))
-import Skg.Lang.Request (Asked, Asks (..), Path, Request (..), Requests, Vnid (..), asks)
+import Skg.Lang.Draw (Drawn (..), Line (..), Old (..), Redrawn (..), redraw)
+import Skg.Lang.Language (View)
+import Skg.Lang.Request (Asked, Asks (..), Request (..), Vnid (..), asks)
 
 -- | What a refresh keeps of the buffer.
 data Kept
@@ -85,21 +86,6 @@ data Gone
 goes :: [Gone]
 goes = [minBound .. maxBound]
 
--- | What a buffer asks the next drawing for: each folder it shows,
--- as a request for that folder at the headline it stands under. (The
--- buffer's other requests, an occurrence made editable or a subtree
--- seen from another skgrepo, are marks on its headlines, which the
--- client sends with them.)
-asked :: [Drawn] -> Requests
-asked = concatMap (go [])
-  where
-    go :: Path -> Drawn -> Requests
-    go above (Drawn line kids) = case line of
-      NoteLine g _ _ _ _ -> concatMap (go (above ++ [GnodeVnode g])) kids
-      FolderLine f -> [ (above, ShowFolder f) | not (null above) ]
-                      ++ concatMap (go (above ++ [FolderVnode f])) kids
-      ValueLine _ _ -> []
-
 --
 -- Redrawing a buffer
 --
@@ -132,45 +118,33 @@ heldDrawn = map (\h -> Drawn (heldLine h) (heldDrawn (heldKids h)))
 
 -- | The buffer B refreshed by view V, at most LIMIT notes made
 -- editable, answering the requests NEW the user made at its headlines.
--- Edit requests are the save's, not the drawing's, so they are not
--- here. A request naming no headline of B is ignored.
+-- Each headline asks for what stands asked on it, what the user newly
+-- asked there, and each folder it shows, which so stays drawn. Edit
+-- requests are the save's, not the drawing's, so they are not here. A
+-- request naming no headline of B is ignored.
 refresh :: View -> Int -> [Held] -> Asked -> Q [Held]
-refresh v limit b new = do
-  drawn <- draw v located limit [ g | Held _ (NoteLine g _ _ _ _) _ _ _ <- b ]
-  pure (match b drawn)
+refresh v limit b new = fst . numbered (nextFree b) <$> redraw v limit (map old b)
   where
-    paths = Map.fromList (concatMap (pathsUnder []) b)
-    pathsUnder above h = let p = above ++ shown (heldLine h)
-                         in (vnid h, p) : concatMap (pathsUnder p) (heldKids h)
     stands = Map.fromListWith (flip (++))
       ([ (vnid h, standing h) | h <- everyHeadline b ]
        ++ [ (i, [r]) | (i, r) <- new, asks r == TheDrawing ])
-    located = asked (heldDrawn b)
-      ++ [ (p, r) | (i, rs) <- Map.toList stands, Just p <- [Map.lookup i paths], r <- rs ]
+    standingOn h = nub (Map.findWithDefault [] (vnid h) stands)
+    old h = Old { oldKey = key (vnid h), oldLine = heldLine h
+                , oldAsks = standingOn h ++ [ ShowFolder f | FolderLine f <- map heldLine (heldKids h) ]
+                , oldKids = map old (heldKids h) }
+    key (Vnid i) = i
+    byKey = Map.fromList [ (key (vnid h), h) | h <- everyHeadline b ]
     everyHeadline = concatMap (\h -> h : everyHeadline (heldKids h))
-    -- Each headline drawn takes the vnid, fold and requests of the
-    -- first unmatched headline the buffer had there showing the same
-    -- thing; one the buffer lacked takes a new vnid.
-    match old drawn = fst (go old drawn (nextFree b))
-    go _ [] k = ([], k)
-    go old (Drawn line kids : rest) k = case break (sameAs line . heldLine) old of
-      (before, h : after) ->
-        let (kids', k') = go (heldKids h) kids k
-            (rest', k'') = go (before ++ after) rest k'
-        in (Held (vnid h) line (folded h) (Map.findWithDefault [] (vnid h) stands) kids' : rest', k'')
-      (_, []) ->
-        let (kids', k') = go [] kids (k + 1)
-            (rest', k'') = go old rest k'
+    -- A headline that matched one the buffer had takes its vnid, fold
+    -- and requests; one the buffer lacked takes a new vnid.
+    numbered k [] = ([], k)
+    numbered k (Redrawn m line kids : rest) = case m >>= (`Map.lookup` byKey) of
+      Just h ->
+        let (kids', k') = numbered k kids
+            (rest', k'') = numbered k' rest
+        in (Held (vnid h) line (folded h) (standingOn h) kids' : rest', k'')
+      Nothing ->
+        let (kids', k') = numbered (k + 1) kids
+            (rest', k'') = numbered k' rest
         in (Held (Vnid k) line False [] kids' : rest', k'')
     nextFree hs = 1 + maximum (0 : [ i | Vnid i <- map vnid (everyHeadline hs) ])
-
--- | What a line shows, as a step of a path.
-shown :: Line -> Path
-shown line = case line of
-  NoteLine g _ _ _ _ -> [GnodeVnode g]
-  FolderLine f -> [FolderVnode f]
-  ValueLine t _ -> [ValueVnode t]
-
--- | Whether two lines show the same note, folder or text.
-sameAs :: Line -> Line -> Bool
-sameAs a b = shown a == shown b
