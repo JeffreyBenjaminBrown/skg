@@ -55,7 +55,9 @@ changed is quick), and return the program."
       (unless (zerop (call-process
                       (or (getenv "SKG_GHC") "ghc") nil t nil
                       "-O1" "-v0"
-                      (concat "-i" (expand-file-name "heralds" root))
+                      ;; The herald library imports skg's language (dsl/).
+                      (concat "-i" (expand-file-name "heralds" root)
+                              ":" (expand-file-name "dsl" root))
                       "-outputdir" (expand-file-name "objects" build)
                       "-o" program
                       (expand-file-name "heralds/Main.hs" root)))
