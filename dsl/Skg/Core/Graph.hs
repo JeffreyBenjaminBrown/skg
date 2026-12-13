@@ -56,6 +56,8 @@ module Skg.Core.Graph
   , Attribution (..)
   , echoes
   , EchoedField (..)
+  , sections
+  , Section (..)
     -- * The configuration and the session
   , configured
   , declared
@@ -132,6 +134,17 @@ data Attribution = Attribution
 data EchoedField = EchoesTitle | EchoesBody
   deriving (Eq, Show)
 
+-- | One file of a note's ID: the slice of the note one skgrepo
+-- records ('docs/telescopes.org'). The note itself is composed of its
+-- owner's sections only; a section in a skgrepo of another owner is an
+-- illegal edit, and is no part of it.
+data Section = Section
+  { sectionRepo     :: Skgrepo
+  , sectionTitle    :: Maybe String
+  , sectionBody     :: Maybe String
+  , sectionContains :: [Gnid]
+  } deriving (Eq, Show)
+
 -- | A note a text search found, and whether it was found through one
 -- of its aliases (rather than its title or body).
 data Hit = Hit
@@ -154,6 +167,7 @@ data Question :: Type -> Type where
   Home :: Gnode -> Question Skgrepo
   AttributionOf :: Gnode -> Question (Maybe Attribution)
   Echoes :: Gnode -> Question [EchoedField]
+  Sections :: Gnode -> Question [Section]
   -- | The notes whose title or an alias (or, if asked, body) holds
   -- every one of the words, best first: the search index's answer.
   Matching :: [String] -> Bool -> Question [Hit]
@@ -229,6 +243,11 @@ attribution = ask . AttributionOf
 -- | Which of its fields N echoes from its followee.
 echoes :: Gnode -> Q [EchoedField]
 echoes = ask . Echoes
+
+-- | Every file of N's ID, in every skgrepo: its owner's sections, and
+-- any illegal ones.
+sections :: Gnode -> Q [Section]
+sections = ask . Sections
 
 -- | Whether the config names R.
 configured :: Skgrepo -> Q Bool

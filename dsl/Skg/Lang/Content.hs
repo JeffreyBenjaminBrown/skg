@@ -44,11 +44,10 @@
 -- everything under it ('Skg.Lang.Request.SeeFrom'); a headline no
 -- request sets is seen from its root's home.
 --
--- Left out so far: the illegal-edit folder (what a hand-written file
--- in one of the user's skgrepos says of another's note, which is no
--- part of that note; the graph's questions have no word for it yet:
--- docs/telescopes.org, "Illegal edits"), the diff view, and the
--- counts a headline's heralds show (said in the herald script,
+-- Left out: the illegal-edit folder, since what a hand-written file in
+-- one of the user's skgrepos says of another's note is no part of that
+-- note (it is reported instead: 'Skg.Lang.DataProblems'); the diff
+-- view; and the counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
 module Skg.Lang.Content
   ( -- * The content view's folders

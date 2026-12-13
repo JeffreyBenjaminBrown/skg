@@ -21,6 +21,7 @@ library
     Skg.Lang.Save
     Skg.Lang.Refresh
     Skg.Lang.SaveMayNot
+    Skg.Lang.DataProblems
     Skg.Lang.Content
     Skg.Lang.MyFolders
     Skg.Lang.Search

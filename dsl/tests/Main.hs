@@ -11,6 +11,7 @@ import System.IO (BufferMode (..), hSetBuffering, stdout)
 import Skg.Core.Graph
 import Skg.Core.Memory
 import qualified Skg.Lang.Ask as A
+import qualified Skg.Lang.DataProblems as D
 import Skg.Lang.Content (ContentFolder (..), contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
@@ -298,6 +299,13 @@ checks =
         == hidingFromA )
   , ( "hiding reaches past the root, up containers that do not fork"
     , outlineIn hideWorld "b" [] == hidingFromB && outlineIn forkWorld "b" [] == hidingForked )
+  , ( "a section of another's note in a skgrepo of the user's is reported; one in theirs is not"
+    , let x = (blankNote "x" "theirs")
+                { recSections = [ Section (Skgrepo "pub") (Just "my edit") Nothing []
+                                , Section (Skgrepo "theirs2") Nothing Nothing [] ] }
+          w = world [ ("x", x) ] ["pub"] ["theirs", "theirs2"]
+      in map D.aboutNote (runIn (const w) (D.problems (Gnode "x"))) == [Gnode "x"]
+         && null (runIn (const viewWorld) (concat <$> traverse (D.problems . Gnode) (Map.keys (notes viewWorld)))) )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

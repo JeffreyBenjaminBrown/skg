@@ -33,11 +33,13 @@ data NoteRecord = NoteRecord
   , recAliases :: [String]
   , recExtraIds :: [Gnid]
   , recFlags :: [String]
+  , recSections :: [Section]
+    -- ^ Its files besides the home's, illegal ones included.
   }
 
 -- | A note titled T, homed in R, related to nothing.
 blankNote :: String -> String -> NoteRecord
-blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] []
+blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] [] []
 
 -- | One version of the graph, with the configuration.
 data World = World
@@ -72,6 +74,10 @@ answerIn w q = case q of
   Home n -> Skgrepo (maybe "" recHome (recordOf n))
   AttributionOf _ -> Nothing
   Echoes _ -> []
+  Sections n -> case recordOf n of
+    Nothing -> []
+    Just rec -> Section (Skgrepo (recHome rec)) (Just (recTitle rec)) (recBody rec) (recContains rec)
+                : recSections rec
   -- In memory, no ranking: each note whose title (or body) holds every
   -- word, else whose alias does, in ID order.
   Matching ws bodies ->
