@@ -8,10 +8,11 @@
 -- ('Skg.Lang.Content').
 --
 -- What this hides from whoever writes a rule: when it is judged
--- (once per note, at startup and after files change on disk), and how
--- the report reaches the user (the startup warnings, and the per-note
--- report). What it shows them but does not let them change: what a
--- problem names ('Problem').
+-- (once per note, at startup and after files change on disk). How
+-- the user is told is 'Skg.Lang.Report''s: one warning per problem,
+-- naming its note by a link ('Skg.Lang.Report.fromProblem'). What it
+-- shows them but does not let them change: what a problem names
+-- ('Problem').
 module Skg.Lang.DataProblems
   ( Problem (..)
   , problems

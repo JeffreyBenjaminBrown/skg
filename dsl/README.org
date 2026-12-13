@@ -69,6 +69,7 @@ does not, and is written where it happens (=followedWhenCut=).
 | [[file:Skg/Lang/Refresh.hs]]    | what a refresh keeps of the buffer, and what goes                        |
 | [[file:Skg/Lang/SaveMayNot.hs]] | what a save may not do: implied by the view, of the graph, of the buffer |
 | [[file:Skg/Lang/DataProblems.hs]] | what can be wrong with the user's data, reported at startup              |
+| [[file:Skg/Lang/Report.hs]]     | what skg tells the user: one buffer of errors, warnings, notices, successes |
 | [[file:Skg/Lang/Content.hs]]    | the content view: what each kind of headline holds, and reads back       |
 | [[file:Skg/Lang/MyFolders.hs]]  | a user's own folders                                                     |
 | [[file:Skg/Lang/Search.hs]]     | what a search finds, how it is narrowed, what it draws                   |

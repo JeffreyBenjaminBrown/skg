@@ -19,6 +19,7 @@ import Skg.Lang.Content (ContentFolder (..), contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
 import qualified Skg.Lang.Request as Rq
+import qualified Skg.Lang.Report as Rp
 import Skg.Lang.MyFolders (MyFolder (..), myView)
 import qualified Skg.Lang.SaveMayNot as R
 import qualified Skg.Lang.Save as LS
@@ -458,6 +459,22 @@ checks =
            , [ Df.HomeMove (Gnode "h") ]
            , [ Df.OtherChanges (Gnode "s") ]
            , [ Df.Existence (Gnode "q") ] ] )
+  , ( "the report buffer: errors first, each kind newest first, a note always a link; the echo area restates"
+    , let x = (blankNote "x" "theirs") { recSections = [ Section (Skgrepo "pub") (Just "my edit") Nothing [] ] }
+          w = world [ ("x", x), ("n", blankNote "the note" "pub") ] ["pub"] ["theirs"]
+          saveMsgs = [ Rp.message Rp.Error Rp.Save [Rp.Words "could not write ", Rp.Note (Gnode "n")]
+                     , Rp.restating (Rp.message Rp.Success Rp.Save [Rp.Words "saved 1 note"]) ]
+          (shown, echoed) = runIn (const w) $ do
+            start <- Rp.startupMessages [Gnode "x", Gnode "n"]
+            let b = Rp.accumulate saveMsgs (Rp.accumulate start [])
+            (,) <$> Rp.render b <*> Rp.restatedNow saveMsgs
+      in shown == [ "* Errors"
+                  , "** Save: could not write [[id:n][the note]]"
+                  , "* Warnings"
+                  , "** Startup: [[id:x][x]]: An illegal edit to another's note, in pub: move what it says into a note of your own, and delete the file."
+                  , "* Successes"
+                  , "** Save: saved 1 note" ]
+         && echoed == ["saved 1 note"] )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"
