@@ -12,7 +12,10 @@
 -- honors the requests made at headlines ('Skg.Lang.Request'): a folder
 -- asked for is drawn there, and an occurrence asked to be editable is
 -- the note's one editable occurrence, drawn as deep as its content
--- goes, whatever the node limit and depth limits say.
+-- goes, whatever the node limit and depth limits say. In a view that
+-- substitutes ('substituting'), it draws in a note's place the mirror
+-- the headline's perspective picks, where an 'editably' part draws the
+-- note and at the roots.
 --
 -- A fresh draw only: refreshing a buffer the user has edited, keeping
 -- its folds, focus and vnids, is still to come.
@@ -24,12 +27,13 @@ module Skg.Lang.Draw
   , outline
   ) where
 
+import Control.Applicative ((<|>))
 import Data.List (nub, sortOn)
-import Data.Maybe (mapMaybe)
+import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import qualified Data.Map as Map
 import Data.Ord (Down (..))
 import qualified Data.Set as Set
-import Skg.Core.Graph (Gnode (..), Q)
+import Skg.Core.Graph (Gnode (..), Q, Skgrepo)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 import Skg.Lang.Request
@@ -40,7 +44,9 @@ type Editability = Bool
 -- | One drawn headline, without what stands under it. A headline
 -- "claims" if a save reads it back (a 'members' part drew it).
 data Line
-  = NoteLine Gnode Editability Bool -- ^ a note: editable or not; claiming or not
+  = NoteLine Gnode Editability Bool (Maybe Gnode)
+    -- ^ a note: editable or not; claiming or not; and the note it
+    -- stands in place of, if it is a mirror drawn in another's place
   | FolderLine Folder               -- ^ a folder
   | ValueLine String Bool           -- ^ text, claiming or not
   deriving (Eq, Show)
@@ -60,7 +66,9 @@ outline :: [Drawn] -> [String]
 outline = concatMap (go 0)
   where
     go d (Drawn line kids) = (replicate (2 * d) ' ' ++ say line) : concatMap (go (d + 1)) kids
-    say (NoteLine (Gnode g) e c) = g ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
+    say (NoteLine (Gnode g) e c ip) =
+      g ++ maybe "" (\(Gnode o) -> " (in place of " ++ o ++ ")") ip
+        ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
     say (FolderLine f) = "[" ++ titleOf f ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
 
@@ -70,7 +78,7 @@ outline = concatMap (go 0)
 
 -- | A note's headline, write-protected, holding nothing.
 leaf :: Gnode -> Drawn
-leaf n = Drawn (NoteLine n False False) []
+leaf n = Drawn (NoteLine n False False Nothing) []
 
 -- | The first parent, by content, of each note START's content reaches,
 -- level by level, until all of WANTED are reached.
@@ -91,7 +99,7 @@ firstParents start wanted = go (Set.singleton start) [start] Map.empty
 
 -- | Paths as a forest, a shared beginning drawn once.
 trie :: [[Gnode]] -> [Drawn]
-trie paths = [ Drawn (NoteLine x False False) (trie [ rest | (y : rest) <- paths, y == x ])
+trie paths = [ Drawn (NoteLine x False False Nothing) (trie [ rest | (y : rest) <- paths, y == x ])
              | x <- nub [ x | (x : _) <- paths ] ]
 
 -- | What a user's folder holds: the gnodes R finds from V, drawn in
@@ -121,6 +129,8 @@ data Context = Context
   , chain      :: Maybe Rel       -- ^ a chain it stands in ('chainOf')
   , folderDef  :: Maybe FolderDef -- ^ for a folder, the folder
   , isEditable :: Bool            -- ^ its own note's editability (a folder's: its note's)
+  , perspective :: Maybe Skgrepo  -- ^ what it is seen from, in a view that substitutes
+  , rawPosition :: Bool           -- ^ whether a part that never substitutes drew it
   }
 
 -- | A headline waiting to grow: its number in the drawing, its line,
@@ -132,9 +142,57 @@ data Seed = Seed
   }
 
 -- | Where a root stands: a note with nothing above it, editable if
--- EDITABLE.
-rootContext :: Bool -> Gnode -> Context
-rootContext editable r = Context (rootShowing r) Nothing Nothing Nothing editable
+-- EDITABLE, seen from PERSPECTIVE.
+rootContext :: Bool -> Maybe Skgrepo -> Gnode -> Context
+rootContext editable persp r = Context (rootShowing r) Nothing Nothing Nothing editable persp False
+
+--
+-- Mirrors
+--
+
+-- | Where a note drawn under a headline stands: the note it shows, the
+-- note it stands in place of (if it shows another's mirror), the
+-- perspective it is seen from, and whether a part that never
+-- substitutes drew it.
+data Standing = Standing
+  { standsAs  :: Gnode
+  , inPlaceOf :: Maybe Gnode
+  , seenFrom  :: Maybe Skgrepo
+  , raw       :: Bool
+  }
+
+-- | The perspective a request sets at V, if one does.
+seeFromAt :: Requests -> SitedVnode -> Maybe Skgrepo
+seeFromAt requests v = listToMaybe [ q | SeeFrom q <- askedAt requests v ]
+
+-- | Where M stands under the headline at CTX: in M's place, if SUBST,
+-- the mirror its perspective picks. Its perspective is the one a
+-- request sets at its headline (named by M or by the mirror drawn
+-- there), else the headline's above it. RAWPOS: whether a part that
+-- never substitutes draws it.
+standing :: View -> Requests -> Context -> Bool -> Bool -> Gnode -> Q Standing
+standing v requests ctx subst rawPos m = case (mirrorRule v, perspective ctx) of
+  (Just rule, Just above) | subst -> do
+    first <- rule above m
+    let set = here m <|> here first
+    shown <- maybe (pure first) (\q -> rule q m) set
+    pure (Standing shown (if shown /= m then Just m else Nothing) (Just (fromMaybe above set)) False)
+  _ -> pure (Standing m Nothing (here m <|> perspective ctx) rawPos)
+  where here g = seeFromAt requests (g `showingUnder` sited ctx)
+
+-- | Where a root R stands: seen from the perspective a request sets at
+-- it, else from R's home; in a view that substitutes, showing the
+-- mirror that perspective picks.
+rootStanding :: View -> Requests -> Gnode -> Q Standing
+rootStanding v requests r = case mirrorRule v of
+  Nothing -> pure (Standing r Nothing Nothing False)
+  Just rule -> do
+    p <- maybe (G.home r) pure (here r)
+    first <- rule p r
+    let set = here r <|> here first
+    shown <- maybe (pure first) (\q -> rule q r) set
+    pure (Standing shown (if shown /= r then Just r else Nothing) (Just (fromMaybe p set)) False)
+  where here g = seeFromAt requests (rootShowing g)
 
 -- | A drawing so far.
 data State = State
@@ -186,14 +244,14 @@ placeChild rule requests (s, placed, next) c = case drawnWhole c of
     asked = case (rule, childLine c) of
       (OneOccurrencePerNote, NoteLine {}) -> askedEditable requests (sited (childContext c))
       _ -> False
-    decide (NoteLine n _ claimsIt)
+    decide (NoteLine n _ claimsIt ip)
       | asked =
-          ( NoteLine n True claimsIt, True
+          ( NoteLine n True claimsIt ip, True
           , s { editableNotes = Set.insert n (editableNotes s) } )
       | wantsEditable c, OneOccurrencePerNote <- rule
       , budget s > 0, not (Set.member n (editableNotes s))
       , not (Set.member n (pinned requests)) =
-          ( NoteLine n True claimsIt, True
+          ( NoteLine n True claimsIt ip, True
           , s { budget = budget s - 1, editableNotes = Set.insert n (editableNotes s) } )
     decide line = (line, False, s)
 
@@ -222,18 +280,20 @@ minDepth (Just a) (Just b) = Just (min a b)
 minDepth a Nothing = a
 minDepth Nothing b = b
 
--- | Note M's headline, standing under the headline at CTX: claiming
--- if CLAIMSIT, asking to be editable if ASKSEDITABLE, in the chain
--- INCHAIN if any, and at most LIMIT levels deep.
-noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Gnode -> Child
-noteChild ctx claimsIt asksEditable inChain limit m = Child
-  { childLine = NoteLine m False claimsIt
+-- | A note's headline, standing under the headline at CTX as ST says:
+-- claiming if CLAIMSIT, asking to be editable if ASKSEDITABLE, in the
+-- chain INCHAIN if any, and at most LIMIT levels deep.
+noteChild :: Context -> Bool -> Bool -> Maybe Rel -> Maybe Int -> Standing -> Child
+noteChild ctx claimsIt asksEditable inChain limit st = Child
+  { childLine = NoteLine (standsAs st) False claimsIt (inPlaceOf st)
   , childContext = Context
-      { sited = m `showingUnder` sited ctx
+      { sited = standsAs st `showingUnder` sited ctx
       , depthLeft = subtract 1 <$> minDepth (depthLeft ctx) limit
       , chain = inChain
       , folderDef = Nothing
-      , isEditable = False }
+      , isEditable = False
+      , perspective = seenFrom st
+      , rawPosition = raw st }
   , wantsEditable = asksEditable && isEditable ctx
   , drawnWhole = Nothing }
 
@@ -242,11 +302,12 @@ childrenOf :: View -> Requests -> Seed -> Q [Child]
 childrenOf v requests seed = case seedLine seed of
   ValueLine _ _ -> pure []
   _ | depthLeft ctx == Just 0 -> pure []
-  NoteLine _ _ _ | Just r <- chain ctx ->
-    map (\m -> noteChild ctx False False (Just r) Nothing m)
-      . filter (`notElem` shownAbove) <$> relFn r (sited ctx)
+  NoteLine {} | Just r <- chain ctx ->
+    relFn r (sited ctx)
+      >>= traverse (fmap (noteChild ctx False False (Just r) Nothing) . rawly)
+            . filter (`notElem` shownAbove)
   FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
-    map (noteChild ctx False False Nothing Nothing) <$> relFn r (sited ctx)
+    relFn r (sited ctx) >>= traverse (fmap (noteChild ctx False False Nothing Nothing) . rawly)
   FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
   _ -> concat <$> traverse (partChildren v requests ctx) (partsFor v (sited ctx))
@@ -255,6 +316,7 @@ childrenOf v requests seed = case seedLine seed of
     -- The gnodes this vnode and its ancestors show: a chain draws none
     -- of them again.
     shownAbove = mapMaybe (gnodeOf . vnode) (ancestors (sited ctx))
+    rawly = standing v requests ctx False True
 
 -- | What one part draws under the headline standing at CTX.
 partChildren :: View -> Requests -> Context -> Part -> Q [Child]
@@ -270,16 +332,31 @@ partChildren v requests ctx p
       UnlessEmpty -> drawnHere >>= nonEmpty
   where
     drawnHere = case draws p of
-      Notes r -> map (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
-                   <$> relFn r (sited ctx)
-      Chain r -> map (noteChild ctx (claims p) False (Just r) (depthLimit p)) <$> relFn r (sited ctx)
+      Notes r -> do
+        subst <- substitutesHere
+        relFn r (sited ctx)
+          >>= traverse (fmap (noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p))
+                         . standing v requests ctx subst (not (editableHere p)))
+      Chain r -> relFn r (sited ctx)
+        >>= traverse (fmap (noteChild ctx (claims p) False (Just r) (depthLimit p))
+                       . standing v requests ctx False True)
       Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
                       <$> maybe (pure []) f (nearestAncestorGnode (sited ctx))
       AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
     valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }
-    folderContext d = ctx { sited = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))
+    folderSited d = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))
+    folderContext d = ctx { sited = folderSited d
                           , depthLeft = minDepth (depthLeft ctx) (depthLimit p)
-                          , chain = Nothing, folderDef = Just d }
+                          , chain = Nothing, folderDef = Just d
+                          , perspective = seeFromAt requests (folderSited d) <|> perspective ctx }
+    -- An 'editably' part substitutes, in a view that does; but under a
+    -- note drawn raw where another mirror would stand, it draws raw
+    -- too, and substitution resumes below.
+    substitutesHere
+      | not (editableHere p) = pure False
+      | Just rule <- mirrorRule v, Just persp <- perspective ctx, rawPosition ctx
+      , Just g <- nearestAncestorGnode (sited ctx) = (== g) <$> rule persp g
+      | otherwise = pure (isJust (mirrorRule v))
     -- A folder is kept unless empty when what it would hold is not
     -- nothing: its own children are worked out the same way.
     nonEmpty [c@(Child (FolderLine _) fctx _ _)] = do
@@ -310,6 +387,14 @@ grow v requests seeds st = do
 -- search's), or its note was asked to be editable somewhere else.
 draw :: View -> Requests -> Int -> [Gnode] -> Q [Drawn]
 draw v requests limit roots = do
+  standings <- traverse (rootStanding v requests) roots
+  let firstSeeds =
+        [ Seed i (NoteLine (standsAs st) (rootEditable (standsAs st)) False (inPlaceOf st))
+               (rootContext (rootEditable (standsAs st)) (seenFrom st) (standsAs st))
+        | (i, st) <- zip [0 ..] standings ]
+      start = State { nextId = length roots, budget = limit
+                    , editableNotes = Set.fromList (filter rootEditable (map standsAs standings))
+                    , lines' = Map.empty, prebuilt = Map.empty }
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]
   where
@@ -318,8 +403,3 @@ draw v requests limit roots = do
       OneOccurrencePerNote -> True
     rootEditable r = editing'
       && (not (Set.member r (pinned requests)) || askedEditable requests (rootShowing r))
-    firstSeeds = [ Seed i (NoteLine r (rootEditable r) False) (rootContext (rootEditable r) r)
-                 | (i, r) <- zip [0 ..] roots ]
-    start = State { nextId = length roots, budget = limit
-                  , editableNotes = Set.fromList (filter rootEditable roots)
-                  , lines' = Map.empty, prebuilt = Map.empty }

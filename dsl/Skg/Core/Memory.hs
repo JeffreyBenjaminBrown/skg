@@ -81,6 +81,8 @@ answerIn w q = case q of
     , inTitle || any holdsAll (recAliases rec) ]
     where holdsAll text = all (\x -> map toLower x `isInfixOf` map toLower text) ws
   Configured (Skgrepo r) -> r `elem` ownedLadder w ++ foreignRepos w
+  -- In memory the config is declared owned first, then foreign.
+  Declared -> map Skgrepo (ownedLadder w ++ foreignRepos w)
   Owned (Skgrepo r) -> r `elem` ownedLadder w
   MorePublicThan (Skgrepo a) (Skgrepo b) ->
     case (elemIndex a (ownedLadder w), elemIndex b (ownedLadder w)) of

@@ -187,6 +187,27 @@ languageEditableAsked =
   , "    4 (wp) (claims)"
   , "    7 (wp) (claims)" ]
 
+-- | What the content view shows seen from "theirs" at 2, where 5,
+-- theirs, follows 2: 5 stands in 2's place (a perspective set at a
+-- headline holds there too), editable, with 5's flock listing 2, and
+-- 5's content below it. 7, now drawn first under 5, is editable
+-- there.
+languageSeenFromTheirs :: [String]
+languageSeenFromTheirs =
+  [ "1"
+  , "  5 (in place of 2) (claims)"
+  , "    [flock]"
+  , "      2 (wp) (claims)"
+  , "        [kept elsewhere]"
+  , "          4 (wp)"
+  , "    6 (claims)"
+  , "    7 (claims)"
+  , "      8 (claims)"
+  , "        9 (claims)"
+  , "  3 (claims)"
+  , "    4 (claims)"
+  , "    7 (wp) (claims)" ]
+
 -- | Each check: what it shows, and whether it holds.
 checks :: [(String, Bool)]
 checks =
@@ -202,6 +223,10 @@ checks =
                                        , L.FolderVnode (L.Folder KeptElsewhere), L.GnodeVnode (Gnode "7") ]
                     , Rq.MakeEditable ) ]
         == languageEditableAsked )
+  , ( "seen from their skgrepo at 2, their follower stands in 2's place"
+    , viewOutline [ (at ["1", "2"], Rq.SeeFrom (Skgrepo "theirs")) ] == languageSeenFromTheirs )
+  , ( "a perspective set at the root holds throughout its tree"
+    , viewOutline [ (at ["1"], Rq.SeeFrom (Skgrepo "theirs")) ] == languageSeenFromTheirs )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

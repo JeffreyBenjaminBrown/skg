@@ -56,7 +56,6 @@ module Skg.Lang.SaveMayNot
 import Skg.Core.Graph (Gnode, Q, Skgrepo)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
-import Skg.Lang.Request (Request (..))
 import Skg.Lang.Save
 
 -- | What happens when a rule is broken.

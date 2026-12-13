@@ -62,6 +62,14 @@
 --   value (which show none), the one its nearest ancestor shows. This
 --   is a default only: what a folder holds is whatever its sentence
 --   says, read from whichever ancestors it names ('fromAncestor').
+-- * Where a view that substitutes ('substituting') draws a note's
+--   mirror in its place: wherever an 'editably' part draws it, and at
+--   a root. Every other part draws the note itself (raw), and a note
+--   drawn raw where another mirror would stand, if editable, draws its
+--   own content raw too; substitution resumes below that.
+-- * Which perspective a headline is drawn from: the one a request set
+--   at it or at its nearest ancestor that has one
+--   ('Skg.Lang.Request.SeeFrom'), else its root's home.
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
 -- * How a request names its headline: by the path to it from its root
@@ -212,9 +220,11 @@ module Skg.Lang.Language
     -- * Views
   , Editing (..)
   , oneOccurrencePerNote
+  , MirrorRule
   , View (..)
   , view
   , editing
+  , substituting
   , withFolders
   ) where
 
@@ -790,22 +800,34 @@ data Editing
 oneOccurrencePerNote :: Editing
 oneOccurrencePerNote = OneOccurrencePerNote
 
--- | A view: its sentences, and which of its notes are edited in place.
+-- | Which of a note's mirrors stands in its place, seen from a
+-- perspective (a skgrepo): 'Skg.Lang.Content.mirrorShown'.
+type MirrorRule = G.Skgrepo -> Gnode -> Q Gnode
+
+-- | A view: its sentences, which of its notes are edited in place, and
+-- which mirror of a note is drawn in its place, if any is.
 data View = View
   { sentences   :: [Sentence]
   , editingRule :: Editing
+  , mirrorRule  :: Maybe MirrorRule
   }
 
 -- | A view of these sentences, nothing in it editable until 'editing'
--- says what is.
+-- says what is, and every note drawn as itself until 'substituting'
+-- says otherwise.
 view :: [Sentence] -> View
-view ss = View { sentences = ss, editingRule = NothingEditable }
+view ss = View { sentences = ss, editingRule = NothingEditable, mirrorRule = Nothing }
 
 -- | V, its notes made editable as RULE says.
 editing :: View -> Editing -> View
 editing v rule = v { editingRule = rule }
 
-infixl 0 `editing`
+-- | V, drawing in a note's place the mirror RULE picks, where it draws
+-- content in place and at its roots.
+substituting :: View -> MirrorRule -> View
+substituting v rule = v { mirrorRule = Just rule }
+
+infixl 0 `editing`, `substituting`
 
 -- | V, with each of FOLDERS available under every note, on request.
 withFolders :: View -> [Part] -> View

@@ -58,6 +58,7 @@ module Skg.Core.Graph
   , EchoedField (..)
     -- * The configuration and the session
   , configured
+  , declared
   , owned
   , isForeign
   , morePublicThan
@@ -158,6 +159,7 @@ data Question :: Type -> Type where
   Matching :: [String] -> Bool -> Question [Hit]
   -- About the configuration and the session.
   Configured :: Skgrepo -> Question Bool
+  Declared :: Question [Skgrepo]
   Owned :: Skgrepo -> Question Bool
   MorePublicThan :: Skgrepo -> Skgrepo -> Question Bool
   ShownNow :: Skgrepo -> Question Bool
@@ -231,6 +233,11 @@ echoes = ask . Echoes
 -- | Whether the config names R.
 configured :: Skgrepo -> Q Bool
 configured = ask . Configured
+
+-- | Every configured skgrepo, in the config's order ('[[repos]]'),
+-- owned and foreign alike. (The owned ones run most public first.)
+declared :: Q [Skgrepo]
+declared = ask Declared
 
 -- | Whether A stands strictly more public than B on the privacy
 -- ladder (both owned; the ladder is the config's order of owned

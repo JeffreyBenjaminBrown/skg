@@ -26,12 +26,18 @@
 -- * Editing the folder of what the note hides outside its partners
 --   edits what it hides.
 --
+-- Where a note stands as content edited in place, or as a root, the
+-- view draws in its place the mirror its perspective ranks first
+-- ('mirrorShown'): a follower of the user's, say, in place of the note
+-- it follows. A request at any headline sets the perspective of it and
+-- everything under it ('Skg.Lang.Request.SeeFrom'); a headline no
+-- request sets is seen from its root's home.
+--
 -- Left out so far: the illegal-edit folder (what a hand-written file
 -- in one of the user's skgrepos says of another's note, which is no
 -- part of that note; the graph's questions have no word for it yet:
--- docs/telescopes.org, "Illegal edits"), the diff view, mirror
--- substitution, and
--- the counts a headline's heralds show (said in the herald script,
+-- docs/telescopes.org, "Illegal edits"), the diff view, and the
+-- counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
 module Skg.Lang.Content
   ( -- * The content view's folders
@@ -56,11 +62,16 @@ module Skg.Lang.Content
   , indirect
   , partners
   , keptElsewhere
+    -- * Mirrors
+  , mirrors
+  , mirrorShown
     -- * The content view
   , contentView
   ) where
 
-import Skg.Core.Graph (Gnode, Q)
+import Data.List (elemIndex)
+import Skg.Core.Graph (Gnode, Q, Skgrepo)
+import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
 
 --
@@ -178,6 +189,37 @@ keptElsewhere :: Gnode -> Q Bool
 keptElsewhere = anyOf containers mine
 
 --
+-- Mirrors
+--
+
+-- | A note's mirrors: it, and every note joined to it by following,
+-- either way, at any distance; each homed in a skgrepo the skgrepo
+-- restriction shows.
+mirrors :: Relation
+mirrors = (itself <> recursively (followees <> followers)) `keeping` shown
+  where shown g = G.home g >>= G.shownNow
+
+-- | Which of N's mirrors stands in N's place, seen from perspective P:
+-- the one whose home comes first in P's list, which is P, then every
+-- other skgrepo in the config's order. Of several homed alike, N
+-- itself, if it is one; else the least by gnid. (Who owns a skgrepo
+-- plays no part.)
+mirrorShown :: Skgrepo -> Gnode -> Q Gnode
+mirrorShown p n = do
+  ms <- relate mirrors (rootShowing n)
+  homes <- traverse G.home ms
+  order <- G.declared
+  let list = p : filter (/= p) order
+      rank r = maybe (length list) id (elemIndex r list)
+      ranked = zip ms (map rank homes)
+      best = minimum (map snd ranked)
+      first = [ m | (m, k) <- ranked, k == best ]
+  pure $ case first of
+    [] -> n
+    _ | n `elem` first -> n
+      | otherwise -> minimum first
+
+--
 -- The content view
 --
 
@@ -248,3 +290,4 @@ contentView = view
       [ chainOf containers ] ]
 
   `editing` oneOccurrencePerNote
+  `substituting` mirrorShown

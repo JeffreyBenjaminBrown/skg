@@ -81,7 +81,7 @@ asked = concatMap (go [])
   where
     go :: Path -> Drawn -> Requests
     go above (Drawn line kids) = case line of
-      NoteLine g _ _ -> concatMap (go (above ++ [GnodeVnode g])) kids
+      NoteLine g _ _ _ -> concatMap (go (above ++ [GnodeVnode g])) kids
       FolderLine f -> [ (above, ShowFolder f) | not (null above) ]
                       ++ concatMap (go (above ++ [FolderVnode f])) kids
       ValueLine _ _ -> []
