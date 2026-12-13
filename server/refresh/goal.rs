@@ -48,7 +48,7 @@ use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::flock_folder::{
   follower_only_members, flock_folder_members_shown, hidden_in_follow_partner,
   hidden_outside_of_follow_partners, indirect_members,
-  note_followed_by_follower_as_such, note_of_member_as_such};
+  note_of_member_as_such};
 use crate::refresh::goal::mirrored_content::{
   hidden_mirrored_content_goal, integrated_mirrored_content_goal, mirrored_content_goal};
 use crate::refresh::goal::users_graph::{
@@ -356,16 +356,9 @@ fn folder_goal (
       // hidden-by folder's are the hidden-in folder's, swapped.
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;
       Some ( Goal::unordered ( gnid_items (
-        if matches! ( kind, Folder::HiddenByFollower )
-          && note_followed_by_follower_as_such (tree, parties . hider, walk) . is_none ()
-        { // The hidden-by folder holds something under a follower as
-          // such that follows the note only: under a followee as such (a
-          // follower the user made a followee) or an indirect member it
-          // holds nothing, and goes.
-          Vec::new () }
-        else { hidden_in_follow_partner (
-                 &occurrence_pid_of (parties . container ?) ?,
-                 &occurrence_pid_of (parties . hider) ?, walk ) },
+        hidden_in_follow_partner (
+          &occurrence_pid_of (parties . container ?) ?,
+          &occurrence_pid_of (parties . hider) ?, walk ),
         &HashMap::new ()))) },
     Folder::HiddenOutsideOfFollowPartners => {
       let parties : CompoundFolderParties = compound_folder_parties (tree, folder) ?;

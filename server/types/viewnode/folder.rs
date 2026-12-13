@@ -35,7 +35,7 @@ pub enum Folder {
   /// the member's folders.
   IntegratedElsewhere,
   HiddenInFollowPartner, // Child of a member as such of a flock folder (a followee or follower as such). Collects children of the member that the note whose flock folder holds it hides. Write-protected (but these relationships are editable by modifying the listed contents of the member as such).
-  HiddenByFollower, // Child of a follower as such. Collects what the follower hides of the content of the note whose flock folder holds it. Write-protected (the follower's hides are its owner's, edited in its own view).
+  HiddenByFollower, // Child of a flock member as such (followee, follower or indirect member). Collects what the member hides of the content of the note whose flock folder holds it. Write-protected (the follower's hides are its owner's, edited in its own view).
   HiddenOutsideOfFollowPartners, // Child of a flock folder. Collects things hidden by the flock folder's parent but absent from the content of every member the folder shows (its followees, and the followers and indirect members it does not hide), a follower it hides among them. This compound partner folder is editable as an exclusive visible-outside subset; its hide skgrepos remain derived. Shown after every member, under the same flock folder.
   /// Child of an occurrence, last among its leading folders, after
   /// its flock folder, so right before its content: the mirrored

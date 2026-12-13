@@ -97,8 +97,9 @@ async fn a_flock_folder_takes_the_graphs_and_the_configs_order (
 /// editable, shows d1, and d2, which A hides, in its folder of what A
 /// hides in it; so d2 is no member of the folder of what A hides
 /// outside its follow partners, which is not drawn. D hides a1, which A
-/// contains, but its folder of what it hides of A's content is not
-/// drawn: D does not follow A. Saved unchanged, the view writes nothing.
+/// contains, and its folder of what it hides of A's content, a1, as
+/// under every member of the flock, though D does not follow A. Saved
+/// unchanged, the view writes nothing.
 async fn a_flock_folder_is_flat_and_saves_unchanged (
   config  : &SkgConfig,
   tantivy : &mut TantivyIndex,
@@ -126,8 +127,12 @@ async fn a_flock_folder_is_flat_and_saves_unchanged (
             "d2 stands in D's folder of what A hides in it:\n{}", view );
   assert! ( ! view . contains ("hiddenOutsideOfFollowPartnersFolder"),
             "a hide that D's content explains stands under D alone:\n{}", view );
-  assert! ( ! view . contains ("hiddenByFollowerFolder"),
-            "D's hides do not apply to A's content:\n{}", view );
+  assert! ( under (&view, "D") . iter () . any ( |line|
+              line . contains ("hiddenByFollowerFolder") )
+            && under (&view, "D") . iter () . any ( |line|
+              line . contains ("(gnid a1)") ),
+            "D, an indirect member, shows what it hides of A's content, a1,\n\
+             as every member of the flock does:\n{}", view );
   is_a_fixpoint (&view, "A", config, tantivy) . await ?;
   Ok (( )) }
 

@@ -18,7 +18,7 @@ use crate::refresh::extent::{Extent, extent_of_parent};
 use crate::refresh::goal::{
   Goal, GoalMember, goal_of_parent, member_of_child, visible_illegal_edits};
 use crate::refresh::goal::flock_folder::{
-  has_a_follow_partner, hidden_in_follow_partner, note_followed_by_follower_as_such,
+  has_a_follow_partner, hidden_in_follow_partner,
   note_of_member_as_such};
 use crate::refresh::goal::users_graph::integrated_elsewhere;
 use crate::telescope::types::IllegalEdit;
@@ -117,7 +117,7 @@ fn add_default_folders (
   if let Some (note) = note_of_member_as_such (tree, parent) {
     // The folder of what the user keeps elsewhere goes first; the
     // folder of what the note hides in the member right after it;
-    // the folder of what a follower as such hides of the note's content
+    // the folder of what the member hides of the note's content
     // right after them. Each new one follows the last of those
     // before it that stands.
     let mut last_placed : Option<NodeId> = None;
@@ -127,8 +127,7 @@ fn add_default_folders (
       ( Folder::HiddenInFollowPartner,
         ! hidden_in_follow_partner (&pid, &note, walk) . is_empty () ),
       ( Folder::HiddenByFollower,
-        note_followed_by_follower_as_such (tree, parent, walk) . is_some ()
-        && ! hidden_in_follow_partner (&note, &pid, walk) . is_empty () ), ]
+        ! hidden_in_follow_partner (&note, &pid, walk) . is_empty () ), ]
     { last_placed = match child_folder (tree, parent, &kind) {
         Some (present) => Some (present),
         None if holds_something => {

@@ -57,8 +57,8 @@ body: |2-
   - a *hiddenInFollowPartnerFolder*, under a member as such of a flock
     folder (a followee or follower as such), lists that member's contents
     which the note whose folder holds it hides;
-  - a *hiddenByFollowerFolder*, under a follower as such, lists what
-    that follower hides of the note's content;
+  - a *hiddenByFollowerFolder*, under a member as such of a flock
+    folder, lists what that member hides of the note's content;
   - a *hiddenOutsideOfFollowPartnersFolder*, last in a flock folder, lists
     the nodes its parent hides that no member the folder shows
     contains, a follower it hides among them;
@@ -108,9 +108,9 @@ body: |2-
   An editable member as such gets, first, its nonempty
   =integratedElsewhereFolder=, of what the user keeps elsewhere, then
   its nonempty =hiddenInFollowPartnerFolder=, the hidden-in compound
-  partner folder specific to how the note sees that member; and an
-  editable follower as such that follows the note, after them, its nonempty
-  =hiddenByFollowerFolder=, of what it hides of the note's content.
+  partner folder specific to how the note sees that member; and,
+  after them, its nonempty =hiddenByFollowerFolder=, of what it hides
+  of the note's content.
   The diff view draws no default folder. Under each member of a partner folder hangs its
   containerward chain, under a member of the flock folder in a
   containers folder of its own (see "foldering, the containerward

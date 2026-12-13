@@ -226,8 +226,8 @@ folder, a followee or follower as such, the note whose folder holds it is
 the great-grandparent (the note, its flock folder, the member, the
 folder), and the label is the same in both positions, since the
 viewparent contains and the note hides: =☮ It contains these, but c
-hides them.= Under a follower as such that follows the note, the folder
-of what the follower, the viewparent, hides of the note's content reads
+hides them.= Under a member as such, the folder
+of what the member, the viewparent, hides of the note's content reads
 =☮ a hides these, which c contains.= In the flock folder itself, the
 note is the grandparent: =b hides these, but no follow partner shown
 contains them.= (b's hides that no member of the flock folder,

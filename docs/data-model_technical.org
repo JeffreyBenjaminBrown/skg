@@ -536,14 +536,11 @@ request stands in the buffer, as one the user made. An editable member as such o
 follower as such) shows, first, the folder of what it contains that the
 user keeps elsewhere ('Folder::IntegratedElsewhere',
 'integrated_elsewhere'), then the folder of what the note whose
-folder holds it hides in it, each when it holds anything; and an
-editable follower as such that follows that note
-('note_followed_by_follower_as_such') shows, after them, the folder of
-what it hides of that note's content ('Folder::HiddenByFollower'),
-when that holds anything; once a cut makes that follower a followee, the
-folder's members vanish and it goes, and so they do under an
-indirect member, whose hides do not apply to the note
-('is_hiddenByFollowerFolder_under_no_follower_as_such' in
+folder holds it hides in it, and after them the folder of what it
+hides of that note's content ('Folder::HiddenByFollower'), each when
+it holds anything. Under a headline that is no longer a member as
+such, that last folder's members vanish and it goes
+('is_hiddenByFollowerFolder_under_no_member_as_such' in
 'server/refresh/claims.rs'). A
 member as such the refresh draws under an editable occurrence is
 itself such an occurrence: it is drawn editable, as content is (see
@@ -621,8 +618,8 @@ indirect member (a follower as such) -- shows its content less what N
 contains or hides and less what a note the user owns, but the
 member, contains (=owned_notes_containing=), and, drawn editable, its
 own folders but a flock folder, the folders of what the user keeps
-elsewhere, of what N hides in it and, under a follower of N, of what it
-hides of N's content among them.
+elsewhere, of what N hides in it and of what it hides of N's content
+among them.
 The birth facts follow the roles in which the member stands
 (=flock_folder_member_roles= in =server/refresh/viewnodestats.rs=):
 =(follows in 2)= where it claims (where the folder reads no claims,

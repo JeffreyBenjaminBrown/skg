@@ -84,8 +84,8 @@ between skgrepos, import, and parts of the diff view
 
 ** Simplifications to consider
 Distinctions the language had to keep to say what skg does today,
-and that it would be simpler without. None is made; each is a
-question.
+and that it would be simpler without. Each is a question, but the
+fourth, which is made.
 
 1. *Cutting from a follower makes the note follow it*
    (=followedWhenCut=). It is the one thing a save does that
@@ -100,9 +100,9 @@ question.
    so a hide moves by cut and paste. With it, the two narrower
    folders, of what a note hides outside its partners and in its
    mirrored content, might not be needed.
-4. *What a member of the flock hides of the note* is drawn only under
-   followers. Under every member it is one rule fewer
-   (=Skg.Lang.Content= draws it so).
+4. *What a member of the flock hides of the note* was drawn only under
+   followers. Made: the server now draws it under every member, as
+   =Skg.Lang.Content= does, one rule fewer.
 5. *Which empty folders stay.* The server keeps the flock, mirrored
    content, alias and flags folders when empty, and drops the rest.
    The rule =Skg.Lang.Refresh= states is "a folder the user can write

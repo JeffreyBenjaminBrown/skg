@@ -54,8 +54,8 @@ body: |2-
   N's flock folder, showing nothing (N contains or hides all of T's
   content), Y joining its folder of what you keep elsewhere; R
   follows; Y stands in N's content. T's folder of what it
-  hides of N's content (X2) goes with the change, since that folder is
-  drawn under a follower as such only. Each of these saved views, saved
+  hides of N's content (X2) stays, since that folder is drawn under
+  every member as such. Each of these saved views, saved
   again unchanged, writes nothing ('tests/follows_meet.rs';
   'tests/integration/follows-meet/' drives the same scenario through each
   client).

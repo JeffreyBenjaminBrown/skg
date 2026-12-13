@@ -1,7 +1,7 @@
 //! Who stands in a flock folder, and what the compound folders beside
 //! it hold, by the records the skgrepo restriction shows: the note
 //! whose flock folder holds a member as such
-//! ('note_of_member_as_such', 'note_followed_by_follower_as_such'), the
+//! ('note_of_member_as_such'), the
 //! folder's members past the notes its note follows
 //! ('follower_only_members', 'indirect_members',
 //! 'flock_folder_members_shown'), and what a note hides in a follower
@@ -42,29 +42,6 @@ pub(crate) fn note_of_member_as_such (
                   ViewnodeKind::Folder (Folder::Follows) ) {
     return None; }
   folder . parent () ? . value () . occurrence_gnid () . cloned () }
-
-/// When the occurrence at 'treeid' is a follower as such that follows the
-/// note whose flock folder holds it, by a record the skgrepo
-/// restriction shows, that note: where the folder of what it hides of
-/// the note's content ('Folder::HiddenByFollower') may stand. An
-/// indirect member claims nothing too, but follows no such note, and
-/// its hides do not apply to the note's content.
-pub(crate) fn note_followed_by_follower_as_such (
-  tree   : &Tree<Viewnode>,
-  treeid : NodeId,
-  walk   : &Walk,
-) -> Option<ID> {
-  let ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) : &ViewnodeKind =
-    &tree . get (treeid) ? . value () . kind else { return None; };
-  if occurrence . claimsMembership { return None; } // A follower as such claims nothing; a mutual claims.
-  let note : ID = note_of_member_as_such (tree, treeid) ?;
-  let follower : ID = occurrence . gnid . clone ();
-  let graph : &InRustGraph = walk . truth . graph;
-  let note_pid : ID = graph . pid_else_raw_id (&note);
-  graph . outbound_gnids_for_relation_gated (
-    &follower, NodeRelation::Follows, walk . truth . restriction )
-    . iter () . any ( |followee| graph . pid_else_raw_id (followee) == note_pid )
-    . then_some (note) }
 
 /// The follower-only members of the flock folder describing 'described':
 /// the notes that follow it by records the skgrepo restriction shows,

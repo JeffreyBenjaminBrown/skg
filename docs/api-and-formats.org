@@ -2237,8 +2237,8 @@ are read as a followee as such's, never its content as its whole
 list. A save that cuts one of its children makes the note follow it,
 and hides the child in the note unless the note, or another note the
 user owns, contains it after the save; the saved view gives the follower its claim, so it is redrawn
-among the followees (a mutual, where it follows the note), without a
-=hiddenByFollowerFolder=. Deleting a follower as such hides it in the
+among the followees (a mutual, where it follows the note), its
+=hiddenByFollowerFolder= still under it. Deleting a follower as such hides it in the
 note. Under a foreign note such a save is refused.
 A member as such of either kind shows its content less what the note
 contains or hides and less what another note the user owns contains:

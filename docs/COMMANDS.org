@@ -881,8 +881,8 @@ refused when it is foreign; a headline typed under it, or a node
 moved there, joins its content when you own it. A save never reads its partial content as
 its whole list. Deleting one of its children (a cut) makes the
 node follow it, so it is redrawn claiming, among the followees (a mutual,
-=bKb=, where it follows the node), without its folder of what it hides
-of the node's content (drawn under a follower only); the node hides the child unless
+=bKb=, where it follows the node), still with its folder of what it
+hides of the node's content; the node hides the child unless
 the node, or another node you own, contains it after the save, so a
 child cut there and pasted into the node's own content, or into any
 node of yours, is taken in, hiding nothing. Under a

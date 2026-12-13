@@ -8,7 +8,7 @@
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::dbs::in_rust_graph::relation_accessors::NodeRelation;
 use crate::refresh::goal::{Goal, GoalMember, member_of_child};
-use crate::refresh::goal::flock_folder::note_followed_by_follower_as_such;
+use crate::refresh::goal::flock_folder::note_of_member_as_such;
 use crate::refresh::Walk;
 use crate::refresh::ancestry::{
   described_node, parent_reads_claims, view_ancestor_gnids};
@@ -123,7 +123,7 @@ pub(super) fn mark_claims (
 /// no longer stands for it by any record, visible or not
 /// ('unhidden_in_the_hides_folder'), or by design
 /// ('view_ancestor_in_its_folder',
-/// 'is_hiddenByFollowerFolder_under_no_follower_as_such'), or the folder
+/// 'is_hiddenByFollowerFolder_under_no_member_as_such'), or the folder
 /// is the folder of what a member as such contains that the user keeps
 /// elsewhere, whose members are derived each time from where the user
 /// keeps them: one the user keeps there no longer, or that a skgrepo
@@ -146,25 +146,23 @@ fn leaves_its_write_protected_folder (
   || unhidden_in_the_hides_folder (tree, parent, child, walk)
   || view_ancestor_in_its_folder (tree, parent, child, walk . truth . graph)
   || is_hidden_by_the_flock_folders_viewparent (tree, parent, child, walk)
-  || is_hiddenByFollowerFolder_under_no_follower_as_such (tree, parent, walk) }
+  || is_hiddenByFollowerFolder_under_no_member_as_such (tree, parent) }
 
-/// Whether 'parent' is a folder of what a follower hides of the
-/// note's content ('Folder::HiddenByFollower') whose viewparent is
-/// no follower as such that follows the note ('note_followed_by_follower_as_such').
-/// That folder is drawn under such a follower only; under a follower a cut
-/// made a followee (now claiming) it holds nothing, so its members
-/// vanish and it goes, as a fresh view would not draw it; under an
-/// indirect member, whose hides do not apply to the note, likewise.
-fn is_hiddenByFollowerFolder_under_no_follower_as_such (
+/// Whether 'parent' is a folder of what a flock member hides of the
+/// note's content ('Folder::HiddenByFollower') whose viewparent is no
+/// longer a member as such of a flock folder ('note_of_member_as_such').
+/// That folder is drawn under every member as such: a followee, a
+/// follower or an indirect member. Under a headline that is no longer
+/// one, its members vanish, and it goes.
+fn is_hiddenByFollowerFolder_under_no_member_as_such (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
-  walk   : &Walk,
 ) -> bool {
   let folder : NodeRef<Viewnode> = tree . get (parent) . unwrap ();
   matches! ( folder . value () . kind,
              ViewnodeKind::Folder (Folder::HiddenByFollower) )
   && folder . parent () . map_or (
-       true, |member| note_followed_by_follower_as_such (tree, member . id (), walk) . is_none () ) }
+       true, |member| note_of_member_as_such (tree, member . id ()) . is_none () ) }
 
 /// Whether 'child' stands in the flock folder at 'parent' for a note
 /// the folder's viewparent hides, by a record the skgrepo restriction

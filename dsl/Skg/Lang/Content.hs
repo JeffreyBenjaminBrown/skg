@@ -167,8 +167,6 @@ keptElsewhereFolder = forgettingAll (folder KeptElsewhere)
 hiddenInIt :: Part
 hiddenInIt          = forgettingAll (folder HiddenInIt)
 -- | Under a member of the flock: what it hides of the note's content.
--- (The server draws this under followers only; here, under every
--- member: see "simplifications" in dsl/README.org.)
 hiddenByIt :: Part
 hiddenByIt          = folder HiddenByIt
 -- | What the note's partners contain that the note neither contains

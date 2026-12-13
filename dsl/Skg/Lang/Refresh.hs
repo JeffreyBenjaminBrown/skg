@@ -33,11 +33,7 @@
 --
 -- Each folder says which members claiming nothing it forgets
 -- ('Skg.Lang.Language.forgetting'), as the server's refresh does
--- ('leaves_its_write_protected_folder' in server/refresh/claims.rs),
--- but for one: under a member of the flock that is no follower, the
--- server's "hidden by it" folder forgets all, since the server draws
--- that folder under followers only, and the DSL draws it under every
--- member (dsl/README.org, "simplifications").
+-- ('leaves_its_write_protected_folder' in server/refresh/claims.rs).
 module Skg.Lang.Refresh
   ( Kept (..)
   , keeps

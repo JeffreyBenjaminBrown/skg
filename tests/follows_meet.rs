@@ -12,7 +12,8 @@
 //   followee (its birth '(follows in 2)', herald bK), showing X4, what R
 //   neither contains nor hides; then K, T and FF, the other mirrors
 //   of N, indirect members, claiming nothing, born of nothing; T
-//   editable, showing Y and Z, what R neither contains nor hides. No
+//   editable, showing Y and Z, what R neither contains nor hides, and
+//   X2, which it hides of R's content, in its folder of that. No
 //   member shows a flock folder. Saved unchanged, it writes nothing
 //   and draws itself again.
 // - Cutting X4 from N there hides X4 in R, and nothing else changes;
@@ -21,7 +22,7 @@
 //   T and contain Y, hiding nothing new. The redrawn view shows T
 //   among N's followees, a mutual (both births, herald bKb), claiming,
 //   editable, showing nothing; its folder of what it hides of N's
-//   content goes, since T is no follower as such now; R and FF follow, and Y
+//   content stays, as under every flock member; R and FF follow, and Y
 //   stands in N's content. It is the fresh view of N, and saved
 //   unchanged it writes nothing and draws itself again.
 
@@ -134,9 +135,12 @@ async fn rs_view_shows_n_and_its_follows (
             && t_content [1] . contains ("(gnid Z)"),
             "T shows Y and Z:\n{}", view );
   assert! ( ! under (&view, "T") . iter () . any ( |line|
-              line . contains ("hiddenInFollowPartnerFolder")
-              || line . contains ("hiddenByFollowerFolder") ),
-            "T has no folder of hides:\n{}", view );
+              line . contains ("hiddenInFollowPartnerFolder") ),
+            "R hides nothing in T:\n{}", view );
+  let hidden_by_t : Vec<&str> = folder_members_under (&view, "T", "hiddenByFollowerFolder");
+  assert! ( hidden_by_t . len () == 1 && hidden_by_t [0] . contains ("(gnid X2)"),
+            "T, an indirect member, shows what it hides of R's content, X2, \
+             as every member of the flock does:\n{}", view );
   is_a_fixpoint (&view, "R", config, tantivy) . await ?;
   Ok (( )) }
 
@@ -177,8 +181,8 @@ async fn cutting_x4_from_n_in_rs_view_hides_it_in_r (
 /// K and T, its followees, then R and FF, its followers; T a mutual
 /// (births '(follows in 2)' and '(follows out 2)', herald bKb), claiming,
 /// editable, showing nothing, with Z in its folder of what N hides in
-/// it and no folder of what it hides of N's content (X2 there is
-/// drawn under a follower as such only); and Y last in N's content,
+/// it and X2 in its folder of what it hides of N's content, as under
+/// every flock member; and Y last in N's content,
 /// write-protected, as T drew it (each mirror is drawn to a depth of
 /// one), where a fresh view of N draws it editable. Else it is the
 /// fresh view of N, and saved unchanged it writes nothing and draws
@@ -219,10 +223,9 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
     folder_members_under (&saved, "T", "hiddenInFollowPartnerFolder");
   assert! ( hidden_in_t . len () == 1 && hidden_in_t [0] . contains ("(gnid Z)"),
             "T's folder of what N hides in it holds Z:\n{}", saved );
-  assert! ( folder_members_under (&saved, "T", "hiddenByFollowerFolder") . is_empty ()
-            && ! under (&saved, "T") . iter ()
-                 . any ( |line| line . contains ("hiddenByFollowerFolder") ),
-            "T, now a followee, has no folder of what it hides of N's content:\n{}", saved );
+  let hidden_by_t : Vec<&str> = folder_members_under (&saved, "T", "hiddenByFollowerFolder");
+  assert! ( hidden_by_t . len () == 1 && hidden_by_t [0] . contains ("(gnid X2)"),
+            "T, now a followee, still shows what it hides of N's content, X2:\n{}", saved );
   let n_content : Vec<&str> = content_of (&saved, "N");
   assert! ( n_content . last () . is_some_and ( |line| line . contains ("(gnid Y)") ),
             "Y stands last in N's content:\n{}", saved );

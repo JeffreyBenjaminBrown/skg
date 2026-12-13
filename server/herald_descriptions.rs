@@ -293,8 +293,8 @@ pub fn folder_sentence (
        above contains that c, the note whose flock folder holds it (three \
        levels up), hides.",
     Folder::HiddenByFollower =>
-      "☮ a hides these, which c contains.: what a, the follower above, hides of \
-       the content of c, the note whose flock folder holds it (three levels \
+      "☮ a hides these, which c contains.: what a, the flock-folder member above, \
+       hides of the content of c, the note whose flock folder holds it (three levels \
        up). Write-protected: a's hides are edited in a's own view.",
     Folder::HiddenOutsideOfFollowPartners =>
       "b hides these, but no follow partner shown contains them.: what b, the \
