@@ -8,10 +8,14 @@
 -- changed ('Skg.Lang.Draw.Tag'). Three things make it the diff view:
 --
 -- * Its roots ('roots'): from each changed note ('changed'), up its
---   one container while it has exactly one, to where its content
---   hangs from.
+--   one container while it has exactly one ('climb'); where that ends
+--   at someone else's note or a follower of the user's, on through
+--   mirrors to a root of the user's own ('walkThroughMirrors'); then
+--   each root drawn under another dropped ('deduplicated'). These are
+--   ordinary functions, not words of the language: to root otherwise,
+--   write others.
 -- * What it extends ('extended', U): the changed notes, the roots, and
---   every note on the climbs between them. Each of those is editable
+--   every note on the way between them, the walks' included. Each of those is editable
 --   where first drawn, its whole content drawn; every other note is
 --   write-protected, its content not drawn. So the buffer is the
 --   minimal spanning forest of what changed.
@@ -34,9 +38,7 @@
 -- (write-protected, with HEAD's title and body), and that the view
 -- shows raw graph facts (it does not substitute mirrors).
 --
--- Not yet said: the walk through mirrors that roots a follower of the
--- user's under the note it follows; deduplicating roots whose walks
--- meet; the owning-side buffers; the other changes besides reorders
+-- Not yet said: the owning-side buffers; the other changes besides reorders
 -- and attribution (overPrivateText, an alias's skgrepo, a list naming
 -- a member by another ID); and stage and commit.
 module Skg.Lang.Diff
@@ -46,6 +48,15 @@ module Skg.Lang.Diff
   , contentOrigin
   , roots
   , extended
+    -- * Roots: the minimal spanning forest
+  , Forest (..)
+  , forestOf
+  , rooted
+  , settled
+  , walkThroughMirrors
+  , deduplicated
+  , rootsKeeping
+  , followStepsIn
     -- * The four buffers
   , Buffer (..)
   , changedIn
@@ -170,17 +181,192 @@ changedIn b = case b of
       kinds <- otherChangeKinds n
       pure (ls == [OtherChanges n] && all (/= attributionChange) kinds)
 
--- | A buffer's roots: the content origins of its C, each once, by ID;
--- the order-only buffer's, its C itself, a flat list.
+-- | A buffer's roots (D); the order-only buffer's, its C itself, a flat
+-- list.
 rootsIn :: Buffer -> Q [Gnode]
-rootsIn OrderOnly = sort <$> changedIn OrderOnly
-rootsIn b = changedIn b >>= fmap (sort . nub) . traverse contentOrigin
+rootsIn = rootsKeeping []
 
--- | A buffer's U: its C, and every note on their climbs; the
--- order-only buffer's, its C, whose members are drawn write-protected.
+-- | A buffer's roots, as 'rootsIn', keeping STANDING, the roots a
+-- buffer already drawn has, wherever they are still roots: so a redrawn
+-- buffer never trades one root of a cycle for another.
+rootsKeeping :: [Gnode] -> Buffer -> Q [Gnode]
+rootsKeeping _ OrderOnly = sort <$> changedIn OrderOnly
+rootsKeeping standing b = forestOf b >>= deduplicated standing
+
+-- | A buffer's U; the order-only buffer's, its C, whose members are
+-- drawn write-protected.
 extendedIn :: Buffer -> Q [Gnode]
 extendedIn OrderOnly = changedIn OrderOnly
-extendedIn b = changedIn b >>= fmap (nub . concat) . traverse climb
+extendedIn b = extendedNotes <$> forestOf b
+
+-- | The follow steps a buffer's walks through mirrors took: each note,
+-- and the one it stepped to.
+followStepsIn :: Buffer -> Q [(Gnode, Gnode)]
+followStepsIn OrderOnly = pure []
+followStepsIn b = followSteps <$> forestOf b
+
+--
+-- Roots: the minimal spanning forest
+--
+
+-- | What a buffer draws from: its roots before deduplication (R), the
+-- notes it extends contentward (U), and the follow steps its walks
+-- through mirrors took.
+data Forest = Forest
+  { rootsFound    :: [Gnode]
+  , extendedNotes :: [Gnode]
+  , followSteps   :: [(Gnode, Gnode)]
+  }
+
+-- | The forest of a buffer's changes: each changed note rooted
+-- ('rooted'), and U, every changed note and every note on the way to
+-- its root.
+forestOf :: Buffer -> Q Forest
+forestOf b = do
+  cs <- changedIn b
+  rs <- traverse rooted cs
+  pure Forest { rootsFound = sort (nub [ r | (r, _, _) <- rs ])
+              , extendedNotes = nub (cs ++ concat [ r : via | (r, via, _) <- rs ])
+              , followSteps = nub (concat [ steps | (_, _, steps) <- rs ]) }
+
+-- | A changed note's root, the notes on the way to it, and the follow
+-- steps taken on the way. It climbs ('climb'). Where the climb ends at
+-- a settled note of the user's ('settled'), that is the root. Where it
+-- does not (it ends at someone else's note, or at a follower of the
+-- user's with no container), the root is where the walk through
+-- mirrors from the climb's notes ends ('walkThroughMirrors'), else
+-- where the climb ended.
+rooted :: Gnode -> Q (Gnode, [Gnode], [(Gnode, Gnode)])
+rooted n = do
+  path <- climb n
+  let origin = last path
+  ok <- settled origin
+  if ok then pure (origin, path, []) else do
+    passed <- follower origin
+    found <- walkThroughMirrors [ origin | passed ] path
+    pure $ case found of
+      Just (r, via, steps) -> (r, path ++ via, steps)
+      Nothing -> (origin, path, [])
+
+-- | Whether a climb may rest at N: the user's own note, contained, or
+-- following nothing.
+settled :: Gnode -> Q Bool
+settled n = do
+  isMine <- G.isMine n
+  if not isMine then pure False else do
+    cs <- containersEither n
+    fs <- G.follows n
+    pure (not (null cs) || null fs)
+
+-- | Whether N is a follower of the user's with no container: the
+-- user's own note, uncontained, that follows something.
+follower :: Gnode -> Q Bool
+follower n = do
+  isMine <- G.isMine n
+  if not isMine then pure False else do
+    cs <- containersEither n
+    fs <- G.follows n
+    pure (null cs && not (null fs))
+
+-- | Whether N is a root of the user's own: the user's note, with no
+-- container, following nothing.
+ownRoot :: Gnode -> Q Bool
+ownRoot n = (&&) <$> G.isMine n <*> (not <$> follower n) >>= \ok ->
+  if ok then null <$> containersEither n else pure False
+
+-- | N's containers in either graph.
+containersEither :: Gnode -> Q [Gnode]
+containersEither n = (\a b' -> nub (a ++ b')) <$> G.containers n <*> G.atHead (G.containers n)
+
+-- | The walk through mirrors, from the notes STARTS, having passed the
+-- followers PASSED. It goes out in rounds. A round first climbs every
+-- container of what it holds, to the top; then, if no root of the
+-- user's own is among them ('ownRoot'), takes one follow step from
+-- each, to the notes that follow it and those it follows (as the graph
+-- now has them). It visits each note once. Its root is the root of the
+-- user's own the fewest follow steps away, then the least ID; with the
+-- notes on the way to it, and the follow steps taken.
+--
+-- Where it reaches none, it goes on from the nearest follower of the
+-- user's with no container that it has not passed ('follower'), as
+-- that one's own walk would; where that comes back to a follower it
+-- passed, the followers since then are a ring, and the least of them
+-- is the root. Where it reaches no such follower either, the last
+-- follower passed is the root, if it passed one; else there is none.
+--
+-- It is an ordinary function, not part of the language: to walk
+-- otherwise, write another.
+walkThroughMirrors :: [Gnode] -> [Gnode] -> Q (Maybe (Gnode, [Gnode], [(Gnode, Gnode)]))
+walkThroughMirrors passed starts = go (Map.fromList [ (n, Nothing) | n <- starts ]) starts
+  where
+    -- CAME maps each note visited to the note it came from, and
+    -- whether by a follow step; FRONTIER is this round's new notes.
+    go came frontier = do
+      (came', reached) <- climbAll came frontier
+      ends <- filterM ownRoot reached
+      case sort ends of
+        r : _ -> pure (Just (wayTo came' r))
+        [] -> do
+          next <- concat <$> traverse (\n -> map ((,) n) <$> partnersOf n) reached
+          let new = nub [ (m, n) | (n, m) <- next, not (Map.member m came') ]
+              came'' = foldr (\(m, n) -> Map.insert m (Just (n, True))) came' new
+          if null new then fallback came' else go came'' (map fst new)
+    -- Climb every container of FRONTIER, to the top.
+    climbAll came [] = pure (came, [])
+    climbAll came frontier = do
+      ups <- concat <$> traverse (\n -> map ((,) n) <$> containersEither n) frontier
+      let new = nub [ (c, n) | (n, c) <- ups, not (Map.member c came) ]
+          came' = foldr (\(c, n) -> Map.insert c (Just (n, False))) came new
+      (came'', more) <- climbAll came' (map fst new)
+      pure (came'', frontier ++ more)
+    partnersOf n = (\a b' -> nub (a ++ b')) <$> G.followers n <*> G.follows n
+    -- The way to R: the notes from the starts to it, and the follow
+    -- steps among them.
+    wayTo came r = (r, reverse notes, [ (a, z) | (a, z, True) <- links ])
+      where
+        (notes, links) = back r
+        back n = case Map.lookup n came of
+          Just (Just (prev, step)) -> let (ns, ls) = back prev in (n : ns, (prev, n, step) : ls)
+          _ -> ([n], [])
+    fallback came = do
+      fs <- filterM follower [ n | n <- Map.keys came, n `notElem` starts ]
+      case fs of
+        f : _
+          | f `elem` passed ->
+              let ring = dropWhile (/= f) passed
+              in pure (Just (minimum ring, [], []))
+          | otherwise -> do
+              let (_, via, steps) = wayTo came f
+              further <- walkThroughMirrors (passed ++ [f]) [f]
+              pure $ Just $ case further of
+                Just (r, via', steps') -> (r, via ++ via', steps ++ steps')
+                Nothing -> (f, via, steps)
+        [] -> pure (case reverse passed of
+                      p : _ -> Just (p, [], [])
+                      [] -> Nothing)
+
+-- | D, the roots R deduplicated: taken in ID order, a root is dropped
+-- when, going up from it within U (every container, in either graph,
+-- and the follow steps the walks took), it reaches another root not
+-- yet dropped. So of two roots on a shared cycle exactly one is kept.
+-- The roots in STANDING are never dropped.
+deduplicated :: [Gnode] -> Forest -> Q [Gnode]
+deduplicated standing f = go [] (rootsFound f)
+  where
+    u = extendedNotes f
+    go dropped [] = pure [ r | r <- rootsFound f, r `notElem` dropped ]
+    go dropped (r : rest)
+      | r `elem` standing = go dropped rest
+      | otherwise = do
+          above <- reachUp [r] [r]
+          let others = [ o | o <- rootsFound f, o /= r, o `notElem` dropped, o `elem` above ]
+          go (if null others then dropped else r : dropped) rest
+    reachUp seen [] = pure seen
+    reachUp seen frontier = do
+      cs <- concat <$> traverse containersEither frontier
+      let steps = [ z | (a, z) <- followSteps f, a `elem` frontier ] ++ [ a | (a, z) <- followSteps f, z `elem` frontier ]
+          new = nub [ n | n <- cs ++ steps, n `elem` u, n `notElem` seen ]
+      reachUp (seen ++ new) new
 
 --
 -- Its folders
@@ -191,7 +377,7 @@ data DiffFolder
   = OldText | Acquired | AcquiredBy | AliasesChanged | FlagsChanged
   | ContainersChanged | MentionersChanged | FollowsChanged
   | HidersChanged | HiddenChanged
-  | BodyDiff | OtherChanges' | HomeMoved | RelRepoMoved
+  | BodyDiff | OtherChanges' | HomeMoved | RelRepoMoved | WalkedThrough
   deriving (Eq, Show)
 
 instance IsFolder DiffFolder where
@@ -211,6 +397,7 @@ instance IsFolder DiffFolder where
     OtherChanges' -> "its other changes"
     HomeMoved -> "its home moved"
     RelRepoMoved -> "its membership moved"
+    WalkedThrough -> "the way to a change, through its mirrors"
 
 -- | The note's title and body at HEAD.
 oldTextFolder :: Part
@@ -427,6 +614,7 @@ diffViewOf b = acrossHead $ (view
                                                        (nearestAncestorGnode v))
       , homeMovedFolder `whenever` inBoth (valuesChanged (fmap (pure . G.skgrepoName) . G.home))
       , relRepoMovedFolder `whenever` (fmap (/= Nothing) . membershipMove)
+      , walkedThrough `whenever` has walkStepped
       , acquiredFolder `whenever` has acquired
       , acquiredByFolder `whenever` has acquiredBy
       , aliasesChanged `whenever` valuesChanged G.aliases
@@ -454,6 +642,9 @@ diffViewOf b = acrossHead $ (view
   , homeMovedFolder ==>
       [ values (\g -> (\now was -> ["-" ++ G.skgrepoName was ++ " +" ++ G.skgrepoName now])
                         <$> G.home g <*> G.atHead (G.home g)) ]
+    -- Each note a walk through mirrors stepped from to this one, edited
+    -- in place as itself, so the way down to the change is drawn.
+  , walkedThrough ==> [ fromNowOnly (editableAsSuch walkStepped) ]
   , relRepoMovedFolder ==>
       [ valuesAt (\folderAt -> maybe (pure []) (fmap moveText . membershipMove) (ancestor 1 folderAt)) ]
   , aliasesChanged ==> [ values (acrossHeadValues G.aliases) ]
@@ -468,6 +659,10 @@ diffViewOf b = acrossHead $ (view
 
   `editing` oneOccurrenceEachOf (extendedIn b))
   where
+    walkedThrough = folder WalkedThrough
+    walkStepped = relation (\g -> do
+      steps <- followStepsIn b
+      pure (nub [ a | (a, z) <- steps, z == g ]))
     bodyLines g = maybe [] lines <$> G.body g
     moveText = maybe [] (\(was, now) -> [ "from " ++ G.skgrepoName was ++ " to " ++ G.skgrepoName now ])
 

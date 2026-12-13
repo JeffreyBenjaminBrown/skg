@@ -168,9 +168,10 @@ noteTags n = do
 -- | The notes R reaches from V, each with how it changed: in a view
 -- drawn across HEAD, what R reaches now and at HEAD, interleaved, each
 -- tagged; else what it reaches now, untagged.
-reach :: View -> Rel -> SitedVnode -> Q [(Gnode, [Tag])]
-reach v r at
+reach :: View -> Bool -> Rel -> SitedVnode -> Q [(Gnode, [Tag])]
+reach v nowOnly' r at
   | not (overHead v) = map (\n -> (n, [])) <$> relFn r at
+  | nowOnly' = relFn r at >>= traverse (\m -> (\ts -> (m, ts)) <$> noteTags m)
   | otherwise = do
       (now, was) <- (,) <$> relFn r at <*> G.atHead (relFn r at)
       let members' = interleave now was
@@ -382,11 +383,11 @@ childrenOf v requests seed = case seedLine seed of
   ValueLine _ _ -> pure []
   _ | depthLeft ctx == Just 0 -> pure []
   NoteLine {} | Just r <- chain ctx ->
-    reach v r (sited ctx)
+    reach v False r (sited ctx)
       >>= traverse (\(m, ts) -> noteChild ctx False False (Just r) Nothing ts <$> rawly m)
             . filter ((`notElem` shownAbove) . fst)
   FolderLine _ | Just (FolderDef _ (Listed r)) <- folderDef ctx ->
-    reach v r (sited ctx)
+    reach v False r (sited ctx)
       >>= traverse (\(m, ts) -> noteChild ctx False False Nothing Nothing ts <$> rawly m)
   FolderLine _ | Just (FolderDef _ (Found shape r)) <- folderDef ctx ->
     map (\d@(Drawn l _) -> Child l ctx False (Just d)) <$> drawnBy shape r (sited ctx)
@@ -414,10 +415,10 @@ partChildren v requests ctx p
     drawnHere = case draws p of
       Notes r -> do
         subst <- substitutesHere
-        reach v r (sited ctx)
+        reach v (nowOnly p) r (sited ctx)
           >>= traverse (\(m, ts) -> noteChild ctx (claims p) (editableHere p) Nothing (depthLimit p) ts
                                      <$> standing v requests ctx subst (not (editableHere p)) m)
-      Chain r -> reach v r (sited ctx)
+      Chain r -> reach v (nowOnly p) r (sited ctx)
         >>= traverse (\(m, ts) -> noteChild ctx (claims p) False (Just r) (depthLimit p) ts
                                    <$> standing v requests ctx False True m)
       Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)

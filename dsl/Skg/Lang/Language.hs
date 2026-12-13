@@ -168,6 +168,8 @@ module Skg.Lang.Language
   , members
   , claims
   , editably
+  , editableAsSuch
+  , fromNowOnly
   , followedWhenCut
   , Listed (..)
     -- * Relations
@@ -407,13 +409,16 @@ data Part = Part
     -- for no limit.
   , cutFollows   :: Bool
     -- ^ 'followedWhenCut'.
+  , nowOnly      :: Bool
+    -- ^ 'fromNowOnly'.
   }
 
 -- | A part drawing D, every default taken: always drawn,
 -- write-protected, read back by no save, with no depth limit.
 part :: Draws -> Part
 part d = Part { draws = d, readBack = Nothing, appears = Always
-              , editableHere = False, depthLimit = Nothing, cutFollows = False }
+              , editableHere = False, depthLimit = Nothing, cutFollows = False
+              , nowOnly = False }
 
 -- | P, a folder, drawn only when the user asks for it under the
 -- headline. A request names the folder, so only a folder can be asked
@@ -455,6 +460,20 @@ claims = maybe False (const True) . readBack
 -- drawn so.
 editably :: Window -> Part
 editably w = (members w) { editableHere = True }
+
+-- | The notes R reaches, drawn only under an editable note, each
+-- editable where the view allows, as a member "as such": it is edited
+-- in place (its own title, body and content), but no save reads the
+-- list back, so moving or deleting it changes no relationship.
+editableAsSuch :: Relation -> Part
+editableAsSuch r = r { editableHere = True }
+
+-- | P, drawn from the graph now only, even in a view drawn across HEAD
+-- ('acrossHead'): what it reaches is not compared with HEAD, so its
+-- notes carry no tag of a gained or lost membership. For what a view
+-- computes from the change itself, which HEAD alone does not have.
+fromNowOnly :: Part -> Part
+fromNowOnly p = p { nowOnly = True }
 
 -- | P, under a member of a flock folder: cutting a child from it makes
 -- the note follow the member, if it did not. (So a follower shown as

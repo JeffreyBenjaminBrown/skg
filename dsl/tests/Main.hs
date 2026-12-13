@@ -3,7 +3,7 @@
 module Main (main) where
 
 import Control.Monad (unless)
-import Data.List (isInfixOf, isPrefixOf)
+import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Maybe (fromMaybe)
 import qualified Data.Map as Map
 import System.Exit (exitFailure)
@@ -148,6 +148,50 @@ editableIn :: [String] -> [String]
 editableIn o = [ takeWhile (/= ' ') (dropWhile (== ' ') l) | l <- o
                , not ("(wp)" `isInfixOf` l), not ("[" `isPrefixOf` dropWhile (== ' ') l)
                , not ("\"" `isPrefixOf` dropWhile (== ' ') l) ]
+
+-- | The walk through mirrors, from docs/diff-view.org: x is the user's;
+-- their xf follows x and contains their y; the user's new yf follows y.
+mirrorsHead, mirrorsNow :: World
+mirrorsHead = world
+  [ ("x", blankNote "x" "pub")
+  , ("xf", (blankNote "xf" "theirs") { recFollows = ["x"], recContains = ["y"] })
+  , ("y", blankNote "y" "theirs") ]
+  ["pub"] ["theirs"]
+mirrorsNow = (mirrorsHead
+  { notes = Map.insert "yf" ((blankNote "yf" "pub") { recFollows = ["y"] }) (notes mirrorsHead) })
+  { changedFiles = ["yf"] }
+
+-- | The two, as a straddle.
+mirrorsStraddle :: Graph -> World
+mirrorsStraddle g = if g == AtHead then mirrorsHead else mirrorsNow
+
+-- | A straddle in which only the files of CHANGED differ, NOW being
+-- the world now and HEAD's the same notes with CHANGED's titles as
+-- they were ("old").
+retitled :: [(Gnid, NoteRecord)] -> [Gnid] -> Graph -> World
+retitled ns changed g
+  | g == AtHead = world [ (i, if i `elem` changed then r { recTitle = "old" } else r) | (i, r) <- ns ] ["pub"] []
+  | otherwise = (world ns ["pub"] []) { changedFiles = changed }
+
+-- | p contains a and b; a and b both contain m.
+diamond :: [(Gnid, NoteRecord)]
+diamond =
+  [ ("p", (blankNote "p" "pub") { recContains = ["a", "b"] })
+  , ("a", (blankNote "a" "pub") { recContains = ["m"] })
+  , ("b", (blankNote "b" "pub") { recContains = ["m"] })
+  , ("m", blankNote "m" "pub") ]
+
+-- | c1 and c2 contain each other.
+cycleOfTwo :: [(Gnid, NoteRecord)]
+cycleOfTwo =
+  [ ("c1", (blankNote "c1" "pub") { recContains = ["c2"] })
+  , ("c2", (blankNote "c2" "pub") { recContains = ["c1"] }) ]
+
+-- | f1 and f2, the user's, uncontained, follow each other.
+ringOfTwo :: [(Gnid, NoteRecord)]
+ringOfTwo =
+  [ ("f1", (blankNote "f1" "pub") { recFollows = ["f2"] })
+  , ("f2", (blankNote "f2" "pub") { recFollows = ["f1"] }) ]
 
 -- | 6, under 2, contains 7, in both graphs.
 unchangedBelow2 :: [(Gnid, NoteRecord)]
@@ -518,6 +562,30 @@ checks =
                               , Rq.MakeEditable ) ]
       in V.outline (Rf.heldDrawn b1) == languageEditableAsked
          && V.outline (Rf.heldDrawn (refreshed b1 [])) == languageEditableAsked )
+  , ( "the walk through mirrors roots the user's new follower under the user's note, and draws the way down"
+    , runIn mirrorsStraddle Df.roots == [Gnode "x"]
+        && sort (runIn mirrorsStraddle Df.extended) == map Gnode ["x", "xf", "y", "yf"]
+        && V.outline (runIn mirrorsStraddle (Df.roots >>= V.draw Df.diffView [] 20))
+           == [ "x"
+              , "  [the way to a change, through its mirrors]"
+              , "    xf"
+              , "      y (claims)"
+              , "        [the way to a change, through its mirrors]"
+              , "          yf ∃+"
+              , "            [its follows changed]"
+              , "              y ~+ (wp)"
+              , "                xf (wp)"
+              , "        [its follows changed]"
+              , "          yf ∃+ ~+ (wp)" ] )
+  , ( "a root drawn under another root is dropped"
+    , runIn (retitled diamond ["m", "a"]) (Df.forestOf Df.AllChanges >>= pure . Df.rootsFound) == map Gnode ["m", "p"]
+        && runIn (retitled diamond ["m", "a"]) Df.roots == [Gnode "p"] )
+  , ( "of two roots on a cycle, one is kept; a root a buffer already stands on is kept first"
+    , runIn (retitled cycleOfTwo ["c1", "c2"]) Df.roots == [Gnode "c2"]
+        && runIn (retitled cycleOfTwo ["c1", "c2"]) (Df.rootsKeeping [Gnode "c1"] Df.AllChanges) == [Gnode "c1"] )
+  , ( "a ring of the user's followers hangs under one root, its least"
+    , runIn (retitled ringOfTwo ["f1"]) Df.roots == [Gnode "f1"]
+        && runIn (retitled ringOfTwo ["f2"]) Df.roots == [Gnode "f1"] )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"
