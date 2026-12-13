@@ -3,6 +3,7 @@
 module Main (main) where
 
 import Control.Monad (unless)
+import Data.List (isInfixOf, isPrefixOf)
 import Data.Maybe (fromMaybe)
 import qualified Data.Map as Map
 import System.Exit (exitFailure)
@@ -66,6 +67,85 @@ nowWorld = (world (
   , ("4", blankNote "four" "pub")
   , ("5", blankNote "five" "pub") ] ++ unchangedBelow2)
   ["pub"] []) { changedFiles = ["1", "2", "3", "5"] }
+
+-- | At HEAD: r contains a, b, h and q; a's body is "one", "two"; s, a
+-- root of its own, contains c then d.
+movesHead :: World
+movesHead = world
+  [ ("r", (blankNote "r" "pub") { recContains = ["a", "b", "h", "q"] })
+  , ("a", (blankNote "a" "pub") { recBody = Just "one\ntwo" })
+  , ("b", blankNote "b" "pub")
+  , ("h", blankNote "h" "pub")
+  , ("q", blankNote "q" "pub")
+  , ("s", (blankNote "s" "pub") { recContains = ["c", "d"] })
+  , ("c", blankNote "c" "pub")
+  , ("d", blankNote "d" "pub") ]
+  ["pub", "priv"] []
+
+-- | Now: a acquired q, and its body's second line is "three"; r
+-- records b in priv; h moved home to priv; s holds d before c.
+movesNow :: World
+movesNow = (world
+  [ ("r", (blankNote "r" "pub") { recContains = ["a", "b", "h"], recRelRepos = [("b", "priv")] })
+  , ("a", (blankNote "a" "pub") { recBody = Just "one\nthree", recExtraIds = ["q"] })
+  , ("b", blankNote "b" "pub")
+  , ("h", blankNote "h" "priv")
+  , ("s", (blankNote "s" "pub") { recContains = ["d", "c"] })
+  , ("c", blankNote "c" "pub")
+  , ("d", blankNote "d" "pub") ]
+  ["pub", "priv"] []) { changedFiles = ["r", "a", "h", "s", "q"] }
+
+-- | The two, as a straddle.
+movesStraddle :: Graph -> World
+movesStraddle g = if g == AtHead then movesHead else movesNow
+
+-- | A buffer of the moves worlds: its roots, and what it draws.
+bufferOf :: Df.Buffer -> ([Gnode], [String])
+bufferOf b = runIn movesStraddle $ do
+  rs <- Df.rootsIn b
+  drawn <- V.draw (Df.diffViewOf b) [] 20 rs
+  pure (rs, V.outline drawn)
+
+-- | What the buffer of all changes draws in the moves worlds: a's body
+-- diff and the ghost it acquired; b's membership, moved; h's home,
+-- moved; q's ghost, naming its acquirer; and s's reorder, its
+-- unchanged members write-protected in the new order.
+allMovesDrawn :: [String]
+allMovesDrawn =
+  [ "r"
+  , "  a Δ (claims)"
+  , "    [old title and body]"
+  , "      \"a\""
+  , "      \"one\ntwo\""
+  , "      [body diff]"
+  , "        \"  one\""
+  , "        \"- two\""
+  , "        \"+ three\""
+  , "    [it acquired]"
+  , "      q ∃- ~+ (wp)"
+  , "  b (wp) (claims)"
+  , "    [its membership moved]"
+  , "      \"from pub to priv\""
+  , "  h Δ (claims)"
+  , "    [its home moved]"
+  , "      \"-pub +priv\""
+  , "  q ∃- ~- (wp)"
+  , "    [it was acquired by]"
+  , "      a Δ ~+ (wp)"
+  , "s"
+  , "  [its other changes]"
+  , "    \"its content was reordered:\""
+  , "    \"- c\""
+  , "    \"  d\""
+  , "    \"+ c\""
+  , "  d (wp) (claims)"
+  , "  c (wp) (claims)" ]
+
+-- | The notes a drawing makes editable: the note lines without "(wp)".
+editableIn :: [String] -> [String]
+editableIn o = [ takeWhile (/= ' ') (dropWhile (== ' ') l) | l <- o
+               , not ("(wp)" `isInfixOf` l), not ("[" `isPrefixOf` dropWhile (== ' ') l)
+               , not ("\"" `isPrefixOf` dropWhile (== ' ') l) ]
 
 -- | 6, under 2, contains 7, in both graphs.
 unchangedBelow2 :: [(Gnid, NoteRecord)]
@@ -362,6 +442,22 @@ checks =
     , let allOf = runIn straddling (concat <$> (Df.changed >>= traverse Df.leavesOf))
       in runIn straddling (Df.unprocessedRoots allOf) == []
          && runIn straddling (Df.unprocessedRoots []) == [Gnode "1"] )
+  , ( "the diff view's buffer of all changes: a body diff, a merge, both moves, a reorder"
+    , bufferOf Df.AllChanges == ([Gnode "r", Gnode "s"], allMovesDrawn) )
+  , ( "the other three buffers: each its own roots, and only its own changes editable"
+    , let (mr, mo) = bufferOf Df.Merges
+          (sr, so) = bufferOf Df.SkgrepoChanges
+          (orr, oo) = bufferOf Df.OrderOnly
+      in mr == [Gnode "r"] && editableIn mo == ["r", "a"]
+         && sr == [Gnode "r"] && editableIn so == ["r", "h"]
+         && orr == [Gnode "s"] && oo == drop 20 allMovesDrawn )
+  , ( "the diff view's leaves: one for each change a note's file records"
+    , runIn movesStraddle (traverse (Df.leavesOf . Gnode) ["r", "a", "h", "s", "q"])
+        == [ [ Df.Member (Gnode "r") Contains (Gnode "q"), Df.RelRepoMove (Gnode "r") (Gnode "b") ]
+           , [ Df.Text (Gnode "a"), Df.IdList (Gnode "a") ]
+           , [ Df.HomeMove (Gnode "h") ]
+           , [ Df.OtherChanges (Gnode "s") ]
+           , [ Df.Existence (Gnode "q") ] ] )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

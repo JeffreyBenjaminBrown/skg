@@ -21,6 +21,7 @@ import Data.Functor.Identity (Identity (..))
 import qualified Data.Map as Map
 import Data.Char (toLower)
 import Data.List (elemIndex, isInfixOf)
+import Data.Maybe (fromMaybe)
 import Skg.Core.Graph
 import Skg.Core.Query
 
@@ -35,11 +36,14 @@ data NoteRecord = NoteRecord
   , recFlags :: [String]
   , recSections :: [Section]
     -- ^ Its files besides the home's, illegal ones included.
+  , recRelRepos :: [(Gnid, String)]
+    -- ^ The members whose membership it records in a skgrepo other than
+    -- its home, and that skgrepo.
   }
 
 -- | A note titled T, homed in R, related to nothing.
 blankNote :: String -> String -> NoteRecord
-blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] [] []
+blankNote t r = NoteRecord t Nothing r [] [] [] [] [] [] [] [] []
 
 -- | One version of the graph, with the configuration.
 data World = World
@@ -63,7 +67,7 @@ answerIn w q = case q of
   Related r Out n -> map Gnode (filter known (outOf r (recordOf n)))
   Related r In n -> [ Gnode g | (g, rec) <- Map.toList (notes w), gnid n `elem` outOf r (Just rec) ]
   Memberships n ->
-    [ Membership n r m (Skgrepo (maybe "" recHome (recordOf n)))
+    [ Membership n r m (Skgrepo (maybe "" (\rec -> fromMaybe (recHome rec) (lookup m (recRelRepos rec))) (recordOf n)))
     | r <- [Contains, Follows, Hides], m <- outOf r (recordOf n) ]
   Exists g -> isJust' (resolveIn g)
   Resolve g -> Gnode <$> resolveIn g

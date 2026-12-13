@@ -176,7 +176,9 @@ data Change
   | AttributionStripped Gnode
   | Rerecorded Gnode List Gnid Skgrepo
     -- ^ the note's record of that member in its list of that kind, now kept in this skgrepo
-  | RestoredNode Gnode          -- ^ a deleted note, back as HEAD had it
+  | RestoredNode Gnode
+    -- ^ a deleted note, back as HEAD had it, with every membership in
+    -- it HEAD recorded, at its index there, whose recorder still exists
   | RestoredMember Gnode List Gnid
     -- ^ that member, back in the note's list of that kind, where HEAD had it
   deriving (Eq, Show)

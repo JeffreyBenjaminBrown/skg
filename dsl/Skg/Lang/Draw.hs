@@ -421,7 +421,7 @@ partChildren v requests ctx p
         >>= traverse (\(m, ts) -> noteChild ctx (claims p) False (Just r) (depthLimit p) ts
                                    <$> standing v requests ctx False True m)
       Values f -> map (\t -> Child (ValueLine t (claims p)) (valueContext t) False Nothing)
-                      <$> maybe (pure []) f (nearestAncestorGnode (sited ctx))
+                      <$> f (sited ctx)
       AFolder d -> pure [ Child (FolderLine (whichFolder d)) (folderContext d) False Nothing ]
     valueContext t = ctx { sited = SitedVnode (ValueVnode t) (Just (sited ctx)) }
     folderSited d = SitedVnode (FolderVnode (whichFolder d)) (Just (sited ctx))

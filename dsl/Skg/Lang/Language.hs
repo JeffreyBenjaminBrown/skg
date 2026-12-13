@@ -197,6 +197,7 @@ module Skg.Lang.Language
   , chainOf
     -- * Values: what is not a note
   , values
+  , valuesAt
   , aliases
   , ids
   , flags
@@ -356,7 +357,7 @@ data Draws
   = Notes Rel              -- ^ the notes a 'Rel' reaches, each a headline
   | Chain Rel              -- ^ the same, each holding what the 'Rel' reaches from it, and so on ('chainOf')
   | AFolder FolderDef      -- ^ a folder
-  | Values (Gnode -> Q [String])  -- ^ text that is no note, such as aliases
+  | Values (SitedVnode -> Q [String])  -- ^ text that is no note, such as aliases
 
 -- | When a part is drawn.
 data Appears
@@ -649,9 +650,15 @@ chainOf r = part (Chain (relOf r))
 -- Values
 --
 
--- | Text that is no note, one headline each.
+-- | Text that is no note, one headline each: F of the note it stands
+-- under.
 values :: (Gnode -> Q [String]) -> Part
-values f = part (Values f)
+values f = valuesAt (maybe (pure []) f . nearestAncestorGnode)
+
+-- | Text that is no note, one headline each: F of the headline it
+-- stands under, which sees where that headline stands.
+valuesAt :: (SitedVnode -> Q [String]) -> Part
+valuesAt f = part (Values f)
 
 -- | The note's aliases.
 aliases :: Listed r => r
