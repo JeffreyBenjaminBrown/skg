@@ -29,8 +29,8 @@
 -- Left out so far: the illegal-edit folder (what a hand-written file
 -- in one of the user's skgrepos says of another's note, which is no
 -- part of that note; the graph's questions have no word for it yet:
--- docs/telescopes.org, "Illegal edits"), the diff view, a
--- write-protected note's content on request, mirror substitution, and
+-- docs/telescopes.org, "Illegal edits"), the diff view, mirror
+-- substitution, and
 -- the counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
 module Skg.Lang.Content

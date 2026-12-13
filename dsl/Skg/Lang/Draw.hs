@@ -8,7 +8,11 @@
 -- together. It picks each headline's sentence, the most specific that
 -- fits. It decides which notes are editable, as the view's 'Editing'
 -- rule says, and spends the node limit on them, nearest the roots
--- first. The limit is the caller's: a view cannot set it.
+-- first. The limit is the caller's: a view cannot set it. And it
+-- honors the requests made at headlines ('Skg.Lang.Request'): a folder
+-- asked for is drawn there, and an occurrence asked to be editable is
+-- the note's one editable occurrence, drawn as deep as its content
+-- goes, whatever the node limit and depth limits say.
 --
 -- A fresh draw only: refreshing a buffer the user has edited, keeping
 -- its folds, focus and vnids, is still to come.
@@ -16,7 +20,6 @@ module Skg.Lang.Draw
   ( Drawn (..)
   , descendants
   , Line (..)
-  , Requests
   , draw
   , outline
   ) where
@@ -29,6 +32,7 @@ import qualified Data.Set as Set
 import Skg.Core.Graph (Gnode (..), Q)
 import qualified Skg.Core.Graph as G
 import Skg.Lang.Language
+import Skg.Lang.Request
 
 -- | Whether a note's headline may be edited.
 type Editability = Bool
@@ -50,10 +54,6 @@ data Drawn = Drawn Line [Drawn]
 descendants :: Int -> Drawn -> [Drawn]
 descendants 0 d = [d]
 descendants n (Drawn _ kids) = concatMap (descendants (n - 1)) kids
-
--- | What the user asked for under which note: its gnid, and the folder
--- asked for ('onRequest').
-type Requests = [(G.Gnid, Folder)]
 
 -- | The drawn view as indented text, two spaces a level: for the tests.
 outline :: [Drawn] -> [String]
@@ -155,28 +155,46 @@ data Child = Child
   , drawnWhole    :: Maybe Drawn
   }
 
+-- | Whether the occurrence at V was asked to be editable.
+askedEditable :: Requests -> SitedVnode -> Bool
+askedEditable requests v = MakeEditable `elem` askedAt requests v
+
+-- | The notes some occurrence of which was asked to be editable: each
+-- is editable there and nowhere else.
+pinned :: Requests -> Set.Set Gnode
+pinned requests = Set.fromList
+  [ g | (path, MakeEditable) <- requests, GnodeVnode g <- take 1 (reverse path) ]
+
 -- | Number one child; decide whether it is editable (spending the
--- budget); queue it to grow. The triple: the drawing so far, the
--- numbers placed under the current headline, and the next level's
--- seeds.
-placeChild :: Editing -> (State, [Int], [Seed]) -> Child -> (State, [Int], [Seed])
-placeChild rule (s, placed, next) c = case drawnWhole c of
+-- budget, unless it was asked for); queue it to grow. The triple: the
+-- drawing so far, the numbers placed under the current headline, and
+-- the next level's seeds.
+placeChild :: Editing -> Requests -> (State, [Int], [Seed]) -> Child -> (State, [Int], [Seed])
+placeChild rule requests (s, placed, next) c = case drawnWhole c of
   Just whole ->
     (s { nextId = i + 1, prebuilt = Map.insert i whole (prebuilt s) }, i : placed, next)
   Nothing ->
     let (line, editable, s') = decide (childLine c)
-        ctx = (childContext c) { isEditable = case line of
-                                   NoteLine {} -> editable
-                                   _ -> isEditable (childContext c) }
+        ctx0 = childContext c
+        ctx = ctx0 { isEditable = case line of
+                       NoteLine {} -> editable
+                       _ -> isEditable ctx0
+                   , depthLeft = if asked then Nothing else depthLeft ctx0 }
     in (s' { nextId = i + 1 }, i : placed, Seed i line ctx : next)
   where
     i = nextId s
-    decide line@(NoteLine n _ claimsIt)
+    asked = case (rule, childLine c) of
+      (OneOccurrencePerNote, NoteLine {}) -> askedEditable requests (sited (childContext c))
+      _ -> False
+    decide (NoteLine n _ claimsIt)
+      | asked =
+          ( NoteLine n True claimsIt, True
+          , s { editableNotes = Set.insert n (editableNotes s) } )
       | wantsEditable c, OneOccurrencePerNote <- rule
-      , budget s > 0, not (Set.member n (editableNotes s)) =
+      , budget s > 0, not (Set.member n (editableNotes s))
+      , not (Set.member n (pinned requests)) =
           ( NoteLine n True claimsIt, True
           , s { budget = budget s - 1, editableNotes = Set.insert n (editableNotes s) } )
-      | otherwise = (line, False, s)
     decide line = (line, False, s)
 
 -- | The headline numbered I, with everything that grew under it.
@@ -246,8 +264,7 @@ partChildren v requests ctx p
       Always -> drawnHere
       OnRequest
         | AFolder d <- draws p
-        , Just g <- nearestAncestorGnode (sited ctx)
-        , (G.gnid g, whichFolder d) `elem` requests -> drawnHere
+        , ShowFolder (whichFolder d) `elem` askedAt requests (sited ctx) -> drawnHere
         | otherwise -> pure []
       Whenever test -> test (sited ctx) >>= \ok -> if ok then drawnHere else pure []
       UnlessEmpty -> drawnHere >>= nonEmpty
@@ -284,21 +301,25 @@ grow v requests seeds st = do
   grow v requests (reverse next) st'
   where
     place (s, next) (seed, kids) =
-      let (s', placed, seeds') = foldl' (placeChild (editingRule v)) (s, [], next) kids
+      let (s', placed, seeds') = foldl' (placeChild (editingRule v) requests) (s, [], next) kids
       in (s' { lines' = Map.insert (seedId seed) (seedLine seed, reverse placed) (lines' s') }, seeds')
 
--- | The view V drawn from ROOTS, with the parts REQUESTS asks for, at
--- most LIMIT notes made editable beyond the roots. The roots are
--- editable unless the view makes nothing editable (a search's).
+-- | The view V drawn from ROOTS, honoring REQUESTS, at most LIMIT
+-- notes made editable beyond the roots and what was asked to be. A
+-- root is editable unless the view makes nothing editable (a
+-- search's), or its note was asked to be editable somewhere else.
 draw :: View -> Requests -> Int -> [Gnode] -> Q [Drawn]
 draw v requests limit roots = do
   table <- grow v requests firstSeeds start
   pure [ build table i | (i, _) <- zip [0 ..] roots ]
   where
-    rootsEditable = case editingRule v of
+    editing' = case editingRule v of
       NothingEditable -> False
       OneOccurrencePerNote -> True
-    firstSeeds = [ Seed i (NoteLine r rootsEditable False) (rootContext rootsEditable r)
+    rootEditable r = editing'
+      && (not (Set.member r (pinned requests)) || askedEditable requests (rootShowing r))
+    firstSeeds = [ Seed i (NoteLine r (rootEditable r) False) (rootContext (rootEditable r) r)
                  | (i, r) <- zip [0 ..] roots ]
     start = State { nextId = length roots, budget = limit
-                  , editableNotes = if rootsEditable then Set.fromList roots else Set.empty, lines' = Map.empty, prebuilt = Map.empty }
+                  , editableNotes = Set.fromList (filter rootEditable roots)
+                  , lines' = Map.empty, prebuilt = Map.empty }

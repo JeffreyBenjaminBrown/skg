@@ -63,6 +63,7 @@ does not, and is written where it happens (=followedWhenCut=).
 |-----------------------------+--------------------------------------------------------------------------|
 | [[file:Skg/Lang/Language.hs]]   | the words, defined bottom-up: from where a headline stands to views      |
 | [[file:Skg/Lang/Ask.hs]]        | what a command asks first, in the minibuffer                             |
+| [[file:Skg/Lang/Request.hs]]    | what a user can ask of a headline, and how a request names it            |
 | [[file:Skg/Lang/Draw.hs]]       | the engine that draws a view, for the checks                             |
 | [[file:Skg/Lang/Save.hs]]       | the save's one rule; a headline's own text; requests; policy             |
 | [[file:Skg/Lang/Refresh.hs]]    | what a refresh keeps of the buffer, and what goes                        |

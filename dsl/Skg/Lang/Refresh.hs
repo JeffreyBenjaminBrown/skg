@@ -28,8 +28,9 @@ module Skg.Lang.Refresh
   , asked
   ) where
 
-import Skg.Core.Graph (Gnode (..))
-import Skg.Lang.Draw (Drawn (..), Line (..), Requests)
+import Skg.Lang.Draw (Drawn (..), Line (..))
+import Skg.Lang.Language (Vnode (..))
+import Skg.Lang.Request (Path, Request (..), Requests)
 
 -- | What a refresh keeps of the buffer.
 data Kept
@@ -71,12 +72,16 @@ goes :: [Gone]
 goes = [minBound .. maxBound]
 
 -- | What a buffer asks the next drawing for: each folder it shows,
--- as a request for that part of its note. (An occurrence made
--- editable asks too; a drawing carries that in its 'NoteLine'.)
+-- as a request for that folder at the headline it stands under. (The
+-- buffer's other requests, an occurrence made editable or a subtree
+-- seen from another skgrepo, are marks on its headlines, which the
+-- client sends with them.)
 asked :: [Drawn] -> Requests
-asked = concatMap (go Nothing)
+asked = concatMap (go [])
   where
+    go :: Path -> Drawn -> Requests
     go above (Drawn line kids) = case line of
-      NoteLine (Gnode g) _ _ -> concatMap (go (Just g)) kids
-      FolderLine f -> [ (g, f) | Just g <- [above] ] ++ concatMap (go above) kids
+      NoteLine g _ _ -> concatMap (go (above ++ [GnodeVnode g])) kids
+      FolderLine f -> [ (above, ShowFolder f) | not (null above) ]
+                      ++ concatMap (go (above ++ [FolderVnode f])) kids
       ValueLine _ _ -> []

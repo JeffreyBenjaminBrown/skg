@@ -14,6 +14,7 @@ import qualified Skg.Lang.Ask as A
 import Skg.Lang.Content (ContentFolder (..), contentView)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
+import qualified Skg.Lang.Request as Rq
 import Skg.Lang.MyFolders (MyFolder (..), myView)
 import qualified Skg.Lang.SaveMayNot as R
 import qualified Skg.Lang.Save as LS
@@ -62,6 +63,10 @@ loop = world
   , ("2", (blankNote "two" "pub") { recContains = ["1"] }) ]
   ["pub"] []
 
+-- | The headline reached from the root through these notes.
+at :: [Gnid] -> Rq.Path
+at = map (L.GnodeVnode . Gnode)
+
 -- | What a command makes of ANSWERS, given in order; nothing is so.
 answering :: [String] -> A.Ask a -> a
 answering _ (A.Done a) = a
@@ -86,7 +91,7 @@ brokenGraphRules w =
 -- | The content view of the view language ('Skg.Lang.Content', with
 -- 'Skg.Lang.MyFolders'), drawn from 1 in 'viewWorld', asking for
 -- REQUESTS.
-viewOutline :: V.Requests -> [String]
+viewOutline :: Rq.Requests -> [String]
 viewOutline requests =
   V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Gnode "1"]))
 
@@ -94,7 +99,7 @@ viewOutline requests =
 searchOutline :: S.Search -> Maybe Gnode -> [String]
 searchOutline s point = runIn (const viewWorld) $ do
   (roots, parts) <- S.answer s point
-  V.outline <$> V.draw S.searchView [ (gnid n, p) | (n, p) <- parts ] 20 roots
+  V.outline <$> V.draw S.searchView parts 20 roots
 
 -- | What a search for "four" draws in 'viewWorld': 4, with its
 -- containers, each with its own, up to the root.
@@ -128,8 +133,9 @@ languageDrawn =
   , "      8 (claims)"
   , "        9 (claims)" ]
 
--- | The same, asked for 2's mirrored content, 4's containers (each
--- with its chain, up to the root) and 1's unacknowledged notes: only
+-- | The same, asked for 2's mirrored content, the containers of 4
+-- where it stands under 2 (each with its chain, up to the root; the
+-- request is made at that occurrence, so 4 under 3 shows none) and 1's unacknowledged notes: only
 -- 9, whose one container is another's, drawn where it sits.
 languageAsked :: [String]
 languageAsked =
@@ -152,11 +158,6 @@ languageAsked =
   , "          1 (wp)"
   , "  3 (claims)"
   , "    4 (wp) (claims)"
-  , "      [containers]"
-  , "        2 (wp)"
-  , "          1 (wp)"
-  , "        3 (wp)"
-  , "          1 (wp)"
   , "    7 (claims)"
   , "      8 (claims)"
   , "        9 (claims)"
@@ -166,14 +167,41 @@ languageAsked =
   , "        8 (wp)"
   , "          9 (wp)" ]
 
+-- | What the content view shows when 7, where it stands kept elsewhere
+-- under the flock's member 5, is asked to be editable: it is editable
+-- there, and its content is drawn past the member's depth limit; its
+-- occurrence under 3, editable by default, is write-protected.
+languageEditableAsked :: [String]
+languageEditableAsked =
+  [ "1"
+  , "  2 (claims)"
+  , "    [flock]"
+  , "      5 (wp)"
+  , "        [kept elsewhere]"
+  , "          7"
+  , "            8 (claims)"
+  , "              9 (claims)"
+  , "        6 (wp) (claims)"
+  , "    4 (claims)"
+  , "  3 (claims)"
+  , "    4 (wp) (claims)"
+  , "    7 (wp) (claims)" ]
+
 -- | Each check: what it shows, and whether it holds.
 checks :: [(String, Bool)]
 checks =
   [ ( "the content view, drawn afresh, nothing asked for"
     , viewOutline [] == languageDrawn )
   , ( "folders asked for, and a user's folder in context"
-    , viewOutline [ ("2", L.Folder MirroredContent), ("4", L.Folder ContainersFolder), ("1", L.Folder Unacknowledged) ]
+    , viewOutline [ (at ["1", "2"], Rq.ShowFolder (L.Folder MirroredContent))
+                  , (at ["1", "2", "4"], Rq.ShowFolder (L.Folder ContainersFolder))
+                  , (at ["1"], Rq.ShowFolder (L.Folder Unacknowledged)) ]
         == languageAsked )
+  , ( "an occurrence asked to be editable is the note's one editable occurrence, drawn whole"
+    , viewOutline [ ( at ["1", "2"] ++ [ L.FolderVnode (L.Folder Flock), L.GnodeVnode (Gnode "5")
+                                       , L.FolderVnode (L.Folder KeptElsewhere), L.GnodeVnode (Gnode "7") ]
+                    , Rq.MakeEditable ) ]
+        == languageEditableAsked )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

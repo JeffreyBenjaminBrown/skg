@@ -51,6 +51,7 @@ module Skg.Lang.Save
 import Skg.Core.Graph (Gnid, Gnode (..), Skgrepo)
 import Skg.Lang.Draw (Drawn (..), Line (..), descendants)
 import Skg.Lang.Language (Folder, List (..), titleOf)
+import Skg.Lang.Request (Request (..))
 
 --
 -- The rule
@@ -140,17 +141,6 @@ data Is
   | AValue              -- ^ text that is no note, such as an alias
   deriving (Eq, Show)
 
--- | What the user can ask of a note, on its headline.
-data Request
-  = Delete
-  | Merge Gnode             -- ^ this note acquires that one
-  | Flag String Bool
-  | StripAttribution
-  | RecordIn Skgrepo        -- ^ record its membership in its parent's list here
-  | MakeEditable            -- ^ a view request: draw this occurrence editable
-  | ShowFolder Folder       -- ^ a view request: draw this folder ('onRequest')
-  deriving (Eq, Show)
-
 -- | A vnode as the user leaves it in the buffer, before the save.
 data Headline = Headline
   { is        :: Is
@@ -193,8 +183,9 @@ ownText n h
       ANote _ -> [Retitled n (titleText h), Rebodied n (bodyText h)]
       _ -> []
 
--- | What a request asks the save for. View requests ask it for
--- nothing: they ask the next drawing ('Skg.Lang.Refresh').
+-- | What a request asks the save for. Requests of the drawing ask it
+-- for nothing ('Skg.Lang.Request.asks'). ('RecordIn' changes which
+-- skgrepo records a membership, which 'Change' does not yet say.)
 meaning :: Gnode -> Request -> [Change]
 meaning n r = case r of
   Delete -> [Deleted n]
@@ -204,6 +195,7 @@ meaning n r = case r of
   RecordIn _ -> []
   MakeEditable -> []
   ShowFolder _ -> []
+  SeeFrom _ -> []
 
 --
 -- Policy

@@ -15,6 +15,7 @@ library
     Skg.Core.Graph
     Skg.Core.Memory
     Skg.Lang.Language
+    Skg.Lang.Request
     Skg.Lang.Ask
     Skg.Lang.Draw
     Skg.Lang.Save

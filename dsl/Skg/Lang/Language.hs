@@ -64,9 +64,10 @@
 --   says, read from whichever ancestors it names ('fromAncestor').
 -- * How deep 'toDepth' counts: notes only; folders take no level.
 -- * That a chain ('chainOf') never draws a note under itself.
--- * How a request is matched: by the note's gnid and the folder
---   ('Folder'), so it holds at every occurrence of the note. Only a
---   folder can be asked for ('onRequest').
+-- * How a request names its headline: by the path to it from its root
+--   ('Skg.Lang.Request.Path'), so it holds at that occurrence of the
+--   note and no other. Only a folder can be asked for ('onRequest');
+--   the other requests are the engine's ('Skg.Lang.Request').
 -- * How 'unlessEmpty' decides a folder is empty: by working out what
 --   it would hold, one level down.
 -- * That a user's folder ('userFolder') is drawn whole by its shape:
