@@ -339,7 +339,7 @@ viewRequests t obj =
   where
     shown q = case q of
       ShowFolder (Folder f) -> case cast f of
-        Just (WireFolder x) -> ["req:folder:" ++ x]
+        Just (MetadataFolder x) -> ["req:folder:" ++ x]
         Just FlagsFolder -> ["req:flags"]
         Nothing -> []
       MakeEditable -> ["req:editable"]

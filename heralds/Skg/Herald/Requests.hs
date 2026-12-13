@@ -5,7 +5,7 @@
 -- the requests the heralds know and the requests the language knows
 -- are one list.
 module Skg.Herald.Requests
-  ( WireFolder (..)
+  ( MetadataFolder (..)
   , editRequestsIn
   , viewRequestsIn
   ) where
@@ -17,13 +17,13 @@ import Skg.Lang.Request (Request (..))
 
 -- | A folder a view request names, as the metadata names it: by its
 -- wire name, or the flags folder, which has a request of its own.
-data WireFolder = WireFolder String | FlagsFolder
+data MetadataFolder = MetadataFolder String | FlagsFolder
   deriving (Eq, Show)
 
-instance IsFolder WireFolder where
-  folderTitle :: WireFolder -> String
+instance IsFolder MetadataFolder where
+  folderTitle :: MetadataFolder -> String
   folderTitle f = case f of
-    WireFolder name -> name
+    MetadataFolder name -> name
     FlagsFolder -> "flags"
 
 -- | The edit requests an '(editRequest ...)' form holds, in the order
@@ -51,7 +51,7 @@ editRequestsIn r =
 -- the heralds show them.
 viewRequestsIn :: Sexp -> [Request]
 viewRequestsIn r =
-  [ ShowFolder (Folder (WireFolder (text x))) | f <- childrenLabeled "folder" r, x <- children f ]
+  [ ShowFolder (Folder (MetadataFolder (text x))) | f <- childrenLabeled "folder" r, x <- children f ]
   ++ [ ShowFolder (Folder FlagsFolder) | has "flags" ]
   ++ [ MakeEditable | has "editableView" ]
   ++ [ MakeWriteProtected | has "writeProtectedView" ]
