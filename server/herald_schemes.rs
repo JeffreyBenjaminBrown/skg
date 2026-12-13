@@ -41,6 +41,12 @@ pub const SCRIPT_ANSWER_TIMEOUT : Duration = Duration::from_secs (20);
 pub fn herald_library_dir () -> PathBuf {
   PathBuf::from ( env! ("CARGO_MANIFEST_DIR") ) . join ("heralds") }
 
+/// skg's language ('dsl/' in this server's source tree), which the
+/// library reads requests with ('heralds/Skg/Herald/Requests.hs'):
+/// every script is built with it on its search path too.
+pub fn language_dir () -> PathBuf {
+  PathBuf::from ( env! ("CARGO_MANIFEST_DIR") ) . join ("dsl") }
+
 /// The GHC that builds the script: '$SKG_GHC', or else 'ghc' on the PATH.
 fn ghc_program () -> String {
   std::env::var ("SKG_GHC") . unwrap_or_else ( |_| "ghc" . to_string () ) }
@@ -193,8 +199,8 @@ fn lock (
 ) -> MutexGuard<'_, ScriptState> {
   state . lock () . unwrap_or_else ( |poisoned| poisoned . into_inner () ) }
 
-/// Build SOURCE with GHC into BUILD_DIR, the library on its search
-/// path, beside SOURCE's own folder. GHC rebuilds only what changed.
+/// Build SOURCE with GHC into BUILD_DIR, the library and skg's
+/// language on its search path, beside SOURCE's own folder. GHC rebuilds only what changed.
 fn build (
   source    : &Path,
   build_dir : &Path,
@@ -209,8 +215,9 @@ fn build (
   dies_with_this_thread (&mut ghc);
   let output = ghc
     . arg ("-O1") . arg ("-v0")
-    . arg ( format! ( "-i{}:{}", source_dir . display (),
-                      herald_library_dir () . display () ))
+    . arg ( format! ( "-i{}:{}:{}", source_dir . display (),
+                      herald_library_dir () . display (),
+                      language_dir () . display () ))
     . arg ("-outputdir") . arg (&objects)
     . arg ("-o") . arg (&program)
     . arg (source)

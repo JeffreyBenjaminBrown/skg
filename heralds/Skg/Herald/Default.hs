@@ -20,7 +20,10 @@ module Skg.Herald.Default
   ) where
 
 import Data.Maybe (isJust, listToMaybe)
+import Data.Typeable (cast)
+import Skg.Core.Graph (Gnode (..), Skgrepo (..))
 import Skg.Herald.Relationships
+import Skg.Herald.Requests
 import Skg.Herald.Scheme
 import Skg.Herald.Sexp
 import Skg.Herald.Styled (Styled)
@@ -30,6 +33,8 @@ import Skg.Herald.Text
 import Skg.Herald.View
   (FolderChange (..), Viewnode, folderChange, kindOf, metadata,
    pendingDetachment, viewTables)
+import Skg.Lang.Language (Folder (..))
+import Skg.Lang.Request (Request (..))
 
 defaultScheme :: Scheme
 defaultScheme v = pure (defaultHerald v)
@@ -109,7 +114,7 @@ byKind t sexp obj k = case k of
     ++ viewRequests t obj ++ twoObjectChanges t obj ++ processedRequests t obj
   "ghost" ->
     abutting t "writeProtected" "ghost" "☮" obj
-    ++ inEach "editRequest" (say t "restoreNode" "restoreNode" "request:restore node")
+    ++ inEach "editRequest" (\r -> concatMap (editRequestToks t) [ q | q@RestoreNode <- editRequestsIn r ])
     ++ viewRequests t obj ++ twoObjectChanges t obj ++ processedRequests t obj
   "unknown" -> gnidOnly "Reference to unknown node."
   "restricted" -> gnidOnly "restricted"
@@ -117,7 +122,7 @@ byKind t sexp obj k = case k of
   "alias" ->
     say t "alias" "alias" "alias" obj
     ++ inEach "skgRepos" (relRepos t "relRepo" "~")
-    ++ inEach "editRequest" (relRepos t "editRequest_relRepo" "request:~")
+    ++ inEach "editRequest" recordedIn
     ++ detach ++ oneObjectChange "+" "-"
   "id" -> say t "id" "id" "ID" obj ++ detach ++ oneObjectChange "+" "-"
   "flag" ->
@@ -160,7 +165,7 @@ byKind t sexp obj k = case k of
       say t k k text' obj
       ++ inEach "skgRepos" (relRepos t "relRepo" "~")
       ++ detach
-      ++ inEach "editRequest" (relRepos t "editRequest_relRepo" "request:~")
+      ++ inEach "editRequest" recordedIn
       ++ oneObjectChanges t obj "~+" "~-" ++ processedRequests t obj
     -- '(view ...)': B for an omitted body, where the relationship
     -- heralds go, ⟳ for a cycle.
@@ -180,15 +185,21 @@ byKind t sexp obj k = case k of
       | e <- childrenLabeled "echoed" view ]
     values' o key l prefix =
       concat [ [tok t key (prefix ++ x) | x <- valuesOf f] | f <- childrenLabeled l o ]
-    nodeRequests r =
-      say t "delete" "delete" "request:delete" r
-      ++ values' r "merge" "merge" "request:merge:"
-      ++ say t "restoreRel" "restoreRel" "request:restore membership" r
-      ++ say t "stripAttribution" "stripAttribution" "request:strip attribution" r
-      ++ relRepos t "editRequest_relRepo" "request:~" r
-      ++ concat [ say t "editRequest_flag" "true" "request:no search matching" f
-                  ++ say t "editRequest_flag" "false" "request:search matching" f
-                | f <- childrenLabeled "flag" r ]
+    nodeRequests r = concatMap (editRequestToks t) (filter (/= RestoreNode) (editRequestsIn r))
+    recordedIn r = concatMap (editRequestToks t) [ q | q@(RecordIn _) <- editRequestsIn r ]
+
+-- | What an edit request shows.
+editRequestToks :: Tables -> Request -> [Tok]
+editRequestToks t r = case r of
+  Delete -> [ tok t "delete" "request:delete" ]
+  Merge (Gnode x) -> [ tok t "merge" ("request:merge:" ++ x) ]
+  RestoreMembership -> [ tok t "restoreRel" "request:restore membership" ]
+  StripAttribution -> [ tok t "stripAttribution" "request:strip attribution" ]
+  RecordIn (Skgrepo x) -> [ tok t "editRequest_relRepo" ("request:~" ++ x) ]
+  Flag _ True -> [ tok t "editRequest_flag" "request:no search matching" ]
+  Flag _ False -> [ tok t "editRequest_flag" "request:search matching" ]
+  RestoreNode -> [ tok t "restoreNode" "request:restore node" ]
+  _ -> []
 
 -- | The words of each folder, each (STYLE KEY, TEXT).
 folderWords :: [(String, [(String, String)])]
@@ -323,13 +334,18 @@ processedRequests t obj = concat
 
 -- | The view requests: "req:folder:NAME", "req:flags", "req:editable", ...
 viewRequests :: Tables -> Sexp -> [Tok]
-viewRequests t obj = concat
-  [ concat [ [tok t "viewRequests" ("req:folder:" ++ x) | x <- valuesOf f] | f <- childrenLabeled "folder" r ]
-    ++ say t "viewRequests" "flags" "req:flags" r
-    ++ say t "viewRequests" "editableView" "req:editable" r
-    ++ say t "viewRequests" "writeProtectedView" "req:write-protected" r
-    ++ say t "viewRequests" "writeProtectedSubtreeView" "req:write-protected-subtree" r
-  | r <- childrenLabeled "viewRequests" obj ]
+viewRequests t obj =
+  [ tok t "viewRequests" w | r <- childrenLabeled "viewRequests" obj, q <- viewRequestsIn r, w <- shown q ]
+  where
+    shown q = case q of
+      ShowFolder (Folder f) -> case cast f of
+        Just (WireFolder x) -> ["req:folder:" ++ x]
+        Just FlagsFolder -> ["req:flags"]
+        Nothing -> []
+      MakeEditable -> ["req:editable"]
+      MakeWriteProtected -> ["req:write-protected"]
+      WriteProtectSubtree -> ["req:write-protected-subtree"]
+      _ -> []
 
 -- | The herald of a folder shown because a member's relationship
 -- changed: its ☮ when it is write-protected, its changed label, then ✓
