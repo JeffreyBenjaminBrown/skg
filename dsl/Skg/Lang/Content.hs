@@ -29,8 +29,7 @@
 -- Left out so far: the illegal-edit folder (what a hand-written file
 -- in one of the user's skgrepos says of another's note, which is no
 -- part of that note; the graph's questions have no word for it yet:
--- docs/telescopes.org, "Illegal edits"), the diff view,
--- the folder of mirrored content the user keeps elsewhere, a
+-- docs/telescopes.org, "Illegal edits"), the diff view, a
 -- write-protected note's content on request, mirror substitution, and
 -- the counts a headline's heralds show (said in the herald script,
 -- 'heralds/').
@@ -44,6 +43,7 @@ module Skg.Lang.Content
   , hiddenByIt
   , mirroredContent
   , hiddenMirrored
+  , mirroredKeptElsewhere
   , aliasFolder
   , idFolder
   , flagsFolder
@@ -74,7 +74,7 @@ import Skg.Lang.Language
 -- their own: 'Skg.Lang.MyFolders.MyFolder'.)
 data ContentFolder
   = Flock | HiddenOutside | KeptElsewhere | HiddenInIt | HiddenByIt
-  | MirroredContent | HiddenMirrored
+  | MirroredContent | HiddenMirrored | MirroredKeptElsewhere
   | AliasFolder | IdFolder | FlagsFolder
   | ContainersFolder | MentionersFolder | HidersFolder | HiddenFolder
   deriving (Eq, Show)
@@ -89,6 +89,7 @@ instance IsFolder ContentFolder where
     HiddenByIt -> "hidden by it"
     MirroredContent -> "mirrored content"
     HiddenMirrored -> "mirrored content it hides"
+    MirroredKeptElsewhere -> "mirrored content kept elsewhere"
     AliasFolder -> "aliases"
     IdFolder -> "ids"
     FlagsFolder -> "flags"
@@ -118,12 +119,17 @@ hiddenInIt          = folder HiddenInIt
 hiddenByIt :: Part
 hiddenByIt          = folder HiddenByIt
 -- | What the note's partners contain that the note neither contains
--- nor hides.
+-- nor hides, nor the user keeps elsewhere.
 mirroredContent :: Part
 mirroredContent     = folder MirroredContent
 -- | What the note hides of what its partners contain.
 hiddenMirrored :: Part
 hiddenMirrored      = folder HiddenMirrored
+-- | What the note's partners contain that the note neither contains
+-- nor hides, and that the user keeps in a note of their own: the
+-- mirrored content they have already put somewhere.
+mirroredKeptElsewhere :: Part
+mirroredKeptElsewhere = folder MirroredKeptElsewhere
 -- | The note's aliases.
 aliasFolder :: Part
 aliasFolder         = folder AliasFolder
@@ -224,7 +230,11 @@ contentView = view
 
   , mirroredContent ==>
       [ unlessEmpty hiddenMirrored
-      , content `ofEach` partners `minus` (content <> hidden) ]
+      , unlessEmpty mirroredKeptElsewhere
+      , content `ofEach` partners `minus` (content <> hidden) `dropping` keptElsewhere ]
+
+  , mirroredKeptElsewhere ==>
+      [ content `ofEach` partners `minus` (content <> hidden) `keeping` keptElsewhere ]
 
   , hiddenMirrored ==>
       [ members (hidden `within` content `ofEach` partners) ]
