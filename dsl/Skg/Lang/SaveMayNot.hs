@@ -201,6 +201,9 @@ bufferRules =
   [ refuse "A note is editable in two places."       $ eachNote (atMostOne editable)
   , refuse "A note's headlines disagree on deleting it." $ eachNote (agreeOn deleting)
   , refuse "A note asks twice to be made editable."  $ eachNote (atMostOne (asking (== MakeEditable)))
+  , refuse "A headline asks to be both editable and write-protected." $
+      eachHeadline (\h -> not (asking (== MakeEditable) h
+                               && asking (`elem` [MakeWriteProtected, WriteProtectSubtree]) h))
   , refuse "Only a note has a body."                 $ eachHeadline (\h -> isNote h || bodyText h == Nothing)
   , refuse "An editable note has no title."          $ eachHeadline (\h -> not (editable h) || deleting h || titleText h /= "")
   , refuse "A request stands where nothing is edited." $
@@ -215,6 +218,9 @@ bufferRules =
       Merge _ -> True
       Flag _ _ -> True
       StripAttribution -> True
+      RecordIn _ -> True
+      RestoreNode -> True
+      RestoreMembership -> True
       _ -> False
 
 -- | What the save, as a whole, must be.

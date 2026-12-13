@@ -325,6 +325,10 @@ checks =
                                        , L.FolderVnode (L.Folder KeptElsewhere), L.GnodeVnode (Gnode "7") ]
                     , Rq.MakeEditable ) ]
         == languageEditableAsked )
+  , ( "an occurrence asked to be write-protected is, and, drawn afresh, shows no content (so a subtree's request differs only in a refresh)"
+    , let protected = take 8 languageDrawn ++ ["  3 (wp) (claims)"]
+      in viewOutline [ (at ["1", "3"], Rq.MakeWriteProtected) ] == protected
+         && viewOutline [ (at ["1", "3"], Rq.WriteProtectSubtree) ] == protected )
   , ( "seen from their skgrepo at 2, their follower stands in 2's place"
     , viewOutline [ (at ["1", "2"], Rq.SeeFrom (Skgrepo "theirs")) ] == languageSeenFromTheirs )
   , ( "a perspective set at the root holds throughout its tree"

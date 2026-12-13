@@ -30,7 +30,7 @@ module Skg.Lang.Draw
   ) where
 
 import Control.Applicative ((<|>))
-import Data.List (inits, nub, sortOn)
+import Data.List (inits, isPrefixOf, nub, sortOn)
 import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import qualified Data.Map as Map
 import Data.Ord (Down (..))
@@ -277,6 +277,13 @@ data Child = Child
 askedEditable :: Requests -> SitedVnode -> Bool
 askedEditable requests v = MakeEditable `elem` askedAt requests v
 
+-- | Whether the occurrence at V was asked to be write-protected, or
+-- stands in a subtree that was.
+writeProtectedAt :: Requests -> SitedVnode -> Bool
+writeProtectedAt requests v =
+  MakeWriteProtected `elem` askedAt requests v
+  || or [ p `isPrefixOf` pathOf v | (p, WriteProtectSubtree) <- requests ]
+
 -- | The notes some occurrence of which was asked to be editable: each
 -- is editable there and nowhere else.
 pinned :: Requests -> Set.Set Gnode
@@ -305,6 +312,8 @@ placeChild rule requests (s, placed, next) c = case drawnWhole c of
       (OneOccurrencePerNote, NoteLine {}) -> askedEditable requests (sited (childContext c))
       _ -> False
     decide (NoteLine n _ claimsIt ip tags)
+      | writeProtectedAt requests (sited (childContext c)) =
+          (NoteLine n False claimsIt ip tags, False, s)
       | asked, NoteRemoved `notElem` tags =
           ( NoteLine n True claimsIt ip tags, True
           , s { editableNotes = Set.insert n (editableNotes s) } )
@@ -454,6 +463,7 @@ draw v requests limit roots = do
   standings <- traverse (rootStanding v requests) roots
   tagss <- if overHead v then traverse noteTags roots else pure (map (const []) roots)
   let editableRoot st ts = rootEditable (standsAs st) && NoteRemoved `notElem` ts
+                           && not (writeProtectedAt requests (rootShowing (standsAs st)))
       firstSeeds =
         [ Seed i (NoteLine (standsAs st) (editableRoot st ts) False (inPlaceOf st) ts)
                (rootContext (editableRoot st ts) (seenFrom st) (standsAs st))

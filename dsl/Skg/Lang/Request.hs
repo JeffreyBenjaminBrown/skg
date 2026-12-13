@@ -11,13 +11,15 @@
 -- Requests come in two kinds, by whom they ask ('asks'):
 --
 -- * The drawing: draw a folder drawn only on request ('ShowFolder'),
---   make this occurrence editable ('MakeEditable'), see the subtree from
+--   make this occurrence editable ('MakeEditable') or write-protected
+--   ('MakeWriteProtected', 'WriteProtectSubtree'), see the subtree from
 --   another skgrepo ('SeeFrom'). The save changes nothing for these;
 --   the next drawing reads them ('Skg.Lang.Draw.draw',
 --   'Skg.Lang.Refresh.asked').
 -- * The save: delete the note, merge another into it, set a flag,
---   strip its attribution, record its membership in a skgrepo. Each is
---   a change to the graph ('Skg.Lang.Save.meaning').
+--   strip its attribution, record its membership in a skgrepo, restore
+--   what the diff view shows removed. Each is a change to the graph
+--   ('Skg.Lang.Save.meaning').
 --
 -- What this hides from whoever writes a view: how a client marks a
 -- request on a headline. What it shows them but does not let them
@@ -40,6 +42,8 @@ data Request
   -- Of the drawing:
   = ShowFolder Folder     -- ^ draw this folder here ('onRequest')
   | MakeEditable          -- ^ draw this occurrence editable, and its content as deep as it goes
+  | MakeWriteProtected    -- ^ draw this occurrence write-protected
+  | WriteProtectSubtree   -- ^ draw this occurrence, and everything under it, write-protected
   | SeeFrom Skgrepo       -- ^ draw this headline and what stands under it from this skgrepo's perspective
   -- Of the save:
   | Delete
@@ -47,6 +51,8 @@ data Request
   | Flag String Bool
   | StripAttribution
   | RecordIn Skgrepo      -- ^ record its membership in its parent's list here
+  | RestoreNode           -- ^ on a ghost: bring the deleted note back, as HEAD had it
+  | RestoreMembership     -- ^ on a member only HEAD's list held: put it back in the list
   deriving (Eq, Show)
 
 -- | Whom a request asks.
@@ -58,6 +64,8 @@ asks :: Request -> Asks
 asks r = case r of
   ShowFolder _ -> TheDrawing
   MakeEditable -> TheDrawing
+  MakeWriteProtected -> TheDrawing
+  WriteProtectSubtree -> TheDrawing
   SeeFrom _ -> TheDrawing
   _ -> TheSave
 

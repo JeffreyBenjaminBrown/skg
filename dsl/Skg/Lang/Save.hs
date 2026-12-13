@@ -174,6 +174,11 @@ data Change
   | Merged Gnode Gnode
   | Flagged Gnode String Bool
   | AttributionStripped Gnode
+  | Rerecorded Gnode List Gnid Skgrepo
+    -- ^ the note's record of that member in its list of that kind, now kept in this skgrepo
+  | RestoredNode Gnode          -- ^ a deleted note, back as HEAD had it
+  | RestoredMember Gnode List Gnid
+    -- ^ that member, back in the note's list of that kind, where HEAD had it
   deriving (Eq, Show)
 
 -- | What a headline says of its own note: if it is editable, its
@@ -186,17 +191,23 @@ ownText n h
       ANote _ -> [Retitled n (titleText h), Rebodied n (bodyText h)]
       _ -> []
 
--- | What a request asks the save for. Requests of the drawing ask it
--- for nothing ('Skg.Lang.Request.asks'). ('RecordIn' changes which
--- skgrepo records a membership, which 'Change' does not yet say.)
-meaning :: Gnode -> Request -> [Change]
-meaning n r = case r of
+-- | What a request made at note N's headline asks the save for, where
+-- ABOVE is the note N stands under and the list of it that the part
+-- drawing N writes, if any. Requests of the drawing ask it for nothing
+-- ('Skg.Lang.Request.asks'); so does a request about N's membership
+-- where N is a member of no list.
+meaning :: Maybe (Gnode, List) -> Gnode -> Request -> [Change]
+meaning above n r = case r of
   Delete -> [Deleted n]
   Merge m -> [Merged n m]
   Flag f b -> [Flagged n f b]
   StripAttribution -> [AttributionStripped n]
-  RecordIn _ -> []
+  RecordIn s -> [ Rerecorded p l (gnid n) s | Just (p, l) <- [above] ]
+  RestoreNode -> [RestoredNode n]
+  RestoreMembership -> [ RestoredMember p l (gnid n) | Just (p, l) <- [above] ]
   MakeEditable -> []
+  MakeWriteProtected -> []
+  WriteProtectSubtree -> []
   ShowFolder _ -> []
   SeeFrom _ -> []
 
