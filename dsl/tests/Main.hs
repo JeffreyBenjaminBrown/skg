@@ -20,6 +20,7 @@ import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
 import qualified Skg.Lang.Request as Rq
 import qualified Skg.Lang.Report as Rp
+import qualified Skg.Lang.Refresh as Rf
 import Skg.Lang.MyFolders (MyFolder (..), myView)
 import qualified Skg.Lang.SaveMayNot as R
 import qualified Skg.Lang.Save as LS
@@ -242,6 +243,27 @@ brokenGraphRules w =
 viewOutline :: Rq.Requests -> [String]
 viewOutline requests =
   V.outline (runIn (const viewWorld) (V.draw myView requests 20 [Gnode "1"]))
+
+-- | The content view of 'viewWorld' from 1, as a buffer the user has.
+freshBuffer :: [Rf.Held]
+freshBuffer = Rf.held (runIn (const viewWorld) (V.draw myView [] 20 [Gnode "1"]))
+
+-- | B refreshed, answering ASKED.
+refreshed :: [Rf.Held] -> Rq.Asked -> [Rf.Held]
+refreshed b a = runIn (const viewWorld) (Rf.refresh myView 20 b a)
+
+-- | The vnid of the headline at PATH in B.
+vnidAt :: [Rf.Held] -> Rq.Path -> Rq.Vnid
+vnidAt b path = head [ Rf.vnid h | (p, h) <- headlines [] b, p == path ]
+
+-- | Every headline of B, with its path.
+headlines :: Rq.Path -> [Rf.Held] -> [(Rq.Path, Rf.Held)]
+headlines above = concatMap $ \h ->
+  let p = above ++ case Rf.heldLine h of
+        V.NoteLine g _ _ _ _ -> [L.GnodeVnode g]
+        V.FolderLine f -> [L.FolderVnode f]
+        V.ValueLine t _ -> [L.ValueVnode t]
+  in (p, h) : headlines p (Rf.heldKids h)
 
 -- | The search view, for SEARCH asked at POINT.
 searchOutline :: S.Search -> Maybe Gnode -> [String]
@@ -475,6 +497,27 @@ checks =
                   , "* Successes"
                   , "** Save: saved 1 note" ]
          && echoed == ["saved 1 note"] )
+  , ( "a refresh answers view requests made at vnids, keeping every vnid and fold the buffer had"
+    , let b0 = [ h { Rf.folded = True } | h <- freshBuffer ]
+          b1 = refreshed b0 [ (vnidAt b0 (at ["1", "2"]), Rq.ShowFolder (L.Folder MirroredContent))
+                            , (vnidAt b0 (at ["1", "2", "4"]), Rq.ShowFolder (L.Folder ContainersFolder))
+                            , (vnidAt b0 (at ["1"]), Rq.ShowFolder (L.Folder Unacknowledged)) ]
+          before = headlines [] b0
+          after = headlines [] b1
+          oldIds = map (Rf.vnid . snd) before
+          newIds = [ i | (_, h) <- after, let i = Rf.vnid h, i `notElem` oldIds ]
+      in V.outline (Rf.heldDrawn b1) == languageAsked
+         && and [ lookup p [ (q, Rf.vnid h') | (q, h') <- after ] == Just (Rf.vnid h) | (p, h) <- before ]
+         && all (> maximum oldIds) newIds && length newIds == length after - length before
+         && map Rf.folded b1 == [True]
+         && refreshed b1 [] == b1 )
+  , ( "an editable request made at a vnid stands on its headline at the next refresh"
+    , let b0 = freshBuffer
+          b1 = refreshed b0 [ ( vnidAt b0 (at ["1", "2"] ++ [ L.FolderVnode (L.Folder Flock), L.GnodeVnode (Gnode "5")
+                                                            , L.FolderVnode (L.Folder KeptElsewhere), L.GnodeVnode (Gnode "7") ])
+                              , Rq.MakeEditable ) ]
+      in V.outline (Rf.heldDrawn b1) == languageEditableAsked
+         && V.outline (Rf.heldDrawn (refreshed b1 [])) == languageEditableAsked )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

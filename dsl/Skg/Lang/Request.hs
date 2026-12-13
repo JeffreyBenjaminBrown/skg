@@ -5,8 +5,11 @@
 -- A request is made at one occurrence of a note (a headline), not at
 -- the note: a note drawn twice can be asked to be editable at one
 -- occurrence and not the other, or to show its aliases at one and not
--- the other. So a request names its headline by the path to it from
--- its root ('Path'), which a fresh drawing finds again.
+-- the other. The user makes it at a headline of a buffer already
+-- drawn, so it names that headline by its vnid ('Vnid', 'Asked'), and
+-- the refresh that answers it keeps the vnid ('Skg.Lang.Refresh').
+-- Inside the engine, a headline is found by the path to it from its
+-- root ('Path'), since a drawing in progress has no vnids yet.
 --
 -- Requests come in two kinds, by whom they ask ('asks'):
 --
@@ -28,6 +31,8 @@ module Skg.Lang.Request
   ( Request (..)
   , Asks (..)
   , asks
+  , Vnid (..)
+  , Asked
   , Path
   , pathOf
   , Requests
@@ -69,15 +74,24 @@ asks r = case r of
   SeeFrom _ -> TheDrawing
   _ -> TheSave
 
+-- | A headline's identity in its buffer, kept across refreshes.
+newtype Vnid = Vnid Int
+  deriving (Eq, Ord, Show)
+
+-- | The requests the user made at headlines of a buffer, each by the
+-- headline's vnid.
+type Asked = [(Vnid, Request)]
+
 -- | A headline, named by what each headline on the way to it shows,
--- from its root down to it.
+-- from its root down to it: how the engine finds a headline it is
+-- drawing.
 type Path = [Vnode]
 
 -- | The path to V.
 pathOf :: SitedVnode -> Path
 pathOf = reverse . map vnode . ancestors
 
--- | The requests made at headlines of a view.
+-- | Requests located for the engine, each by its headline's path.
 type Requests = [(Path, Request)]
 
 -- | The requests made at V.

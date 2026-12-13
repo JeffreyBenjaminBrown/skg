@@ -17,8 +17,8 @@
 -- the headline's perspective picks, where an 'editably' part draws the
 -- note and at the roots.
 --
--- A fresh draw only: refreshing a buffer the user has edited, keeping
--- its folds, focus and vnids, is still to come.
+-- It draws afresh only. Redrawing a buffer the user has, keeping its
+-- vnids, folds and requests, is 'Skg.Lang.Refresh''s, which calls it.
 module Skg.Lang.Draw
   ( Drawn (..)
   , descendants

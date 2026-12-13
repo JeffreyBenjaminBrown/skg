@@ -66,7 +66,7 @@ does not, and is written where it happens (=followedWhenCut=).
 | [[file:Skg/Lang/Request.hs]]    | what a user can ask of a headline, and how a request names it            |
 | [[file:Skg/Lang/Draw.hs]]       | the engine that draws a view, for the checks                             |
 | [[file:Skg/Lang/Save.hs]]       | the save's one rule; a headline's own text; requests; policy             |
-| [[file:Skg/Lang/Refresh.hs]]    | what a refresh keeps of the buffer, and what goes                        |
+| [[file:Skg/Lang/Refresh.hs]]    | a refresh: a buffer redrawn, keeping its vnids, folds and requests       |
 | [[file:Skg/Lang/SaveMayNot.hs]] | what a save may not do: implied by the view, of the graph, of the buffer |
 | [[file:Skg/Lang/DataProblems.hs]] | what can be wrong with the user's data, reported at startup              |
 | [[file:Skg/Lang/Report.hs]]     | what skg tells the user: one buffer of errors, warnings, notices, successes |
