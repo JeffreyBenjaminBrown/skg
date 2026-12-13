@@ -91,10 +91,11 @@ question.
    Editing its title, body or content makes a follower of it; putting
    a child under it, where it stands in a flock folder, is refused.
    One answer, either way.
-3. *The hidden folder is read-only*, while the folders of what a note
-   hides outside its partners and in its mirrored content can be
-   edited. If the hidden folder were =members hidden=, deleting from
-   it would unhide, and the two narrower folders might not be needed.
+3. *The hidden folder is now =members hidden=* (the server's is
+   read-only): deleting from it unhides, and pasting into it hides,
+   so a hide moves by cut and paste. With it, the two narrower
+   folders, of what a note hides outside its partners and in its
+   mirrored content, might not be needed.
 4. *What a member of the flock hides of the note* is drawn only under
    followers. Under every member it is one rule fewer
    (=Skg.Lang.Content= draws it so).

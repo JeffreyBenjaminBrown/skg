@@ -25,6 +25,17 @@
 -- * Deleting from the folder of mirrored content hides it in the note.
 -- * Editing the folder of what the note hides outside its partners
 --   edits what it hides.
+-- * Editing the hidden folder edits what the note hides: so a hide is
+--   moved by cutting it from one note's hidden folder and pasting it
+--   into another's.
+--
+-- Hiding is inherited ('hiddenAbove'): what a note's partners bring
+-- in is drawn less what the note hides, and less what every note above
+-- it hides, up its view to the root and on up its containers while
+-- they do not fork ('upward'). What a note above hides stands in a
+-- folder of its own, each with the notes above that hide it. A note's
+-- own content is never hidden: hiding filters only what its partners
+-- bring.
 --
 -- Where a note stands as content edited in place, or as a root, the
 -- view draws in its place the mirror its perspective ranks first
@@ -50,6 +61,8 @@ module Skg.Lang.Content
   , mirroredContent
   , hiddenMirrored
   , mirroredKeptElsewhere
+  , hiddenAboveInIt
+  , hiddenAboveMirrored
   , aliasFolder
   , idFolder
   , flagsFolder
@@ -62,6 +75,8 @@ module Skg.Lang.Content
   , indirect
   , partners
   , keptElsewhere
+  , hiddenAbove
+  , hiddenFromAbove
     -- * Mirrors
   , mirrors
   , mirrorShown
@@ -86,6 +101,7 @@ import Skg.Lang.Language
 data ContentFolder
   = Flock | HiddenOutside | KeptElsewhere | HiddenInIt | HiddenByIt
   | MirroredContent | HiddenMirrored | MirroredKeptElsewhere
+  | HiddenAboveInIt | HiddenAboveMirrored
   | AliasFolder | IdFolder | FlagsFolder
   | ContainersFolder | MentionersFolder | HidersFolder | HiddenFolder
   deriving (Eq, Show)
@@ -101,6 +117,8 @@ instance IsFolder ContentFolder where
     MirroredContent -> "mirrored content"
     HiddenMirrored -> "mirrored content it hides"
     MirroredKeptElsewhere -> "mirrored content kept elsewhere"
+    HiddenAboveInIt -> "hidden above"
+    HiddenAboveMirrored -> "mirrored content hidden above"
     AliasFolder -> "aliases"
     IdFolder -> "ids"
     FlagsFolder -> "flags"
@@ -141,6 +159,16 @@ hiddenMirrored      = folder HiddenMirrored
 -- mirrored content they have already put somewhere.
 mirroredKeptElsewhere :: Part
 mirroredKeptElsewhere = folder MirroredKeptElsewhere
+-- | Under a member of the flock: what it contains that a note above
+-- the note hides, though the note does not. Each stands with the notes
+-- above that hide it: to show it, the user unhides it there.
+hiddenAboveInIt :: Part
+hiddenAboveInIt = folder HiddenAboveInIt
+-- | Under the mirrored-content folder: what the note's partners
+-- contain that a note above it hides, though the note does not; each,
+-- as above, with the notes that hide it.
+hiddenAboveMirrored :: Part
+hiddenAboveMirrored = folder HiddenAboveMirrored
 -- | The note's aliases.
 aliasFolder :: Part
 aliasFolder         = folder AliasFolder
@@ -161,22 +189,33 @@ mentionersFolder :: Part
 mentionersFolder = folderOf MentionersFolder mentioners
 hidersFolder :: Part
 hidersFolder     = folderOf HidersFolder hiders
+-- | What the note hides, as members: deleting one unhides it, and
+-- pasting one in hides it.
 hiddenFolder :: Part
-hiddenFolder     = folderOf HiddenFolder hidden
+hiddenFolder     = folder HiddenFolder
 
 --
 -- The content view's relations
 --
 
--- | The followers the note neither follows nor hides.
+-- | What the note hides, and every note above it ('upward').
+hiddenAbove :: Relation
+hiddenAbove = hidden `ofEach` upward
+
+-- | What the notes above the note hide, and the note does not.
+hiddenFromAbove :: Relation
+hiddenFromAbove = hiddenAbove `minus` hidden
+
+-- | The followers the note neither follows nor hides, nor a note above
+-- it hides.
 followersOnly :: Relation
-followersOnly = followers `minus` (followees <> hidden)
+followersOnly = followers `minus` (followees <> hiddenAbove)
 
 -- | The notes three steps of following away, either way, that the
 -- note neither follows, nor is followed by, nor hides.
 indirect :: Relation
 indirect = upTo 3 (followees <> followers)
-           `minus` (itself <> followees <> followers <> hidden)
+           `minus` (itself <> followees <> followers <> hiddenAbove)
 
 -- | Everything the flock folder lists.
 partners :: Relation
@@ -253,30 +292,50 @@ contentView = view
     -- (where a relation naming no ancestor reads from: 'nearestAncestorGnode') and
     -- the note ancestor 3. So "hidden in it" holds what the member
     -- contains that the note hides.
+    -- Its parts are drawn one level deep, but for the folder of what is
+    -- hidden above, whose members each stand with their hiders.
   , memberOf flock ==>
-      [ unlessEmpty keptElsewhereFolder
-      , unlessEmpty hiddenInIt
-      , unlessEmpty hiddenByIt
-      , followedWhenCut $
-          members (content `minus` fromAncestor 2 (hidden <> content) `dropping` keptElsewhere) ]
-      `toDepth` 1
+      ([ unlessEmpty keptElsewhereFolder
+       , unlessEmpty hiddenInIt ] `toDepth` 1)
+      ++ [ unlessEmpty hiddenAboveInIt ]
+      ++ ([ unlessEmpty hiddenByIt
+          , followedWhenCut $
+              members (content `minus` fromAncestor 2 (hiddenAbove <> content) `dropping` keptElsewhere) ]
+          `toDepth` 1)
 
   , keptElsewhereFolder ==>
-      [ content `minus` fromAncestor 3 (hidden <> content) `keeping` keptElsewhere ]
+      [ content `minus` fromAncestor 3 (hiddenAbove <> content) `keeping` keptElsewhere ]
 
   , hiddenInIt ==>
       [ content `within` fromAncestor 3 hidden ]
+
+  , hiddenAboveInIt ==>
+      [ content `within` fromAncestor 3 hiddenFromAbove `minus` fromAncestor 3 content ]
+
+    -- Under each: the notes above that hide it. From it, the note is
+    -- ancestor 4 (it, the folder, the member, the flock, the note).
+  , memberOf hiddenAboveInIt ==>
+      [ hiders `within` fromAncestor 4 upward ] `toDepth` 1
 
   , hiddenByIt ==>
       [ hidden `within` fromAncestor 3 content ]
 
   , mirroredContent ==>
       [ unlessEmpty hiddenMirrored
+      , unlessEmpty hiddenAboveMirrored
       , unlessEmpty mirroredKeptElsewhere
-      , content `ofEach` partners `minus` (content <> hidden) `dropping` keptElsewhere ]
+      , content `ofEach` partners `minus` (content <> hiddenAbove) `dropping` keptElsewhere ]
 
   , mirroredKeptElsewhere ==>
-      [ content `ofEach` partners `minus` (content <> hidden) `keeping` keptElsewhere ]
+      [ content `ofEach` partners `minus` (content <> hiddenAbove) `keeping` keptElsewhere ]
+
+  , hiddenAboveMirrored ==>
+      [ content `ofEach` partners `within` hiddenFromAbove `minus` content ]
+
+    -- Under each: the notes above that hide it. From it, the note is
+    -- ancestor 3 (it, the folder, the mirrored-content folder, the note).
+  , memberOf hiddenAboveMirrored ==>
+      [ hiders `within` fromAncestor 3 upward ] `toDepth` 1
 
   , hiddenMirrored ==>
       [ members (hidden `within` content `ofEach` partners) ]
@@ -284,6 +343,7 @@ contentView = view
   , aliasFolder ==> [ members aliases ]
   , idFolder    ==> [ ids ]
   , flagsFolder ==> [ flags ]
+  , hiddenFolder ==> [ members hidden ]
 
   , memberOf [ containersFolder, mentionersFolder, hidersFolder, hiddenFolder
              , hiddenOutside, hiddenInIt, hiddenByIt ] ==>

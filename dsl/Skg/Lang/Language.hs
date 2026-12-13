@@ -180,6 +180,7 @@ module Skg.Lang.Language
   , followees
   , followers
   , itself
+  , upward
   , minus
   , within
   , keeping
@@ -538,6 +539,23 @@ followers  = relation G.followers
 -- | The gnode at the vnode ('nearestAncestorGnode').
 itself :: Relation
 itself = fromRel (pure . maybeToList . nearestAncestorGnode)
+
+-- | The notes above the vnode: the note at it and the note of each of
+-- its ancestors, up to the root; then, from the root's note, its one
+-- container, and that one's, for as long as each has exactly one. (Where
+-- the containerward path forks, which of its branches a note belongs
+-- to is unclear, so none is followed.) Nearest first.
+upward :: Relation
+upward = fromRel $ \v -> do
+  let inView = nub (mapMaybe (gnodeOf . vnode) (ancestors v))
+  beyond <- case reverse inView of
+    [] -> pure []
+    (top : _) -> linear inView top
+  pure (inView ++ beyond)
+  where
+    linear seen g = G.containers g >>= \cs -> case cs of
+      [c] | c `notElem` seen -> (c :) <$> linear (c : seen) c
+      _ -> pure []
 
 -- | 'minus', on relations only.
 minusRel :: Relation -> Relation -> Relation

@@ -24,6 +24,27 @@ import qualified Skg.Lang.Search as S
 withRecord :: Gnid -> (NoteRecord -> NoteRecord) -> World -> World
 withRecord g f w = w { notes = Map.adjust f g (notes w) }
 
+-- | a contains b, and hides g. f, another's, follows b, and contains g
+-- and h.
+hideWorld :: World
+hideWorld = world
+  [ ("a", (blankNote "a" "pub") { recContains = ["b"], recHides = ["g"] })
+  , ("b", blankNote "b" "pub")
+  , ("f", (blankNote "f" "theirs") { recFollows = ["b"], recContains = ["g", "h"] })
+  , ("g", blankNote "g" "theirs")
+  , ("h", blankNote "h" "theirs") ]
+  ["pub"] ["theirs"]
+
+-- | The same, and z contains b too: b's containerward path forks.
+forkWorld :: World
+forkWorld = hideWorld
+  { notes = Map.insert "z" ((blankNote "z" "pub") { recContains = ["b"] }) (notes hideWorld) }
+
+-- | The content view of W, drawn from ROOT, asking for REQUESTS.
+outlineIn :: World -> Gnid -> Rq.Requests -> [String]
+outlineIn w r requests =
+  V.outline (runIn (const w) (V.draw contentView requests 20 [Gnode r]))
+
 -- | 1 contains 2 and 3; both contain 4; 3 also contains 7, which
 -- contains 8 and it 9, both another's. 5, another's, follows 2 and
 -- contains 6 (another's) and 7.
@@ -208,6 +229,50 @@ languageSeenFromTheirs =
   , "    4 (claims)"
   , "    7 (wp) (claims)" ]
 
+-- | 'hideWorld' from a, asked for a's hidden folder and b's mirrored
+-- content. a's hide reaches f's content under b: g is drawn apart,
+-- with a, which hides it, under it. The hidden folder claims its
+-- members, so a hide moves by cutting and pasting.
+hidingFromA :: [String]
+hidingFromA =
+  [ "a"
+  , "  [hidden]"
+  , "    g (wp) (claims)"
+  , "      f (wp)"
+  , "  b (claims)"
+  , "    [flock]"
+  , "      f (wp)"
+  , "        [hidden above]"
+  , "          g (wp)"
+  , "            a (wp)"
+  , "        h (wp) (claims)"
+  , "    [mirrored content]"
+  , "      [mirrored content hidden above]"
+  , "        g (wp)"
+  , "          a (wp)"
+  , "      h (wp)" ]
+
+-- | 'hideWorld' from b: a is b's one container, so a's hide holds
+-- beyond the root.
+hidingFromB :: [String]
+hidingFromB =
+  [ "b"
+  , "  [flock]"
+  , "    f (wp)"
+  , "      [hidden above]"
+  , "        g (wp)"
+  , "          a (wp)"
+  , "      h (wp) (claims)" ]
+
+-- | 'forkWorld' from b: b's containers fork, so neither's hides hold.
+hidingForked :: [String]
+hidingForked =
+  [ "b"
+  , "  [flock]"
+  , "    f (wp)"
+  , "      g (wp) (claims)"
+  , "      h (wp) (claims)" ]
+
 -- | Each check: what it shows, and whether it holds.
 checks :: [(String, Bool)]
 checks =
@@ -227,6 +292,12 @@ checks =
     , viewOutline [ (at ["1", "2"], Rq.SeeFrom (Skgrepo "theirs")) ] == languageSeenFromTheirs )
   , ( "a perspective set at the root holds throughout its tree"
     , viewOutline [ (at ["1"], Rq.SeeFrom (Skgrepo "theirs")) ] == languageSeenFromTheirs )
+  , ( "a hide reaches what partners bring in below the note, and names its hider"
+    , outlineIn hideWorld "a" [ (at ["a"], Rq.ShowFolder (L.Folder HiddenFolder))
+                              , (at ["a", "b"], Rq.ShowFolder (L.Folder MirroredContent)) ]
+        == hidingFromA )
+  , ( "hiding reaches past the root, up containers that do not fork"
+    , outlineIn hideWorld "b" [] == hidingFromB && outlineIn forkWorld "b" [] == hidingForked )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"
