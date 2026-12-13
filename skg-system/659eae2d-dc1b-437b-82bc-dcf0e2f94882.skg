@@ -1,7 +1,6 @@
 title: 'C-c v m : skg-view-metadata'
 pid: 659eae2d-dc1b-437b-82bc-dcf0e2f94882
 body: |2-
-  On a link, it edits the link instead (below).
   When called from a node in a view of the graph,
   this switches to a view of the metadata of that node,
   with one item per line.
@@ -38,5 +37,3 @@ body: |2-
   like the count of how many contents it has.
   (If you want to change how much content a node has,
   don't change the node's metadata; change its children in the view.)
-contains:
-- ac176985-f181-4f6a-bc49-b29d631f1ff9

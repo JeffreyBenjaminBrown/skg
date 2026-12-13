@@ -610,7 +610,7 @@ Examples:
 ** C-c e : mention
 Insert at point a link to a node found by its title. Mentioning
 takes the place of the search's going there. To edit a link, see
-C-c v m.
+C-c v ~.
 *** C-c e RET : skg-mention-fast
 As =C-c f RET=, but inserts at point a =[[id:X][TITLE]]= link to the
 node, labelled with its title as the node spells it, instead of going
@@ -1641,7 +1641,6 @@ face (white on black), whatever their level; the heralds, links and
 TODO keywords keep their colors. On is the default; to start with it
 off, set the option =skg-rainbow-headlines= to nil.
 *** C-c v m : skg-view-metadata
-On a link, it edits the link instead (below).
 When called from a node in a view of the graph,
 this switches to a view of the metadata of that node,
 with one item per line.
@@ -1678,17 +1677,14 @@ Note that some properties don't make sense to edit,
 like the count of how many contents it has.
 (If you want to change how much content a node has,
 don't change the node's metadata; change its children in the view.)
-**** on a link: skg-edit-link, the link editor
-C-c v m on a link edits the link, =[[id:X][LABEL]]=, in a buffer of
-its own, the ID on one line and the label on the next.
+*** C-c v ~ : skg-edit-link, the link editor
+Edits the link at point, =[[id:X][LABEL]]=, in a buffer of its own, the ID on one line and the label on the next.
 =C-c C-c= writes the link back in place of the old one, asking first
 if you changed the ID, since a link to another node is another
 link; =C-c C-k= cancels. An emptied label leaves =[[id:X]]=. It works
 in a content view, the diff view, the report buffer (=*skg report*=,
 read-only, which it writes to anyway) and a .skg file. Like any
-edit, it is not saved until you save the buffer. In the report
-buffer and a .skg file, which have no metadata editor, C-c v m does
-only this.
+edit, it is not saved until you save the buffer.
 *** C-c v a : skg-view-ancestry
 If you're at a headline so deep in the tree
 that you can't remember where it came from,
@@ -2361,18 +2357,18 @@ part of the graph. A few work elsewhere:
   C-c O l (paste or pop an ID or a link from the linkstack).
 - In a buffer visiting a .skg file (skg-file-minor-mode, on by
   itself): C-c g RET, C-c g l, C-c g r, C-c G RET, C-c G r, C-c n i,
-  C-c p i, C-c v m (the link editor), the linkstack's
+  C-c p i, C-c v ~ (the link editor), the linkstack's
   paste and pop keys (C-c o i, C-c o l, C-c o n, C-c O i, C-c O l,
   C-c O n), and C-c z. The keys of any buffer, above, are bound here
   again, so that zippy reaches them: 'f d', 'g i'.
 - In a read-only report (an unknown graphnode's investigation, the import
   result; skg-report-mode): search (C-c f RET, C-c f m, C-c f a), C-c C-o and
   the C-c g / C-c G keys but C-c g b and C-c g v, C-c v e, C-c v l,
-  C-c v s, C-c n i, C-c p i, C-c v m (the link editor), and the linkstack keys (C-c u, C-c o i,
+  C-c v s, C-c n i, C-c p i, C-c v ~ (the link editor), and the linkstack keys (C-c u, C-c o i,
   C-c o l, C-c o n, C-c O i, C-c O l, C-c O n).
 - In the metadata editor (C-c v m): C-c C-c applies the edit, and
   S-left / S-right cycle a field's value.
-- In the link editor (C-c v m on a link): C-c C-c writes the link back, and
+- In the link editor (C-c v ~): C-c C-c writes the link back, and
   C-c C-k cancels.
 - In the linkstack's buffer (C-c v s): C-x C-s saves the stack.
 ** import and export

@@ -133,7 +133,7 @@ and hide INTERNAL from M-x completion."
   (define-key map (kbd "C-c O n")   #'skg-pop-node)
   (define-key map (kbd "C-c O i")   #'skg-pop-id)
   (define-key map (kbd "C-c O l")   #'skg-pop-link)
-  (define-key map (kbd "C-c v m")   #'skg-edit-link) ;; the link editor; a .skg file has no metadata editor
+  (define-key map (kbd "C-c v ~")   #'skg-edit-link) ;; the link editor
   (progn;; The global keys, here so that zippy mode reaches them: it reads this map, not the global one.
     (define-key map (kbd "C-c f RET") #'skg-find-fast)
     (define-key map (kbd "C-c f m")   #'skg-find-menu)
@@ -245,7 +245,8 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v H") #'skg-heralds-cycle-scheme) ;; the herald script's next scheme
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)
     (define-key map (kbd "C-c v L") #'skg-toggle-repo-overlay-on-links)
-    (define-key map (kbd "C-c v m") #'skg-view-metadata-or-link) ;; the link editor on a link
+    (define-key map (kbd "C-c v m") #'skg-view-metadata)
+    (define-key map (kbd "C-c v ~") #'skg-edit-link) ;; the link editor
     (define-key map (kbd "C-c v a") #'skg-view-ancestry)
     (define-key map (kbd "C-c v p") #'skg-cycle-perspective)
     (define-key map (kbd "C-c v i") #'skg-readable-ids-mode)
@@ -312,7 +313,7 @@ and hide INTERNAL from M-x completion."
     (define-key map (kbd "C-c v e") #'skg-view-new-empty)
     (define-key map (kbd "C-c v l") #'skg-restrict-repo-set)
     (define-key map (kbd "C-c v s") #'skg-view-linkstack))
-  (define-key map (kbd "C-c v m") #'skg-edit-link) ;; the link editor; a report has no metadata
+  (define-key map (kbd "C-c v ~") #'skg-edit-link) ;; the link editor
   (progn;; id navigation
     (define-key map (kbd "C-c n i") #'skg-next-id)
     (define-key map (kbd "C-c p i") #'skg-prev-id))

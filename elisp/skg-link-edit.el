@@ -14,10 +14,7 @@
 ;;; the link by its text, not through Org, so a .skg file, which is
 ;;; not in org-mode, serves too. A link with no label gets one if the
 ;;; label line is filled in; an emptied label line leaves [[id:ID]].
-;;; It is on C-c v m: in a view, 'skg-view-metadata-or-link' opens the
-;;; link editor on a link and the metadata editor anywhere else; in the
-;;; report buffer and a .skg file, which have no metadata editor, C-c v m
-;;; runs 'skg-edit-link' itself.
+;;; It is on C-c v ~ in a view, the report buffer and a .skg file.
 ;;;
 ;;; Code:
 
@@ -103,16 +100,6 @@ cancels."
         (goto-char (point-min))
         (search-forward "Label: " nil t))
       (pop-to-buffer editor))))
-
-(declare-function skg-view-metadata "skg-sexpr-edit" ())
-
-(defun skg-view-metadata-or-link ()
-  "On a skg link, edit the link (`skg-edit-link'); anywhere else on a
-headline, edit the headline's metadata (`skg-view-metadata')."
-  (interactive)
-  (if (skg-link-edit--link-at-point)
-      (skg-edit-link)
-    (skg-view-metadata)))
 
 (defun skg-link-edit--field (name)
   "The text after NAME's prefix in the editor, trimmed; nil if the
