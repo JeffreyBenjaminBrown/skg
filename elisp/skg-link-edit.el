@@ -17,6 +17,7 @@
 ;;;
 ;;; Code:
 
+(require 'skg-keymaps-and-aliases) ; for skg-link-edit-mode-map
 (require 'subr-x)
 (require 'thingatpt)
 
@@ -41,8 +42,6 @@
 (defvar-local skg-link-edit--old-text nil
   "The link's text when the editor opened.")
 
-;; skg-link-edit-mode-map is defined in skg-keymaps-and-aliases.el.
-(defvar skg-link-edit-mode-map)
 
 (define-minor-mode skg-link-edit-mode
   "Minor mode of the link editor.
