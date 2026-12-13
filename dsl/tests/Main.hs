@@ -15,7 +15,7 @@ import Skg.Core.Query (Graph (AtHead))
 import qualified Skg.Lang.Ask as A
 import qualified Skg.Lang.DataProblems as D
 import qualified Skg.Lang.Diff as Df
-import Skg.Lang.Content (ContentFolder (..), contentView)
+import Skg.Lang.Content (ContentFolder (..), contentView, foldersNamed)
 import qualified Skg.Lang.Draw as V
 import qualified Skg.Lang.Language as L
 import qualified Skg.Lang.Request as Rq
@@ -586,6 +586,12 @@ checks =
   , ( "a ring of the user's followers hangs under one root, its least"
     , runIn (retitled ringOfTwo ["f1"]) Df.roots == [Gnode "f1"]
         && runIn (retitled ringOfTwo ["f2"]) Df.roots == [Gnode "f1"] )
+  , ( "a folder named in metadata is skg's own: \"hides\" asks for the hiders and the hidden; every name finds its folders"
+    , foldersNamed "hides" == [L.Folder HidersFolder, L.Folder HiddenFolder]
+        && foldersNamed "aliases" == [L.Folder AliasFolder]
+        && null (foldersNamed "no such folder")
+        && and [ L.Folder f `elem` foldersNamed n
+               | f <- [minBound .. maxBound :: ContentFolder], Just n <- [L.metadataName f] ] )
   , ( "search: each hit a root, write-protected, with its containers up to the roots"
     , searchOutline (S.search "four") Nothing == searchDrawn )
   , ( "search: narrowed to what the note at point contains, at any depth"

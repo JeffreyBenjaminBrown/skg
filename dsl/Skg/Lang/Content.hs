@@ -52,6 +52,7 @@
 module Skg.Lang.Content
   ( -- * The content view's folders
     ContentFolder (..)
+  , foldersNamed
   , flock
   , hiddenOutside
   , keptElsewhereFolder
@@ -103,7 +104,7 @@ data ContentFolder
   | HiddenAboveInIt | HiddenAboveMirrored
   | AliasFolder | IdFolder | FlagsFolder
   | ContainersFolder | MentionersFolder | HidersFolder | HiddenFolder
-  deriving (Eq, Show)
+  deriving (Eq, Show, Enum, Bounded)
 
 instance IsFolder ContentFolder where
   folderTitle :: ContentFolder -> String
@@ -125,6 +126,23 @@ instance IsFolder ContentFolder where
     MentionersFolder -> "mentioners"
     HidersFolder -> "hiders"
     HiddenFolder -> "hidden"
+  metadataName :: ContentFolder -> Maybe String
+  metadataName f = case f of
+    AliasFolder -> Just "aliases"
+    Flock -> Just "follows"
+    MirroredContent -> Just "mirroredContent"
+    ContainersFolder -> Just "containers"
+    MentionersFolder -> Just "mentioners"
+    HidersFolder -> Just "hides"
+    HiddenFolder -> Just "hides"
+    FlagsFolder -> Just "flags"
+    _ -> Nothing
+
+-- | The folders a headline's metadata names NAME ('metadataName'): one,
+-- or, for "hides", the hiders and the hidden.
+foldersNamed :: String -> [Folder]
+foldersNamed name =
+  [ Folder f | f <- [minBound .. maxBound :: ContentFolder], metadataName f == Just name ]
 
 -- | The note's follow partners: what it follows, its other followers,
 -- and its indirect partners.

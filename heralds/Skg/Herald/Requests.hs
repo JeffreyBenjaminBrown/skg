@@ -5,26 +5,14 @@
 -- the requests the heralds know and the requests the language knows
 -- are one list.
 module Skg.Herald.Requests
-  ( MetadataFolder (..)
-  , editRequestsIn
+  ( editRequestsIn
   , viewRequestsIn
   ) where
 
 import Skg.Core.Graph (Gnode (..), Skgrepo (..))
 import Skg.Herald.Sexp
-import Skg.Lang.Language (Folder (..), IsFolder (..))
+import Skg.Lang.Content (foldersNamed)
 import Skg.Lang.Request (Request (..))
-
--- | A folder a view request names, as the metadata names it: by its
--- wire name, or the flags folder, which has a request of its own.
-data MetadataFolder = MetadataFolder String | FlagsFolder
-  deriving (Eq, Show)
-
-instance IsFolder MetadataFolder where
-  folderTitle :: MetadataFolder -> String
-  folderTitle f = case f of
-    MetadataFolder name -> name
-    FlagsFolder -> "flags"
 
 -- | The edit requests an '(editRequest ...)' form holds, in the order
 -- the heralds show them.
@@ -48,11 +36,13 @@ editRequestsIn r =
     valuesLabeled l = [ text v | f <- childrenLabeled l r, v <- children f ]
 
 -- | The view requests a '(viewRequests ...)' form holds, in the order
--- the heralds show them.
+-- the heralds show them. A folder is named as the metadata names it
+-- ('Skg.Lang.Language.metadataName'), and the flags folder by a request
+-- of its own; a name no folder of skg's has is dropped.
 viewRequestsIn :: Sexp -> [Request]
 viewRequestsIn r =
-  [ ShowFolder (Folder (MetadataFolder (text x))) | f <- childrenLabeled "folder" r, x <- children f ]
-  ++ [ ShowFolder (Folder FlagsFolder) | has "flags" ]
+  [ ShowFolder f | x <- childrenLabeled "folder" r, n <- children x, f <- foldersNamed (text n) ]
+  ++ [ ShowFolder f | has "flags", f <- foldersNamed "flags" ]
   ++ [ MakeEditable | has "editableView" ]
   ++ [ MakeWriteProtected | has "writeProtectedView" ]
   ++ [ WriteProtectSubtree | has "writeProtectedSubtreeView" ]

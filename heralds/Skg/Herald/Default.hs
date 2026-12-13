@@ -20,7 +20,7 @@ module Skg.Herald.Default
   ) where
 
 import Data.Maybe (isJust, listToMaybe)
-import Data.Typeable (cast)
+import Data.List (nub)
 import Skg.Core.Graph (Gnode (..), Skgrepo (..))
 import Skg.Herald.Relationships
 import Skg.Herald.Requests
@@ -33,7 +33,7 @@ import Skg.Herald.Text
 import Skg.Herald.View
   (FolderChange (..), Viewnode, folderChange, kindOf, metadata,
    pendingDetachment, viewTables)
-import Skg.Lang.Language (Folder (..))
+import Skg.Lang.Language (Folder (..), IsFolder (..))
 import Skg.Lang.Request (Request (..))
 
 defaultScheme :: Scheme
@@ -335,12 +335,15 @@ processedRequests t obj = concat
 -- | The view requests: "req:folder:NAME", "req:flags", "req:editable", ...
 viewRequests :: Tables -> Sexp -> [Tok]
 viewRequests t obj =
-  [ tok t "viewRequests" w | r <- childrenLabeled "viewRequests" obj, q <- viewRequestsIn r, w <- shown q ]
+  [ tok t "viewRequests" w | r <- childrenLabeled "viewRequests" obj
+                           , w <- nub (concatMap shown (viewRequestsIn r)) ]
   where
+    -- Folders that share a metadata name (the hiders and the hidden,
+    -- "hides") were asked for once, and are shown once.
     shown q = case q of
-      ShowFolder (Folder f) -> case cast f of
-        Just (MetadataFolder x) -> ["req:folder:" ++ x]
-        Just FlagsFolder -> ["req:flags"]
+      ShowFolder (Folder f) -> case metadataName f of
+        Just "flags" -> ["req:flags"]
+        Just x -> ["req:folder:" ++ x]
         Nothing -> []
       MakeEditable -> ["req:editable"]
       MakeWriteProtected -> ["req:write-protected"]

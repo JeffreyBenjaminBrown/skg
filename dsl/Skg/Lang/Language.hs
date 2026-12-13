@@ -262,6 +262,12 @@ import Skg.Core.Query (anyM, concatMapM, filterM)
 class (Typeable f, Eq f, Show f) => IsFolder f where
   -- | What the folder's headline says.
   folderTitle :: f -> String
+  -- | How a headline's metadata names the folder in a view request to
+  -- draw it ('(viewRequests (folder NAME))'), if one can: the server's
+  -- name for the relation it shows. Several folders may share a name,
+  -- which then asks for each. A user's folders have none.
+  metadataName :: f -> Maybe String
+  metadataName _ = Nothing
 
 -- | A folder of any kind. Two are equal when they are the same value of
 -- the same type.
