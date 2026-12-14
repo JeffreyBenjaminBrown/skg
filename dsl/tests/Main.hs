@@ -575,8 +575,12 @@ checks =
         && V.outline (runIn straddling (V.draw Df.diffView 20 [Gnode "1"])) == diffDrawn )
   , ( "the diff view: a buffer of what is unprocessed roots only what has an unmarked leaf"
     , let allOf = runIn straddling (concat <$> (Df.changed >>= traverse Df.leavesOf))
+          allMoves = runIn movesStraddle (concat <$> (Df.changed >>= traverse Df.leavesOf))
+          twinsAgree b = runIn movesStraddle (Df.changedIn (Df.Unprocessed [] b)) == runIn movesStraddle (Df.changedIn b)
+                         && null (runIn movesStraddle (Df.changedIn (Df.Unprocessed allMoves b)))
       in runIn straddling (Df.unprocessedRoots allOf) == []
-         && runIn straddling (Df.unprocessedRoots []) == [Gnode "1"] )
+         && runIn straddling (Df.unprocessedRoots []) == [Gnode "1"]
+         && all twinsAgree [Df.AllChanges, Df.OwningSide, Df.Merges, Df.SkgrepoChanges, Df.OrderOnly] )
   , ( "the diff view's buffer of all changes: a body diff, a merge, both moves, a reorder"
     , bufferOf Df.AllChanges == ([Gnode "r", Gnode "s"], allMovesDrawn) )
   , ( "the other three buffers: each its own roots, and only its own changes editable"
@@ -723,7 +727,7 @@ checks =
          && Df.OtherChanges (Gnode "t") `elem` runIn straddle (Df.leavesOf (Gnode "t"))
          && not (any isMember (runIn straddle (Df.leavesOf (Gnode "t"))))
          && runIn straddle (Df.changedIn Df.OrderOnly) == [] )
-  , ( "the owning-side buffer: a note that changed only as a member roots nothing, and is drawn write-protected under the note that records it"
+  , ( "the owning-side buffer: a note that changed only as a member roots nothing, and is drawn write-protected under the note that records it; so too what is unprocessed"
     , let headW = world [ ("p", blankNote "p" "pub"), ("q", (blankNote "q" "pub") { recContains = ["k"] })
                         , ("k", (blankNote "k" "pub") { recContains = ["kk"] }), ("kk", blankNote "kk" "pub") ]
                         ["pub"] []
@@ -731,11 +735,18 @@ checks =
                         , ("k", (blankNote "k" "pub") { recContains = ["kk"] }), ("kk", blankNote "kk" "pub") ]
                         ["pub"] []) { changedFiles = ["p"] }
           straddle g = if g == AtHead then headW else nowW
+          gained = Df.Member (Gnode "p") Contains (Gnode "k")
       in runIn straddle (Df.changedIn Df.AllChanges) == map Gnode ["p", "k"]
          && runIn straddle (Df.changedIn Df.OwningSide) == [Gnode "p"]
          && runIn straddle (Df.rootsIn Df.OwningSide) == [Gnode "p"]
          && V.outline (runIn straddle (V.draw (Df.diffViewOf Df.OwningSide) 20 [Gnode "p"]))
-              == [ "p", "  k ~+ (wp) (claims)" ] )
+              == [ "p", "  k ~+ (wp) (claims)" ]
+         -- What is unprocessed: k is in it as the member of p's change,
+         -- but not on the owning side; marked, the change leaves both.
+         && runIn straddle (Df.changedIn (Df.Unprocessed [] Df.AllChanges)) == map Gnode ["p", "k"]
+         && runIn straddle (Df.changedIn (Df.Unprocessed [] Df.OwningSide)) == [Gnode "p"]
+         && runIn straddle (Df.changedIn (Df.Unprocessed [gained] Df.AllChanges)) == []
+         && runIn straddle (Df.rootsIn (Df.Unprocessed [] Df.AllChanges)) == runIn straddle (Df.rootsIn Df.AllChanges) )
   , ( "the walk through mirrors roots the user's new follower under the user's note, and draws the way down"
     , runIn mirrorsStraddle Df.roots == [Gnode "x"]
         && sort (runIn mirrorsStraddle Df.extended) == map Gnode ["x", "xf", "y", "yf"]

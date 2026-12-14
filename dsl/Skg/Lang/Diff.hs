@@ -24,12 +24,13 @@
 --   holds its old text. A deleted note is its ghost, holding its old
 --   content.
 -- * Its marks ('Leaf'): each change is a leaf the user can mark
---   processed, and a buffer of what is unprocessed draws only the roots
---   of notes with a leaf unmarked ('unprocessedRoots').
+--   processed.
 -- * Its buffers ('Buffer'): all changes, all changes from the side
 --   whose file records them, merges, skgrepo moves, and order-only
 --   changes, each over its own set of changed notes ('changedIn'),
---   drawn by its own view ('diffViewOf').
+--   drawn by its own view ('diffViewOf'); and each one's twin over
+--   only what is unprocessed: the notes that record a change not
+--   marked, or are the member of one ('Unprocessed').
 --
 -- Restoring what a change removed is a request
 -- ('Skg.Lang.Request.RestoreNode', 'RestoreMembership'), which the
@@ -166,7 +167,16 @@ data Buffer
   | Merges          -- ^ each note acquired since HEAD, and its acquirer
   | SkgrepoChanges  -- ^ each note whose home moved, or that records a membership whose skgrepo moved
   | OrderOnly       -- ^ each note whose only change is the order of some list: a flat list
+  | Unprocessed [Leaf] Buffer
+    -- ^ The buffer of what is unprocessed, twin of the buffer it names,
+    -- given the leaves marked processed: over only the part of its
+    -- twin's changed notes with a change not marked ('changedIn').
   deriving (Eq, Show)
+
+-- | The buffer an unprocessed buffer is the twin of; any other, itself.
+twin :: Buffer -> Buffer
+twin (Unprocessed _ b) = twin b
+twin b = b
 
 -- | The changed notes a buffer draws: its C.
 changedIn :: Buffer -> Q [Gnode]
@@ -179,6 +189,22 @@ changedIn b = case b of
     pure (nub (concat pairs))
   SkgrepoChanges -> changed >>= filterM (fmap (any moved) . leavesOf)
   OrderOnly -> changed >>= filterM orderOnly
+  Unprocessed marked b' -> do
+    cs <- changedIn b'
+    recorded <- G.changedSinceHead >>= concatMapM leavesOf
+    let unmarked = filter (`notElem` marked) recorded
+        -- It records a change not marked, or, but on the owning side,
+        -- it is the member of one gained or lost.
+        open n = any (`elem` unmarked) <$> leavesOf n >>= \own ->
+          pure (own || (twin b' /= OwningSide && or [ m == n | Member _ _ m <- unmarked ]))
+    case twin b' of
+      Merges -> do
+        -- Each merge whose acquirer or acquiree is open, both kept.
+        pairs <- traverse (\n -> (n :) <$> acquiredOf n) cs
+        keep <- filterM (fmap or . traverse open) [ p | p@(_ : _ : _) <- pairs ]
+        pure (filter (`elem` concat keep) cs)
+      SkgrepoChanges -> filterM (\n -> any (\l -> moved l && l `elem` unmarked) <$> leavesOf n) cs
+      _ -> filterM open cs
   where
     moved l = case l of
       HomeMove _ -> True
@@ -199,20 +225,23 @@ rootsIn = rootsKeeping []
 -- buffer already drawn has, wherever they are still roots: so a redrawn
 -- buffer never trades one root of a cycle for another.
 rootsKeeping :: [Gnode] -> Buffer -> Q [Gnode]
-rootsKeeping _ OrderOnly = sort <$> changedIn OrderOnly
-rootsKeeping standing b = forestOf b >>= deduplicated standing
+rootsKeeping standing b
+  | twin b == OrderOnly = sort <$> changedIn b
+  | otherwise = forestOf b >>= deduplicated standing
 
 -- | A buffer's U; the order-only buffer's, its C, whose members are
 -- drawn write-protected.
 extendedIn :: Buffer -> Q [Gnode]
-extendedIn OrderOnly = changedIn OrderOnly
-extendedIn b = extendedNotes <$> forestOf b
+extendedIn b
+  | twin b == OrderOnly = changedIn b
+  | otherwise = extendedNotes <$> forestOf b
 
 -- | The follow steps a buffer's walks through mirrors took: each note,
 -- and the one it stepped to.
 followStepsIn :: Buffer -> Q [(Gnode, Gnode)]
-followStepsIn OrderOnly = pure []
-followStepsIn b = followSteps <$> forestOf b
+followStepsIn b
+  | twin b == OrderOnly = pure []
+  | otherwise = followSteps <$> forestOf b
 
 --
 -- Roots: the minimal spanning forest
@@ -758,10 +787,7 @@ leavesOf n = do
 differsAtHead :: Eq a => (Gnode -> Q a) -> Gnode -> Q Bool
 differsAtHead f n = (/=) <$> f n <*> G.atHead (f n)
 
--- | The roots of a buffer of what is unprocessed, given the leaves
--- MARKED processed: the content origins of the changed notes with a
--- leaf not marked.
+-- | The roots of the buffer of what is unprocessed among all changes,
+-- given the leaves MARKED processed ('Unprocessed').
 unprocessedRoots :: [Leaf] -> Q [Gnode]
-unprocessedRoots marked = do
-  open <- changed >>= filterM (\n -> any (`notElem` marked) <$> leavesOf n)
-  sort . nub <$> traverse contentOrigin open
+unprocessedRoots marked = rootsIn (Unprocessed marked AllChanges)
