@@ -11,7 +11,7 @@ use crate::refresh::goal::{Goal, GoalMember, member_of_child};
 use crate::refresh::goal::flock_folder::note_of_member_as_such;
 use crate::refresh::Walk;
 use crate::refresh::ancestry::{
-  described_node, parent_reads_claims, view_ancestor_gnids};
+  described_node, parent_reads_claims, plain_container_gnids};
 use crate::refresh::tail::remove_viewnode_transferring_focus;
 use crate::refresh::visit::{children_of, warrant_of_child};
 use crate::types::misc::ID;
@@ -79,8 +79,8 @@ fn claims_as_the_graph_does (
 /// no child claims; but an unwarranted child of a write-protected
 /// folder vanishes where the folder no longer stands for it at all
 /// ('leaves_its_write_protected_folder'): under the hides folder, a
-/// graphnode a save unhid; under a folder that omits view-ancestors,
-/// one the view shows above the node the folder describes. A hide the
+/// graphnode a save unhid; under a folder that omits the plain
+/// container, the plain container of the node the folder describes. A hide the
 /// skgrepo restriction keeps out stays, unwarranted, for a skgrepo
 /// widening to show again. In a flock folder, whether or not it reads
 /// claims, an unwarranted member claiming nothing that its viewparent
@@ -122,7 +122,7 @@ pub(super) fn mark_claims (
 /// 'parent', vanishes from it rather than staying marked: the folder
 /// no longer stands for it by any record, visible or not
 /// ('unhidden_in_the_hides_folder'), or by design
-/// ('view_ancestor_in_its_folder',
+/// ('plain_container_in_its_folder',
 /// 'is_hiddenByFollowerFolder_under_no_member_as_such'), or the folder
 /// is the folder of what a member as such contains that the user keeps
 /// elsewhere, whose members are derived each time from where the user
@@ -144,7 +144,7 @@ fn leaves_its_write_protected_folder (
                                     | Folder::IntegratedMirroredContent ))
   || in_a_mirrored_content_folder (tree, parent)
   || unhidden_in_the_hides_folder (tree, parent, child, walk)
-  || view_ancestor_in_its_folder (tree, parent, child, walk . truth . graph)
+  || plain_container_in_its_folder (tree, parent, child, walk . truth . graph)
   || is_hidden_by_the_flock_folders_viewparent (tree, parent, child, walk)
   || is_hiddenByFollowerFolder_under_no_member_as_such (tree, parent) }
 
@@ -201,10 +201,10 @@ fn in_a_mirrored_content_folder (
              ViewnodeKind::Folder ( Folder::MirroredContent
                                     | Folder::HiddenMirroredContent )) }
 
-/// Whether 'child' stands in a folder at 'parent' that omits
-/// view-ancestors ('Folder::omits_view_ancestors') for a gnid the view
-/// shows above the node the folder describes.
-fn view_ancestor_in_its_folder (
+/// Whether 'child' stands in a folder at 'parent' that omits the plain
+/// container ('Folder::omits_plain_container') for the gnid of the
+/// plain container of the node the folder describes.
+fn plain_container_in_its_folder (
   tree   : &Tree<Viewnode>,
   parent : NodeId,
   child  : NodeId,
@@ -212,14 +212,14 @@ fn view_ancestor_in_its_folder (
 ) -> bool {
   let omits : bool = matches! ( &tree . get (parent) . unwrap () . value () . kind,
                                 ViewnodeKind::Folder (folder)
-                                  if folder . omits_view_ancestors () );
+                                  if folder . omits_plain_container () );
   if ! omits { return false; }
   let Some (described) : Option<NodeId> = described_node (tree, parent)
     else { return false; };
   let Some (GoalMember::Gnid (gnid)) : Option<GoalMember> =
     member_of_child ( tree . get (child) . unwrap () . value (), graph )
     else { return false; };
-  view_ancestor_gnids (tree, described, graph) . contains (&gnid) }
+  plain_container_gnids (tree, described, graph) . contains (&gnid) }
 
 /// Whether 'child' stands in the hides folder at 'parent' for a
 /// graphnode its described node hides by no record at all, visible or

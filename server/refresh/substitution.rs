@@ -200,7 +200,7 @@ fn redraw_folders (
 /// A root re-pointed to another node asks for what a fresh view of
 /// that node asks for ('stub_of_fresh_content_view'): its containers
 /// folder, which the requests rung draws (what contains it, but its
-/// view-ancestors, or no folder where nothing does); and, if the root
+/// plain container, or no folder where nothing does); and, if the root
 /// was editable, to be extended as an editable root is, which at its
 /// own visit adds its default folders ('add_default_folders'): the
 /// flock folder, where it has a follow partner. A write-protected root,

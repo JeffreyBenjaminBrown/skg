@@ -234,7 +234,23 @@ async fn moving_y_from_t_into_n_makes_n_follow_t (
     . unwrap_or ("");
   assert! ( y_saved . contains (" writeProtected"),
             "Y, drawn under T write-protected, stays so where it was pasted:\n{}", saved );
-  assert_eq! ( saved . replacen ( y_saved, & y_saved . replacen (" writeProtected", "", 1), 1 ),
+  // With no editable Y in the view, the Y in T's folder of what the
+  // user keeps elsewhere is no repeat, so it shows where the user keeps
+  // it: a containers folder naming N, the view root (T, the note whose
+  // folder it stands in, plainly contains it, so is left out). The
+  // fresh view, where it is a repeat, draws none.
+  let kept_y_containers : String = {
+    let lines : Vec<&str> = saved . lines () . collect ();
+    let at : usize = lines . iter ()
+      . position ( |line| line . starts_with ("****** (skg containerFolder)") )
+      . expect ("the Y T keeps elsewhere shows its containers folder");
+    assert! ( lines [at - 1] . contains ("(gnid Y)")
+              && lines [at + 1] . starts_with ("******* ") && lines [at + 1] . contains ("(gnid N)")
+              && ! lines [at + 2] . starts_with ("******* "),
+              "that folder names N alone:\n{}", saved );
+    format! ( "{}\n{}\n", lines [at], lines [at + 1] ) };
+  assert_eq! ( saved . replacen ( y_saved, & y_saved . replacen (" writeProtected", "", 1), 1 )
+                 . replacen ( &kept_y_containers, "", 1 ),
                view_of (config, tantivy, "N") ?,
                "the redrawn view is the fresh view of N, but for Y" );
   is_a_fixpoint (&saved, "N", config, tantivy) . await ?;

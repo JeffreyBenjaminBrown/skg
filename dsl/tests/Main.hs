@@ -412,7 +412,7 @@ languageDrawn =
 
 -- | The same, asked for 2's mirrored content, the containers of 4
 -- where it stands under 2 (each with its chain, up to the root,
--- leaving out 2, shown above it; the request is made at that
+-- leaving out 2, its parent; the request is made at that
 -- occurrence, so 4 under 3 shows none) and 1's unacknowledged notes: only
 -- 9, whose one container is another's, drawn where it sits.
 languageAsked :: [String]
@@ -692,7 +692,8 @@ checks =
       in V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b0 []))) == diffDrawn
          && V.outline (Rf.heldDrawn (runIn straddling (Rf.refresh Df.diffView 20 b [])))
               == take 5 diffDrawn
-                 ++ [ "      3 ∃- ⊥ (wp)", "        4 ~- (wp)" ]
+                 ++ [ "      3 ∃- ⊥ (wp)", "        [its other containers changed (other files)]"
+                    , "          1 ~- (wp)", "        4 ~- (wp)" ]
                  ++ drop 5 diffDrawn )
   , ( "at a refresh, a folder no save reads that would hold nothing goes, but the flags folder stays"
     , let noContainers = strayWorld { notes = Map.delete "a" (Map.delete "b" (notes strayWorld)) }
@@ -709,6 +710,15 @@ checks =
                               , Rq.MakeEditable ) ]
       in V.outline (Rf.heldDrawn b1) == languageEditableAsked
          && V.outline (Rf.heldDrawn (refreshed b1 [])) == languageEditableAsked )
+  , ( "the containers folder leaves out the note's viewparent, but not a container further up the view"
+    , let w = world [ ("g", (blankNote "g" "pub") { recContains = ["h", "i"] })
+                    , ("h", (blankNote "h" "pub") { recContains = ["i"] })
+                    , ("i", blankNote "i" "pub") ] ["pub"] []
+          containersOf path = [ l | l <- outlineIn w "g" [ (path, Rq.ShowFolder (L.Folder ContainersFolder)) ] ]
+      in containersOf (at ["g", "h", "i"])
+           == [ "g", "  h (claims)", "    i (wp) (claims)", "      [containers]", "        g (wp)", "  i (claims)" ]
+         && containersOf (at ["g", "i"])
+           == [ "g", "  h (claims)", "    i (wp) (claims)", "  i (claims)", "    [containers]", "      h (wp)", "        g (wp)" ] )
   , ( "the other changes: text moved to a more private section, an alias's skgrepo moved, a member named by another ID"
     , let base = [ ("t", (blankNote "t" "pub") { recAliases = ["tee"], recContains = ["m"] })
                  , ("m", blankNote "m" "pub"), ("m2", blankNote "m2" "pub") ]

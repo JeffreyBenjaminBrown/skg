@@ -33,7 +33,7 @@ use crate::diff_view::pruned_change_view::{
 use crate::graph_straddle::types::{GraphStraddle, Partner};
 use crate::dbs::in_rust_graph::relation_accessors::RelationRole;
 use crate::refresh::Walk;
-use crate::refresh::ancestry::{described_node, view_ancestor_gnids};
+use crate::refresh::ancestry::{described_node, plain_container_gnids};
 use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::{
   Goal, GoalItem, GoalMember, member_of_child};
@@ -388,7 +388,7 @@ fn expected_change_viewnodes (
       let note_of_member : Option<ID> = note_of_member_as_such (tree, parent);
       let changed_partner_folders : Vec<Folder> =
         if in_c { changed_partner_folder_kinds (
-                    &aspects, &view_ancestor_gnids (tree, parent, walk . truth . graph) )
+                    &aspects, &plain_container_gnids (tree, parent, walk . truth . graph) )
                   . into_iter ()
                   . filter ( |kind| *kind != Folder::Follows
                                     || ! note_of_member . as_ref () . is_some_and (

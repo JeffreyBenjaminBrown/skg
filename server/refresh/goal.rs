@@ -42,7 +42,7 @@ use crate::graph_straddle::types::Partner;
 use crate::refresh::Walk;
 use crate::refresh::ancestry::{
   CompoundFolderParties, compound_folder_parties, described_node,
-  view_ancestor_gnids};
+  plain_container_gnids};
 use crate::refresh::diff_view;
 use crate::refresh::extent::is_chain_parent;
 use crate::refresh::goal::flock_folder::{
@@ -377,8 +377,8 @@ fn folder_goal (
     Folder::Hider | Folder::Hidden
       | Folder::Container | Folder::Mentioner => {
       let goal : Goal = partnerFolder_goal (kind, &described_pid () ?, walk) ?;
-      Some ( if kind . omits_view_ancestors () {
-               goal . without_gnids ( &view_ancestor_gnids (
+      Some ( if kind . omits_plain_container () {
+               goal . without_gnids ( &plain_container_gnids (
                  tree, described_node (tree, folder) ?, walk . truth . graph ))
              } else { goal } ) }, } }
 

@@ -19,7 +19,7 @@ body: |2-
   in the buffer before gets the same folder at its visit
   ('add_containers_folder_to_a_standing_member'): in an
   integrated-elsewhere folder, whenever the folder would name a
-  keeper, so that a member whose only keeper was a view-ancestor, given
+  keeper, so that a member whose only keeper was its plain container, given
   another by a save, names it as a fresh view does; and a member there
   that has become a repeat loses its containers folder, as a fresh view
   draws none under a repeat. A member drawn into

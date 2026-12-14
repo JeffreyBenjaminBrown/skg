@@ -44,7 +44,7 @@ body: |2-
   stays there both ways; its children follow from its own visit. A
   re-pointed root's containers folder is drawn afresh, as a fresh view
   of the node it now shows would draw it: what contains that node, but
-  its view-ancestors, or no folder where nothing does; so switching back
+  its plain container, or no folder where nothing does; so switching back
   draws the original's folder again. The
   view keeps its view ID, and the clients keep the buffer's name.
 

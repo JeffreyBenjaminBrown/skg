@@ -206,12 +206,22 @@ flagsFolder :: Part
 flagsFolder         = keptEmpty (folder FlagsFolder)
 
 -- | The notes that contain the note; and so on, for the next four. The
--- containers folder leaves out what the view shows above it, already
--- drawn there, and so forgets a member claiming nothing that the view
--- now shows above it.
+-- containers folder leaves out the note's plain container (from the
+-- folder, ancestor 1's): where it contains the note, the view says so,
+-- and that case is everywhere. A container further up is not left out,
+-- since that it contains the note is not plain from the view. So it
+-- forgets a member claiming nothing that is now the plain container.
 containersFolder :: Part
-containersFolder = folderOf ContainersFolder (fillingIn containers `minus` shownByAncestors)
-  `forgetting` \v m -> (m `elem`) <$> relate shownByAncestors v
+containersFolder = folderOf ContainersFolder (fillingIn containers `minus` fromAncestor 1 plainContainer)
+  `forgetting` \v m -> (m `elem`) <$> relate (fromAncestor 1 plainContainer) v
+
+-- | The note the view plainly shows containing the vnode's: its
+-- viewparent, if a note; or, if its viewparent is a folder whose label
+-- says its note contains its members (what a member of the flock
+-- contains that the user keeps elsewhere, or that the note hides in
+-- it), that folder's note. Under any other folder, none.
+plainContainer :: Relation
+plainContainer = parentNoteThrough [Folder KeptElsewhere, Folder HiddenInIt]
 mentionersFolder :: Part
 mentionersFolder = folderOf MentionersFolder (fillingIn mentioners)
 hidersFolder :: Part

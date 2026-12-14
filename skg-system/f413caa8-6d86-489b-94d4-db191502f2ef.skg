@@ -263,8 +263,8 @@ body: |2-
       the warning =A processed request names no current change; it was
       dropped.=, which names its headline as a subheadline.
     - A =(folder containers)= request on an occurrence that the refresh
-      leaves with no =containerFolder=, since nothing but its
-      view-ancestors contains it, if anything does, adds the warning
+      leaves with no =containerFolder=, since nothing but its plain
+      container contains it, if anything does, adds the warning
       =No other containers.=, which names each such headline as a
       subheadline ('no_other_containers_warning' in
       'server/rerender_pass.rs').

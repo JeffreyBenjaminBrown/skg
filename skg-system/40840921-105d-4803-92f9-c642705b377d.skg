@@ -18,10 +18,10 @@ body: |2-
   ('follows_changed_only_with'). The changed folders stand in the order
   containers, mentioners, follows, hiders, hidden ('PARTNER_FOLDERS' in
   'server/diff_view/changes.rs'). A containers folder is drawn only
-  when a container not above the node in the view gained or lost it,
-  and, as in every view, leaves out the node's view-ancestors: the
-  node's headline under its parent already carries that containment
-  change ('changed_partner_folder_kinds' in
+  when a container other than the node's plain container gained or
+  lost it, and, as in every view, leaves out the node's plain
+  container: the node's headline under its parent already carries
+  that containment change ('changed_partner_folder_kinds' in
   'server/diff_view/changes.rs'). A folder holds the partners in either
   graph, each tagged as a content member is: its node's existence and
   other properties, so a modified member shows ☮ Δ, and 'node' with

@@ -338,11 +338,14 @@ already contains, and less what another note the user owns contains:
 of the containerward chain, its containers; for a folder, its
 partners in the folder's relation, or the compound folders' derived
 lists; for a property folder, the node's aliases, IDs or true flags.
-A containers folder's goal leaves out every view-ancestor of the node
-it describes: each gnid a vognode above it stands for, folders passed
-over, since the view already shows that container
-(=Folder::omits_view_ancestors=, =view_ancestor_gnids= in
-=server/refresh/ancestry.rs=).
+A containers folder's goal leaves out the plain container of the
+node it describes: its viewparent, when a vognode, or, when the
+viewparent is a folder whose label says its note contains its
+members (the integrated-elsewhere and hidden-in folders), that
+folder's viewparent; the view already shows that containment
+(=Folder::omits_plain_container=, =plain_container_gnids= in
+=server/refresh/ancestry.rs=). A container further up the view is
+kept, since that it contains the node is not plain from the view.
 Each item names a gnid, by the pid its list entry resolves to or the
 raw ID when nothing answers to it, or a property value. The goal is
 ordered where the viewparent's own file records the order (content,
@@ -470,7 +473,8 @@ text calls them the ladder):
    claims and that the truth does not warrant vanishes, with its
    subtree; under any other, no child claims, but an unwarranted
    child of the hides folder whose hide no record names, or of a
-   containers folder that stands for a view-ancestor, vanishes;
+   containers folder that stands for its node's plain container,
+   vanishes;
 5. reinstate: each goal item no child stands for is drawn, as far as
    the extent allows (below); what it draws is what the ID rule makes
    of the item, and a member of a folder whose members carry the

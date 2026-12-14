@@ -86,9 +86,12 @@ body: |2-
     build one write-protected folder (=containerFolder=,
     =mentionerFolder=), pruned when empty: the other side of each is the
     node's content, or its links, shown without a folder. A
-    =containerFolder= lists no view-ancestor of its node (a container
-    the view already shows above it, however far up); one drawn earlier
-    loses it at the next refresh.
+    =containerFolder= leaves out its node's plain container: its
+    viewparent, or, under a folder of what a member contains that the
+    user keeps elsewhere or that the note hides, that folder's note;
+    one drawn earlier loses it at the next refresh. A container
+    further up the view is listed: that it contains the node is not
+    plain from the view.
     Under each member of a partner folder of any kind but the diff
     view's two acquisition folders hangs its containerward chain: the
     member's containers as write-protected occurrences claiming nothing,
@@ -120,8 +123,8 @@ body: |2-
     are added later, before every other child), its members marked
     =folded=, so
     that only the folder's headline shows; each of its members carries
-    the chain as above, and the folder, like any, lists no
-    view-ancestor and is pruned when empty. A repeat gets nothing. A
+    the chain as above, and the folder, like any, leaves out the plain
+    container and is pruned when empty. A repeat gets nothing. A
     buffer drawn before this rule may hold chain nodes directly under
     such a member; the refresh reads them as its content (unwarranted,
     =noWarrant=, under a write-protected member). Reopening the view

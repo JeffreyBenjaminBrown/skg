@@ -16,7 +16,7 @@ body: |2-
   order of S's list.
   It is write-protected, its members folded, each carrying a
   containers folder, folded, naming where the user keeps it (its
-  containers but S's view-ancestors), and no chain directly. A child N
+  containers but S, which plainly contains it), and no chain directly. A child N
   hides stands in the hidden-in folder only.
   The *hidden-in compound partner folder* (=hiddenInFollowPartnerFolder=,
   label "☮ It contains these, but c hides them.") stands under S inside

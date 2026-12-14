@@ -215,10 +215,11 @@ fn b_under_a_and_g () -> InRustGraph {
     Graphnode { contains : ids (&["b"]), .. node ("c") },
     node ("b"), ]) }
 
-/// Jeff's example: under a, b's containers folder lists c, and not a,
-/// which the view shows above b, nor g, which it shows above a.
+/// Jeff's example: under a, b's containers folder lists c and g, but
+/// not a, its viewparent, whose containing b the view shows plainly.
+/// g contains b too, but from the view that is not plain: g is listed.
 #[test]
-fn a_containers_folder_lists_no_view_ancestor () {
+fn a_containers_folder_lists_every_container_but_the_viewparent () {
   let input : String = formatdoc! ("
     * {} g
     ** {} a
@@ -231,13 +232,14 @@ node g
     node b
       containerFolder
         node c wp noClaim
+        node g wp noClaim
   node b wp" ); }
 
-/// A containers folder already holding view-ancestors loses them: a
-/// and g vanish from b's folder, and c stays. Once no other container
+/// A containers folder already holding the viewparent loses it: a
+/// vanishes from b's folder, and c and g stay. Once no other container
 /// is left, the folder goes too.
 #[test]
-fn a_view_ancestor_drawn_in_a_containers_folder_vanishes () {
+fn the_viewparent_drawn_in_a_containers_folder_vanishes () {
   let folder_holding = |members : &[&str]| -> String {
     formatdoc! ("
       * {} g
@@ -258,6 +260,7 @@ node g
     node b
       containerFolder
         node c wp noClaim
+        node g wp noClaim
   node b wp" );
   let only_a : InRustGraph = graph (&[
     Graphnode { contains : ids (&["a"]), .. node ("g") },

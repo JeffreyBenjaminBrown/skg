@@ -204,12 +204,13 @@ impl Folder {
         | Folder::ID | Folder::Flags { .. }
         | Folder::IllegalEdit { .. } => false, } }
 
-  /// Whether the folder leaves out every partner that is a
-  /// view-ancestor of the node it describes ('view_ancestor_gnids'):
-  /// the containers folder, since the view above the node already
-  /// shows such a container. The other partner folders keep theirs,
-  /// for no view-ancestry shows their relation.
-  pub fn omits_view_ancestors (&self) -> bool {
+  /// Whether the folder leaves out the partner that is the plain
+  /// container of the node it describes ('plain_container_gnids'): the
+  /// containers folder, since there the view already shows that
+  /// containment. A container further up the view is kept. The other
+  /// partner folders keep theirs, for no view-ancestry shows their
+  /// relation.
+  pub fn omits_plain_container (&self) -> bool {
     matches! ( self, Folder::Container ) }
 
   /// Whether each member of a folder of this kind carries its

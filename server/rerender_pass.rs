@@ -286,8 +286,8 @@ fn occurrences_requesting_containers (
 
 /// The warning 'NO_OTHER_CONTAINERS', naming each of 'requesting'
 /// that still stands in the refreshed 'viewforest' as an occurrence
-/// holding no containers folder: nothing contains it but the
-/// view-ancestors its folder leaves out ('Folder::omits_view_ancestors'),
+/// holding no containers folder: nothing contains it but the plain
+/// container its folder leaves out ('Folder::omits_plain_container'),
 /// if anything. None when there is no such occurrence.
 fn no_other_containers_warning (
   viewforest : &ViewForest,

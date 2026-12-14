@@ -11,7 +11,7 @@
 //! ('required_ancestors'). What the table's rows say stays in this
 //! module: its callers get positions in the tree, never a place in a
 //! row. The gnids a view shows above a headline are read here too
-//! ('view_ancestor_gnids').
+//! ('plain_container_gnids').
 
 use crate::dbs::in_rust_graph::InRustGraph;
 use crate::types::misc::ID;
@@ -131,20 +131,32 @@ pub fn described_node (
       required_ancestors (tree, folder) . get (1) . copied (),
     _ => required_ancestors (tree, folder) . first () . copied (), } }
 
-/// The gnids the view shows above the headline at 'treeid': of each
-/// vognode among its ancestors, the gnid it stands for, and an
+/// The gnids of the headline at 'treeid's plain container: the note
+/// the view plainly shows containing it. That is its viewparent, when
+/// a vognode; or, when its viewparent is a folder whose label says its
+/// note contains its members (what a member as such contains that the
+/// user keeps elsewhere, or that the note hides in it), that folder's
+/// viewparent. Of that vognode, the gnid it stands for, and an
 /// occurrence's collected gnid too when it is shown in place of
-/// another note, as its pid in 'graph' (its '(inPlaceOf N)' may say
-/// an extra ID). Folders and other scaffolds stand for no gnid and
-/// are passed over. The headline's own gnid is not among them.
-pub fn view_ancestor_gnids (
+/// another note, as its pid in 'graph' (its '(inPlaceOf N)' may say an
+/// extra ID). Under any other folder there are none. These are what a
+/// containers folder leaves out ('Folder::omits_plain_container'):
+/// where the plain container contains the note, the view says so, and
+/// that case is everywhere; a container further up is kept, since that
+/// it contains the note is not plain from the view.
+pub fn plain_container_gnids (
   tree   : &Tree<Viewnode>,
   treeid : NodeId,
   graph  : &InRustGraph,
 ) -> HashSet<ID> {
   let Some (node) : Option<NodeRef<Viewnode>> = tree . get (treeid)
     else { return HashSet::new (); };
-  node . ancestors ()
+  let plain : Option<NodeRef<Viewnode>> = node . parent () . and_then ( |parent|
+    match &parent . value () . kind {
+      ViewnodeKind::Folder ( Folder::IntegratedElsewhere
+                             | Folder::HiddenInFollowPartner ) => parent . parent (),
+      _ => Some (parent), } );
+  plain . into_iter ()
     . flat_map ( |ancestor| match &ancestor . value () . kind {
       ViewnodeKind::Vognode (Vognode::Occurrence (occurrence)) =>
         vec! [ occurrence . gnid . clone (),

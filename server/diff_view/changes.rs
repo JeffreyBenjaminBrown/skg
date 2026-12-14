@@ -135,12 +135,12 @@ pub(crate) fn model_of_front_change_viewnodes (
 /// of its recorders changed when one was added or removed; one of the
 /// relationships it records, when one was added, removed or moved to
 /// another skgrepo; the flock folder, which holds both sides of
-/// 'follows', when either did. A folder that omits view-ancestors
-/// ('Folder::omits_view_ancestors') changed only if a recorder not
-/// among 'view_ancestors' did, since only such a one stands in it.
+/// 'follows', when either did. A folder that omits the plain container
+/// ('Folder::omits_plain_container') changed only if a recorder not
+/// among 'plain_container' did, since only such a one stands in it.
 pub(crate) fn changed_partner_folder_kinds (
   aspects        : &ChangedAspects,
-  view_ancestors : &HashSet<ID>,
+  plain_container : &HashSet<ID>,
 ) -> Vec<Folder> {
   let records_changed : &dyn Fn (NodeRelation) -> bool =
     &|relation : NodeRelation| -> bool {
@@ -150,8 +150,8 @@ pub(crate) fn changed_partner_folder_kinds (
     &|kind : &Folder, relation : NodeRelation| -> bool {
     aspects . recorders . get (&relation)
     . is_some_and ( |recorders| recorders . iter () . any (
-      |recorder| ! ( kind . omits_view_ancestors ()
-                     && view_ancestors . contains (recorder) ))) };
+      |recorder| ! ( kind . omits_plain_container ()
+                     && plain_container . contains (recorder) ))) };
   PARTNER_FOLDERS . into_iter ()
     . filter ( |kind| match kind . relation_member_role () {
       None => // the flock folder, of both sides

@@ -10,7 +10,7 @@
 //! 'after_drawing' too.
 
 use crate::refresh::Walk;
-use crate::refresh::ancestry::{parent_reads_claims, view_ancestor_gnids};
+use crate::refresh::ancestry::{parent_reads_claims, plain_container_gnids};
 use crate::refresh::chain::draw_containerward_chain;
 use crate::refresh::claims::vanish;
 use crate::refresh::editability::{
@@ -143,8 +143,8 @@ fn stands_drawn_folded (
 /// the user keeps elsewhere, where it shows where the user keeps it, a
 /// containers folder, drawn folded
 /// ('Walk::folders_whose_drawn_members_are_folded'), whose members
-/// carry their chains: the member's containers but its view-ancestors
-/// ('Folder::omits_view_ancestors'). Where it would hold nothing its
+/// carry their chains: the member's containers but its plain container
+/// ('Folder::omits_plain_container'). Where it would hold nothing its
 /// own visit entombstones it. None under a repeat
 /// ('Walk::is_a_repeat'), which shows nothing. The member was just
 /// drawn, so the folder is its only child: the folders an editable
@@ -172,8 +172,8 @@ pub(crate) fn add_containers_folder_under_member (
 /// one a fresh view draws: a member of a folder of what the user keeps
 /// elsewhere (of what a member as such contains, or of a note's
 /// mirrored content), whenever its containers folder would name
-/// a keeper ('names_a_container_outside_its_view_ancestors'): one
-/// whose only keeper was a view-ancestor stood there with none, and a
+/// a keeper ('names_a_container_besides_its_plain_one'): one
+/// whose only keeper was its plain container stood there with none, and a
 /// save can give it another. Such a member that has become a repeat
 /// ('Walk::is_a_repeat': the note, say, contains it now) loses the
 /// containers folder it had, as a fresh view draws none there. A
@@ -200,7 +200,7 @@ pub(super) fn add_containers_folder_to_a_standing_member (
       match child_folder (tree, member, &Folder::Container) {
         Some (containers_folder) if is_a_repeat =>
           vanish (tree, containers_folder, walk) ?,
-        None if names_a_container_outside_its_view_ancestors (tree, member, walk) =>
+        None if names_a_container_besides_its_plain_one (tree, member, walk) =>
           add_containers_folder_under_member (tree, member, walk),
         _ => {}, }},
     _ => {}, }
@@ -217,9 +217,9 @@ fn keeps_its_members_containers (
 
 /// Whether a containers folder under the occurrence at 'member'
 /// would hold anything: a container of its node, by a record the
-/// skgrepo restriction shows, that is no view-ancestor of it
-/// ('Folder::omits_view_ancestors').
-fn names_a_container_outside_its_view_ancestors (
+/// skgrepo restriction shows, that is not its plain container
+/// ('Folder::omits_plain_container').
+fn names_a_container_besides_its_plain_one (
   tree   : &Tree<Viewnode>,
   member : NodeId,
   walk   : &Walk,
@@ -227,11 +227,11 @@ fn names_a_container_outside_its_view_ancestors (
   let Some (gnid) : Option<&ID> =
     tree . get (member) . unwrap () . value () . occurrence_gnid ()
     else { return false; };
-  let view_ancestors : HashSet<ID> = view_ancestor_gnids (tree, member, walk . truth . graph);
+  let plain : HashSet<ID> = plain_container_gnids (tree, member, walk . truth . graph);
   partnerFolder_members_in_graph (
     walk . truth . graph, gnid, &Folder::Container, walk . truth . restriction )
     . is_some_and ( |containers| containers . iter ()
-                    . any ( |container| ! view_ancestors . contains (container) )) }
+                    . any ( |container| ! plain . contains (container) )) }
 
 /// The viewnode that stands for 'item' under 'parent': for a gnid,
 /// what the ID rule says (None if a tombstone, which there is no

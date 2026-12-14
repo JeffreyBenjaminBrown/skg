@@ -476,12 +476,11 @@ aliasesChanged = folder AliasesChanged
 flagsChanged = folder FlagsChanged
 
 -- | The partner folders, drawn where their lists changed. The
--- containers folder leaves out the note's ancestors in the view, as
--- the server's does: each is drawn above it already, and where one
--- contains the note, the note's headline under it shows that
--- containment's change.
+-- containers folder leaves out the note's viewparent, where that is a
+-- note (from the folder, ancestor 2), as the content view's does: the
+-- note's headline under it shows that containment's change.
 containersChanged, mentionersChanged, followsChanged, hidersChanged, hiddenChanged :: Part
-containersChanged = folderOf ContainersChanged (containers `minus` shownByAncestors)
+containersChanged = folderOf ContainersChanged (containers `minus` fromAncestor 2 noteHere)
 mentionersChanged = folderOf MentionersChanged mentioners
 followsChanged    = folderOf FollowsChanged (followees <> followers)
 hidersChanged     = folderOf HidersChanged hiders
@@ -703,7 +702,7 @@ diffViewOf b = acrossHead $ (view
       , acquiredByFolder `whenever` has acquiredBy
       , aliasesChanged `whenever` valuesChanged G.aliases
       , flagsChanged `whenever` valuesChanged G.flags
-      , containersChanged `whenever` changedAcross (containers `minus` shownByAncestors)
+      , containersChanged `whenever` changedAcross (containers `minus` fromAncestor 1 noteHere)
       , mentionersChanged `whenever` changedAcross mentioners
       , followsChanged `whenever` changedAcross (followees <> followers)
       , hidersChanged `whenever` changedAcross hiders

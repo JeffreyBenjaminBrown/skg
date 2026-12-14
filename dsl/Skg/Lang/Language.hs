@@ -193,6 +193,8 @@ module Skg.Lang.Language
   , followers
   , itself
   , shownByAncestors
+  , noteHere
+  , parentNoteThrough
   , formerly
   , fillingIn
   , upward
@@ -614,6 +616,22 @@ followers  = relation G.followers
 -- everything drawn above it in the buffer: only its ancestors.)
 shownByAncestors :: Relation
 shownByAncestors = fromRel (pure . mapMaybe (gnodeOf . vnode) . ancestors)
+
+-- | The note the vnode itself shows, if it shows one: none at a folder
+-- or a value. (Unlike 'itself', which there reads the nearest
+-- ancestor's.) 'fromAncestor 1 noteHere' is the viewparent's note, if
+-- the viewparent is a note.
+noteHere :: Relation
+noteHere = fromRel (pure . maybeToList . gnodeOf . vnode)
+
+-- | The note the vnode's parent shows; or, if the parent is one of
+-- FOLDERS, the note the folder's parent shows. Under any other folder,
+-- none.
+parentNoteThrough :: [Folder] -> Relation
+parentNoteThrough folders = fromRel $ \v -> pure $ case vnode <$> ancestor 1 v of
+  Just (GnodeVnode g) -> [g]
+  Just (FolderVnode f) | f `elem` folders -> maybeToList (ancestor 2 v >>= gnodeOf . vnode)
+  _ -> []
 
 -- | What the old view held at the vnode: in a redraw, the notes the
 -- buffer's headline there held, in the order the buffer had them; on
