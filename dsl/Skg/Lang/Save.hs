@@ -50,7 +50,7 @@ module Skg.Lang.Save
 
 import Skg.Core.Graph (Gnid, Gnode (..), Skgrepo)
 import Skg.Lang.Draw (Drawn (..), Line (..), descendants)
-import Skg.Lang.Language (Folder, List (..), titleOf)
+import Skg.Lang.Language (Folder, List (..), labelOf)
 import Skg.Lang.Request (Request (..))
 
 --
@@ -99,7 +99,7 @@ editableOccurrence n ds = case [ d | d@(Drawn (NoteLine m True _ _ _) _) <- ever
 label :: Line -> String
 label (NoteLine (Gnode g) _ _ Nothing _) = g
 label (NoteLine _ _ _ (Just (Gnode o)) _) = o
-label (FolderLine f) = "[" ++ titleOf f ++ "]"
+label (FolderLine f) = "[" ++ labelOf f ++ "]"
 label (ValueLine t _) = show t
 label (ElidedLine _ (Gnode g) _) = g
 label TombstoneLine = "(something stood here)"

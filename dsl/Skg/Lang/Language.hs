@@ -144,7 +144,7 @@ module Skg.Lang.Language
   ( -- * Gnodes and vnodes
     IsFolder (..)
   , Folder (..)
-  , titleOf
+  , labelOf
   , Vnode (..)
   , SitedVnode (..)
   , ancestor
@@ -268,8 +268,10 @@ import Skg.Core.Query (anyM, concatMapM, filterM)
 -- this class ('Skg.Lang.MyFolders.MyFolder'); no list of all folders
 -- needs editing.
 class (Typeable f, Eq f, Show f) => IsFolder f where
-  -- | What the folder's headline says.
-  folderTitle :: f -> String
+  -- | The folder's label: what its headline's herald says. A folder's
+  -- headline has no title; the server writes its metadata, naming the
+  -- folder, and the herald shows the label.
+  folderLabel :: f -> String
   -- | How a headline's metadata names the folder in a view request to
   -- draw it ('(viewRequests (folder NAME))'), if one can: the server's
   -- name for the relation it shows. Several folders may share a name,
@@ -289,9 +291,9 @@ instance Show Folder where
   show :: Folder -> String
   show (Folder f) = show f
 
--- | What a folder's headline says.
-titleOf :: Folder -> String
-titleOf (Folder f) = folderTitle f
+-- | A folder's label ('folderLabel').
+labelOf :: Folder -> String
+labelOf (Folder f) = folderLabel f
 
 -- | What a vnode shows.
 data Vnode

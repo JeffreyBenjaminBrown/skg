@@ -163,7 +163,7 @@ outline = concatMap (go 0)
       g ++ concatMap ((' ' :) . tagWord) tags
         ++ maybe "" (\(Gnode o) -> " (in place of " ++ o ++ ")") ip
         ++ (if e then "" else " (wp)") ++ (if c then " (claims)" else "")
-    say (FolderLine f) = "[" ++ titleOf f ++ "]"
+    say (FolderLine f) = "[" ++ labelOf f ++ "]"
     say (ValueLine t c) = "\"" ++ t ++ "\"" ++ (if c then " (claims)" else "")
     say (ElidedLine e (Gnode g) c) =
       g ++ (case e of Redacted -> " (redacted)"; Unknown -> " (unknown)")

@@ -107,8 +107,8 @@ data ContentFolder
   deriving (Eq, Show, Enum, Bounded)
 
 instance IsFolder ContentFolder where
-  folderTitle :: ContentFolder -> String
-  folderTitle f = case f of
+  folderLabel :: ContentFolder -> String
+  folderLabel f = case f of
     Flock -> "flock"
     HiddenOutside -> "hidden outside its follow partners"
     KeptElsewhere -> "kept elsewhere"

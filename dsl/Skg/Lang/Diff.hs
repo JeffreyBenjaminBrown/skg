@@ -390,8 +390,8 @@ data DiffFolder
   deriving (Eq, Show)
 
 instance IsFolder DiffFolder where
-  folderTitle :: DiffFolder -> String
-  folderTitle f = case f of
+  folderLabel :: DiffFolder -> String
+  folderLabel f = case f of
     OldText -> "old title and body"
     Acquired -> "it acquired"
     AcquiredBy -> "it was acquired by"

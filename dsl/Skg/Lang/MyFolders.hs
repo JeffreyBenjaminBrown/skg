@@ -24,8 +24,8 @@ data MyFolder = Unacknowledged | UnacknowledgedByClaude
   deriving (Eq, Show)
 
 instance IsFolder MyFolder where
-  folderTitle :: MyFolder -> String
-  folderTitle f = case f of
+  folderLabel :: MyFolder -> String
+  folderLabel f = case f of
     Unacknowledged -> "unacknowledged"
     UnacknowledgedByClaude -> "unacknowledged, by Claude"
 
